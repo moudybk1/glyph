@@ -2,7 +2,7 @@
 
 Zero-internet, zero-gas, and zero-approve stablecoin payment protocol for **QDay Aevum** combining **EIP-3009 (`receiveWithAuthorization` + `cancelAuthorization`)** with a **Deterministic Commitment Nonce** and a compact **186-byte `glyph1:` binary QR protocol**.
 
-- **Live HTTPS Offline-First PWA:** https://moudybk1.github.io/glyph-aevum/
+- **Live HTTPS Offline-First PWA:** https://moudybk1.github.io/glyph/
 - **Verified `GlyphRouter` (QDay Aevum Testnet):** [`0x7cf98d82532e3124c89DFc18eBED7a901D4c98d6`](https://explorer-test.qday.info/address/0x7cf98d82532e3124c89DFc18eBED7a901D4c98d6)
 
 ## Architecture
