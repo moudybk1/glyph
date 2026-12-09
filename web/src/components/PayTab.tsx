@@ -26,6 +26,7 @@ import {
 import { signOfflineGlyph, type SignOfflineResult } from '../lib/eip3009';
 import type { ChainCacheRecord } from '../lib/pocketKey';
 import {
+  copyToClipboard,
   extractErrorMessage,
   formatCountdown,
   formatTokenAmount,
@@ -49,6 +50,7 @@ interface PayTabProps {
   walletAddress: Address | null;
   pendingPosRequestUri: string | null;
   onRefreshBalance: () => Promise<void>;
+  onConnectWallet: () => Promise<void>;
   onFaucetMint: () => Promise<string>;
   onTopUpPocket: (amountRaw: bigint) => Promise<string>;
   onWithdrawFromPocket: (amountRaw: bigint) => Promise<string>;
@@ -70,6 +72,7 @@ export function PayTab({
   walletAddress,
   pendingPosRequestUri,
   onRefreshBalance,
+  onConnectWallet,
   onFaucetMint,
   onTopUpPocket,
   onWithdrawFromPocket,
@@ -282,9 +285,24 @@ export function PayTab({
   };
 
   const handleCopyAddress = async () => {
-    await navigator.clipboard.writeText(pocketAddress);
-    setCopiedAddr(true);
-    window.setTimeout(() => setCopiedAddr(false), 1500);
+    const ok = await copyToClipboard(pocketAddress);
+    if (ok) {
+      setCopiedAddr(true);
+      window.setTimeout(() => setCopiedAddr(false), 1500);
+    }
+  };
+
+  const handleConnectFromDrawer = async () => {
+    setErrorMsg('');
+    setTxBusy(true);
+    try {
+      await onConnectWallet();
+      setStatusMsg('Connected browser wallet.');
+    } catch (err) {
+      setErrorMsg(extractErrorMessage(err));
+    } finally {
+      setTxBusy(false);
+    }
   };
 
   const countdown = signedResult
@@ -403,11 +421,11 @@ export function PayTab({
                   </div>
                   <button
                     type="button"
-                    disabled={isOffline || txBusy || !walletAddress}
-                    onClick={handleTopUp}
+                    disabled={isOffline || txBusy}
+                    onClick={walletAddress ? handleTopUp : handleConnectFromDrawer}
                     className="rounded-full bg-[#0f766e] hover:bg-[#0d9488] disabled:opacity-40 px-4 py-2 text-xs font-semibold text-[#F0FDFA] cursor-pointer whitespace-nowrap"
                   >
-                    {walletAddress ? 'Transfer to Pocket' : 'Connect Wallet First'}
+                    {walletAddress ? 'Transfer to Pocket' : 'Connect Wallet'}
                   </button>
                 </div>
 
@@ -446,12 +464,12 @@ export function PayTab({
                   </div>
                   <button
                     type="button"
-                    disabled={isOffline || txBusy || !walletAddress}
-                    onClick={handleWithdraw}
+                    disabled={isOffline || txBusy}
+                    onClick={walletAddress ? handleWithdraw : handleConnectFromDrawer}
                     className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#1C2128] hover:bg-[#232A33] disabled:opacity-40 border border-white/[0.08] px-4 py-2 text-xs font-medium text-[#E8ECF2] cursor-pointer whitespace-nowrap"
                   >
                     <ArrowUpRight size={13} className="text-[#14b8a6]" />
-                    <span>{walletAddress ? 'Withdraw to Wallet' : 'Connect Wallet First'}</span>
+                    <span>{walletAddress ? 'Withdraw to Wallet' : 'Connect Wallet'}</span>
                   </button>
                 </div>
 

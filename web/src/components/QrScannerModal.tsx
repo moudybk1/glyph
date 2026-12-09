@@ -38,38 +38,64 @@ export function QrScannerModal({ open, title, hint, onScan, onClose }: QrScanner
     const scanner = new Html5Qrcode(regionId, { verbose: false });
     scannerRef.current = scanner;
 
-    const startPromise = scanner
-      .start(
+    const scanConfig = { fps: 12, qrbox: { width: 240, height: 240 } };
+    const onDecoded = (decodedText: string) => {
+      if (cancelled) return;
+      cancelled = true;
+      scanner
+        .stop()
+        .catch(() => undefined)
+        .finally(() => {
+          onScanRef.current(decodedText);
+          onCloseRef.current();
+        });
+    };
+    const onFrameMiss = () => {
+      // Ignore per-frame decode misses
+    };
+
+    const startCameraWithFallback = async () => {
+      const candidates: Array<string | { facingMode: string }> = [
         { facingMode: 'environment' },
-        { fps: 12, qrbox: { width: 240, height: 240 } },
-        (decodedText) => {
-          if (cancelled) return;
-          cancelled = true;
-          scanner
-            .stop()
-            .catch(() => undefined)
-            .finally(() => {
-              onScanRef.current(decodedText);
-              onCloseRef.current();
-            });
-        },
-        () => {
-          // Ignore per-frame decode misses
+        { facingMode: 'user' },
+      ];
+      try {
+        const cameras = await Html5Qrcode.getCameras();
+        if (cameras?.length) {
+          const preferred =
+            cameras.find((c) => /back|rear|environment/i.test(c.label)) ?? cameras[0];
+          candidates.push(preferred.id);
         }
-      )
-      .then(() => {
-        if (!cancelled) setCameraActive(true);
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setCameraActive(false);
-          setCameraError(
-            err instanceof Error
-              ? `Camera unavailable (${err.message}). Upload a QR image file instead.`
-              : 'Camera unavailable. Upload a QR image file instead.'
-          );
+      } catch {
+        // Ignore enumeration failures; facingMode fallbacks still run
+      }
+
+      let lastErr: unknown;
+      for (const candidate of candidates) {
+        if (cancelled) return;
+        try {
+          await scanner.start(candidate, scanConfig, onDecoded, onFrameMiss);
+          if (!cancelled) setCameraActive(true);
+          return;
+        } catch (err) {
+          lastErr = err;
+          if (scanner.isScanning) {
+            await scanner.stop().catch(() => undefined);
+          }
         }
-      });
+      }
+
+      if (!cancelled) {
+        setCameraActive(false);
+        setCameraError(
+          lastErr instanceof Error
+            ? `Camera unavailable (${lastErr.message}). Upload a QR image file instead.`
+            : 'Camera unavailable. Upload a QR image file instead.'
+        );
+      }
+    };
+
+    const startPromise = startCameraWithFallback();
 
     return () => {
       cancelled = true;

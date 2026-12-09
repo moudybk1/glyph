@@ -170,30 +170,35 @@ export function subscribeInjectedWalletEvents(handlers: {
   };
 }
 
-export async function connectInjectedWallet(
-  cache: ChainCacheRecord,
-  airGapLocked: boolean
-): Promise<Address> {
-  assertOnline(airGapLocked, 'Connect Browser Wallet');
-  const ethereum = getInjectedProvider();
-  if (!ethereum) {
-    throw new Error('No injected browser wallet found. Use Local Signer or install MetaMask.');
-  }
+function isUnrecognizedChainError(err: unknown): boolean {
+  const anyErr = err as {
+    code?: number;
+    data?: { originalError?: { code?: number } };
+    message?: string;
+  };
+  return (
+    anyErr?.code === 4902 ||
+    anyErr?.data?.originalError?.code === 4902 ||
+    (typeof anyErr?.message === 'string' && anyErr.message.toLowerCase().includes('unrecognized chain'))
+  );
+}
 
-  const accounts = (await ethereum.request({ method: 'eth_requestAccounts' })) as string[];
-  if (!accounts?.length) {
-    throw new Error('Wallet returned no accounts');
-  }
-
+async function ensureInjectedChain(ethereum: Eip1193Provider, cache: ChainCacheRecord): Promise<void> {
   const targetHex = `0x${cache.chainId.toString(16)}`;
+  const currentHex = (await ethereum.request({ method: 'eth_chainId' }).catch(() => null)) as
+    | string
+    | null;
+  if (currentHex && parseInt(currentHex, 16) === cache.chainId) {
+    return;
+  }
+
   try {
     await ethereum.request({
       method: 'wallet_switchEthereumChain',
       params: [{ chainId: targetHex }],
     });
   } catch (err: unknown) {
-    const code = (err as { code?: number })?.code;
-    if (code === 4902) {
+    if (isUnrecognizedChainError(err)) {
       await ethereum.request({
         method: 'wallet_addEthereumChain',
         params: [
@@ -210,9 +215,28 @@ export async function connectInjectedWallet(
           },
         ],
       });
+    } else {
+      throw err;
     }
   }
+}
 
+export async function connectInjectedWallet(
+  cache: ChainCacheRecord,
+  airGapLocked: boolean
+): Promise<Address> {
+  assertOnline(airGapLocked, 'Connect Browser Wallet');
+  const ethereum = getInjectedProvider();
+  if (!ethereum) {
+    throw new Error('No injected browser wallet found. Use Local Signer or install MetaMask.');
+  }
+
+  const accounts = (await ethereum.request({ method: 'eth_requestAccounts' })) as string[];
+  if (!accounts?.length) {
+    throw new Error('Wallet returned no accounts');
+  }
+
+  await ensureInjectedChain(ethereum, cache);
   return getAddress(accounts[0]);
 }
 
@@ -243,6 +267,7 @@ async function getWalletExecutionContext(
   if (!ethereum) {
     throw new Error('Injected browser wallet unavailable');
   }
+  await ensureInjectedChain(ethereum, cache);
   const walletClient = createWalletClient({
     account: getAddress(signer.address),
     chain,
@@ -656,6 +681,78 @@ const GLYPH_SETTLED_EVENT = {
   ],
 } as const;
 
+interface DecodedSettledLog {
+  receiptId: Hex;
+  from: Address;
+  merchant: Address;
+  nonce: Hex;
+  amount: bigint;
+  relayerFee: bigint;
+  relayer: Address;
+  memoHash: Hex;
+  txHash: Hex;
+  blockNumber: bigint;
+}
+
+async function fetchSettledLogsViaExplorer(
+  cache: ChainCacheRecord,
+  routerAddr: Address
+): Promise<DecodedSettledLog[] | null> {
+  if (!cache.explorerUrl) return null;
+  const fromBlock = cache.deployBlock && cache.deployBlock > 0 ? cache.deployBlock : 0;
+  const baseUrl = cache.explorerUrl.replace(/\/$/, '');
+  const url = `${baseUrl}/api?module=logs&action=getLogs&fromBlock=${fromBlock}&toBlock=latest&address=${routerAddr}`;
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8_000);
+    const resp = await fetch(url, { signal: controller.signal });
+    clearTimeout(timer);
+    if (!resp.ok) return null;
+
+    const json = (await resp.json()) as {
+      status?: string;
+      result?: Array<{
+        data: Hex;
+        topics: [Hex, ...Hex[]];
+        transactionHash: Hex;
+        blockNumber: string;
+      }>;
+    };
+    if (!Array.isArray(json.result)) return null;
+
+    const decodedList: DecodedSettledLog[] = [];
+    for (const raw of json.result) {
+      if (!raw?.topics?.length || !raw.transactionHash || !raw.blockNumber) continue;
+      try {
+        const decoded = decodeEventLog({
+          abi: GLYPH_ROUTER_ABI,
+          data: raw.data,
+          topics: raw.topics,
+        });
+        if (decoded.eventName !== 'GlyphSettled') continue;
+        decodedList.push({
+          receiptId: decoded.args.receiptId,
+          from: decoded.args.from,
+          merchant: decoded.args.merchant,
+          nonce: decoded.args.nonce,
+          amount: decoded.args.amount,
+          relayerFee: decoded.args.relayerFee,
+          relayer: decoded.args.relayer,
+          memoHash: decoded.args.memoHash,
+          txHash: raw.transactionHash,
+          blockNumber: BigInt(raw.blockNumber),
+        });
+      } catch {
+        // Ignore non-GlyphSettled router events (e.g. GlyphBatchItemFailed, GlyphRefunded)
+      }
+    }
+    return decodedList;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchSettledReceiptsFromRpc(
   cache: ChainCacheRecord,
   airGapLocked: boolean
@@ -664,84 +761,102 @@ export async function fetchSettledReceiptsFromRpc(
   const client = makePublicClient(cache, airGapLocked);
   const routerAddr = getAddress(cache.routerAddress);
 
-  const latest = await client.getBlockNumber();
-  const preset = NETWORK_PRESETS[cache.networkKey];
-  const maxChunk = BigInt(preset.maxLogBlockRange);
-  const maxLookback = cache.networkKey === 'qday_aevum' ? maxChunk * 15n : maxChunk;
-  const fallbackStart = latest > maxLookback ? latest - maxLookback : 0n;
-  const deployStart =
-    cache.deployBlock && cache.deployBlock > 0 ? BigInt(cache.deployBlock) : fallbackStart;
-  const effectiveStart = deployStart > fallbackStart ? deployStart : fallbackStart;
+  // Fast full-history path on QDay Blockscout Explorer API, with automatic chunked RPC fallback
+  let settledLogs = await fetchSettledLogsViaExplorer(cache, routerAddr);
 
-  const ranges = buildLogBlockRanges(latest, effectiveStart, maxChunk);
+  if (settledLogs === null) {
+    const latest = await client.getBlockNumber();
+    const preset = NETWORK_PRESETS[cache.networkKey];
+    const maxChunk = BigInt(preset.maxLogBlockRange);
+    const maxLookback = cache.networkKey === 'qday_aevum' ? maxChunk * 15n : maxChunk;
+    const fallbackStart = latest > maxLookback ? latest - maxLookback : 0n;
+    const deployStart =
+      cache.deployBlock && cache.deployBlock > 0 ? BigInt(cache.deployBlock) : fallbackStart;
+    const effectiveStart = deployStart > fallbackStart ? deployStart : fallbackStart;
 
-  const allLogs: Array<Awaited<ReturnType<typeof client.getLogs>>[number]> = [];
-  // Fetch in small concurrency batches of 3 to avoid RPC throttling
-  for (let i = 0; i < ranges.length; i += 3) {
-    const slice = ranges.slice(i, i + 3);
-    const chunkResults = await Promise.all(
-      slice.map((r) =>
-        client.getLogs({
-          address: routerAddr,
-          event: GLYPH_SETTLED_EVENT,
-          fromBlock: r.fromBlock,
-          toBlock: r.toBlock,
-        })
-      )
-    );
-    for (const chunkLogs of chunkResults) {
-      allLogs.push(...chunkLogs);
+    const ranges = buildLogBlockRanges(latest, effectiveStart, maxChunk);
+
+    const allLogs: Array<Awaited<ReturnType<typeof client.getLogs>>[number]> = [];
+    for (let i = 0; i < ranges.length; i += 3) {
+      const slice = ranges.slice(i, i + 3);
+      const chunkResults = await Promise.all(
+        slice.map((r) =>
+          client.getLogs({
+            address: routerAddr,
+            event: GLYPH_SETTLED_EVENT,
+            fromBlock: r.fromBlock,
+            toBlock: r.toBlock,
+          })
+        )
+      );
+      for (const chunkLogs of chunkResults) {
+        allLogs.push(...chunkLogs);
+      }
+    }
+
+    settledLogs = [];
+    for (const log of allLogs) {
+      const args = (log as {
+        args?: {
+          receiptId?: Hex;
+          from?: Address;
+          merchant?: Address;
+          nonce?: Hex;
+          amount?: bigint;
+          relayerFee?: bigint;
+          relayer?: Address;
+          memoHash?: Hex;
+        };
+      }).args;
+      if (
+        !args?.receiptId ||
+        !args.from ||
+        !args.merchant ||
+        !args.nonce ||
+        args.amount === undefined ||
+        args.relayerFee === undefined ||
+        !args.relayer ||
+        !args.memoHash ||
+        !log.transactionHash ||
+        log.blockNumber === null
+      ) {
+        continue;
+      }
+      settledLogs.push({
+        receiptId: args.receiptId,
+        from: args.from,
+        merchant: args.merchant,
+        nonce: args.nonce,
+        amount: args.amount,
+        relayerFee: args.relayerFee,
+        relayer: args.relayer,
+        memoHash: args.memoHash,
+        txHash: log.transactionHash,
+        blockNumber: log.blockNumber,
+      });
     }
   }
 
+  // Hydrate on-chain refunded status & settledAt timestamp in parallel batches of 6
   const results: OnChainReceiptItem[] = [];
-  for (const log of allLogs) {
-    const args = (log as {
-      args?: {
-        receiptId?: Hex;
-        from?: Address;
-        merchant?: Address;
-        nonce?: Hex;
-        amount?: bigint;
-        relayerFee?: bigint;
-        relayer?: Address;
-        memoHash?: Hex;
-      };
-    }).args;
-    if (
-      !args?.receiptId ||
-      !args.from ||
-      !args.merchant ||
-      !args.nonce ||
-      args.amount === undefined ||
-      args.relayerFee === undefined ||
-      !args.relayer ||
-      !args.memoHash ||
-      !log.transactionHash ||
-      log.blockNumber === null
-    ) {
-      continue;
-    }
-    const tuple = await client.readContract({
-      address: routerAddr,
-      abi: GLYPH_ROUTER_ABI,
-      functionName: 'receipts',
-      args: [args.receiptId],
-    });
-    results.push({
-      receiptId: args.receiptId,
-      from: args.from,
-      merchant: args.merchant,
-      nonce: args.nonce,
-      amount: args.amount,
-      relayerFee: args.relayerFee,
-      relayer: args.relayer,
-      memoHash: args.memoHash,
-      settledAt: Number(tuple[5]),
-      refunded: tuple[6],
-      txHash: log.transactionHash,
-      blockNumber: log.blockNumber,
-    });
+  for (let i = 0; i < settledLogs.length; i += 6) {
+    const batch = settledLogs.slice(i, i + 6);
+    const hydrated = await Promise.all(
+      batch.map(async (item) => {
+        const tuple = await client.readContract({
+          address: routerAddr,
+          abi: GLYPH_ROUTER_ABI,
+          functionName: 'receipts',
+          args: [item.receiptId],
+        });
+        return {
+          ...item,
+          settledAt: Number(tuple[5]),
+          refunded: tuple[6],
+        };
+      })
+    );
+    results.push(...hydrated);
   }
 
   return results.sort((a, b) => Number(b.blockNumber - a.blockNumber));

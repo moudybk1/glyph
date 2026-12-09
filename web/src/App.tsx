@@ -134,7 +134,16 @@ export default function App() {
   // Keep MetaMask account/chain changes synced
   useEffect(() => {
     return subscribeInjectedWalletEvents({
-      onAccountsChanged: (addr) => setWalletAddress(addr),
+      onAccountsChanged: (addr) => {
+        setWalletAddress(addr);
+        if (addr) {
+          setPosMerchantState((prev) => {
+            if (prev) return prev;
+            setPosMerchantAddress(getActiveNetworkKey(), addr);
+            return addr;
+          });
+        }
+      },
       onChainChanged: (chainId) => {
         if (chainId === NETWORK_PRESETS.qday_aevum.chainId) {
           setActiveNetworkKey('qday_aevum');
@@ -249,6 +258,10 @@ export default function App() {
   const handleConnectWallet = async () => {
     const addr = await connectInjectedWallet(chainCache, airGapLocked);
     setWalletAddress(addr);
+    if (!posMerchantAddress) {
+      setPosMerchantAddress(chainCache.networkKey, addr);
+      setPosMerchantState(addr);
+    }
   };
 
   const handleRefreshBalance = async () => {
@@ -501,6 +514,7 @@ export default function App() {
       });
       setSignedOutbox(await listSignedOutbox(chainCache.networkKey));
     }
+    await handleRefreshBalance().catch(() => undefined);
     return txHash;
   };
 
@@ -517,6 +531,7 @@ export default function App() {
           onToggleAirGapLock={handleToggleAirGapLock}
           chainCache={chainCache}
           walletAddress={walletAddress}
+          onConnectWallet={handleConnectWallet}
           onOpenNetworkModal={() => setNetworkModalOpen(true)}
         />
 
@@ -533,6 +548,7 @@ export default function App() {
               walletAddress={walletAddress}
               pendingPosRequestUri={pendingPosRequestUri}
               onRefreshBalance={handleRefreshBalance}
+              onConnectWallet={handleConnectWallet}
               onFaucetMint={handleFaucetMint}
               onTopUpPocket={handleTopUpPocket}
               onWithdrawFromPocket={handleWithdrawFromPocket}

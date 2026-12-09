@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { Check, Copy, DownloadSimple, CaretDown, CaretUp } from '@phosphor-icons/react';
 import { inspectGlyphBytes, type GlyphByteSlice } from '../lib/glyphCodec';
+import { copyToClipboard } from '../lib/format';
 
 interface QrPlateProps {
   value: string;
@@ -63,9 +64,11 @@ export function QrPlate({
   }, [value, size, showPacketInspector]);
 
   const handleCopy = async () => {
-    await navigator.clipboard.writeText(value);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
+    const ok = await copyToClipboard(value);
+    if (ok) {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    }
   };
 
   const handleDownload = () => {

@@ -3,6 +3,7 @@ import {
   AirplaneTilt,
   CellSignalFull,
   GearSix,
+  PlugsConnected,
   QrCode,
   Storefront,
   Stack,
@@ -24,6 +25,7 @@ interface HeaderBarProps {
   onToggleAirGapLock: () => void;
   chainCache: ChainCacheRecord;
   walletAddress: Address | null;
+  onConnectWallet: () => Promise<void>;
   onOpenNetworkModal: () => void;
 }
 
@@ -44,6 +46,7 @@ export function HeaderBar({
   onToggleAirGapLock,
   chainCache,
   walletAddress,
+  onConnectWallet,
   onOpenNetworkModal,
 }: HeaderBarProps) {
   const isOffline = !browserOnline || airGapLocked;
@@ -156,6 +159,19 @@ export function HeaderBar({
                 </>
               )}
             </button>
+
+            {!walletAddress && !isOffline && (
+              <button
+                type="button"
+                onClick={() => {
+                  onConnectWallet().catch(() => onOpenNetworkModal());
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#0f766e]/25 hover:bg-[#0f766e]/40 border border-[#14b8a6]/45 px-3 py-1.5 text-[11px] font-medium text-[#5EEAD4] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <PlugsConnected size={14} className="text-[#14b8a6]" />
+                <span className="hidden sm:inline">Connect Wallet</span>
+              </button>
+            )}
 
             <button
               type="button"
