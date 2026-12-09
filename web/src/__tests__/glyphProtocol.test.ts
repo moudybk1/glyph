@@ -1,0 +1,461 @@
+import { describe, expect, it } from 'vitest';
+import {
+  createPublicClient,
+  createWalletClient,
+  decodeEventLog,
+  encodeAbiParameters,
+  encodeErrorResult,
+  getAddress,
+  http,
+  keccak256,
+  toBytes,
+  type Address,
+  type Hex,
+} from 'viem';
+import { privateKeyToAccount } from 'viem/accounts';
+import {
+  decodeGlyph,
+  decodeGlyphRequest,
+  encodeGlyph,
+  encodeGlyphRequest,
+  GLYPH_BYTE_LENGTH,
+  inspectGlyphBytes,
+} from '../lib/glyphCodec';
+import {
+  computeCommitmentNonce,
+  signCancelAuthorizationOffline,
+  signDirectReceiveAuthorizationOffline,
+  signOfflineGlyph,
+  verifyGlyphOffline,
+} from '../lib/eip3009';
+import {
+  buildLogBlockRanges,
+  decodeBatchFailureReason,
+  fetchSettledReceiptsFromRpc,
+} from '../lib/settlement';
+import { ERC3009_ABI, GLYPH_ROUTER_ABI, LOCAL_ANVIL_NETWORK } from '../lib/networks';
+
+const BUYER_PK =
+  '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80' as Hex; // Anvil #0
+const MERCHANT_PK =
+  '0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d' as Hex; // Anvil #1
+const RELAYER_PK =
+  '0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a' as Hex; // Anvil #2
+
+const BUYER_ADDR = privateKeyToAccount(BUYER_PK).address;
+const MERCHANT_ADDR = privateKeyToAccount(MERCHANT_PK).address;
+const RELAYER_ADDR = privateKeyToAccount(RELAYER_PK).address;
+
+describe('Glyph 186-byte binary codec & local EIP-3009 cryptography', () => {
+  it('encodes and decodes a 186-byte glyph1: payload with uint96/uint64/uint48 precision', async () => {
+    const domain = {
+      name: 'tUSD8',
+      version: '2',
+      chainId: 44005,
+      verifyingContract: '0x456569838f1d43009A91ebA4263147Afd7233483' as Address,
+    };
+    const routerAddress = '0x1111111111111111111111111111111111111111' as Address;
+    const nowSec = 1_790_000_000;
+
+    const signed = await signOfflineGlyph({
+      pocketPrivateKey: BUYER_PK,
+      merchant: MERCHANT_ADDR,
+      amount: 123_456_789_012_345n, // exceeds 32-bit and 48-bit JS bitwise shifts
+      maxRelayerFee: 5_000_000_000n,
+      memo: 'Flight 787: Seat 12A',
+      ttlSeconds: 3600,
+      nowSec,
+      routerAddress,
+      domain,
+    });
+
+    expect(signed.glyphString.startsWith('glyph1:')).toBe(true);
+    expect(signed.glyphString.length).toBe(255); // 7 ("glyph1:") + 248 (186 B base64url)
+
+    const decoded = decodeGlyph(signed.glyphString);
+    expect(decoded.from).toBe(BUYER_ADDR);
+    expect(decoded.merchant).toBe(MERCHANT_ADDR);
+    expect(decoded.amount).toBe(123_456_789_012_345n);
+    expect(decoded.maxRelayerFee).toBe(5_000_000_000n);
+    expect(decoded.validAfter).toBe(BigInt(nowSec - 300));
+    expect(decoded.validBefore).toBe(BigInt(nowSec + 3600));
+    expect(decoded.memoHash).toBe(keccak256(toBytes('Flight 787: Seat 12A')));
+    expect([27, 28]).toContain(decoded.v);
+
+    const slices = inspectGlyphBytes(signed.glyphString);
+    const totalBytes = slices.reduce((sum, s) => sum + s.size, 0);
+    expect(totalBytes).toBe(GLYPH_BYTE_LENGTH);
+
+    // Local 0-RPC verification passes
+    const verified = await verifyGlyphOffline({
+      glyphString: signed.glyphString,
+      expectedMerchant: MERCHANT_ADDR,
+      routerAddress,
+      domain,
+      existingNonces: new Set(),
+      nowSec,
+    });
+    expect(verified.valid).toBe(true);
+    expect(verified.checks.signatureValid).toBe(true);
+    expect(verified.checks.merchantMatch).toBe(true);
+    expect(verified.checks.timeValid).toBe(true);
+    expect(verified.checks.nonceUnique).toBe(true);
+
+    // Tampered merchant fails verification
+    const tampered = { ...decoded, merchant: BUYER_ADDR };
+    const tamperedStr = encodeGlyph(tampered);
+    const badVerify = await verifyGlyphOffline({
+      glyphString: tamperedStr,
+      expectedMerchant: MERCHANT_ADDR,
+      routerAddress,
+      domain,
+      existingNonces: new Set(),
+      nowSec,
+    });
+    expect(badVerify.valid).toBe(false);
+    expect(badVerify.checks.signatureValid).toBe(false);
+    expect(badVerify.checks.merchantMatch).toBe(false);
+
+    // Duplicate nonce check triggers rejection
+    const dupVerify = await verifyGlyphOffline({
+      glyphString: signed.glyphString,
+      expectedMerchant: MERCHANT_ADDR,
+      routerAddress,
+      domain,
+      existingNonces: new Set([verified.commitmentNonce.toLowerCase()]),
+      nowSec,
+    });
+    expect(dupVerify.valid).toBe(false);
+    expect(dupVerify.checks.nonceUnique).toBe(false);
+  });
+
+  it('round-trips glyphreq1: URI including colons in memo', () => {
+    const uri = encodeGlyphRequest({
+      merchant: MERCHANT_ADDR,
+      amount: 10_000_000n,
+      maxRelayerFee: 250_000n,
+      ttlSeconds: 1800,
+      memo: 'Order: Latte #42',
+    });
+    expect(uri.startsWith('glyphreq1:')).toBe(true);
+    const parsed = decodeGlyphRequest(uri, 6);
+    expect(parsed.merchant).toBe(MERCHANT_ADDR);
+    expect(parsed.amount).toBe(10_000_000n);
+    expect(parsed.maxRelayerFee).toBe(250_000n);
+    expect(parsed.ttlSeconds).toBe(1800);
+    expect(parsed.memo).toBe('Order: Latte #42');
+  });
+
+  it('chunks eth_getLogs block ranges strictly within QDay RPC 1000-block limit', () => {
+    const ranges = buildLogBlockRanges(5_306_999n, 5_304_000n, 900n);
+    expect(ranges.length).toBe(4);
+    expect(ranges[0]).toEqual({ fromBlock: 5_304_000n, toBlock: 5_304_899n });
+    expect(ranges[ranges.length - 1].toBlock).toBe(5_306_999n);
+    for (let i = 0; i < ranges.length; i++) {
+      const span = ranges[i].toBlock - ranges[i].fromBlock + 1n;
+      expect(span).toBeGreaterThan(0n);
+      expect(span).toBeLessThanOrEqual(900n);
+      if (i > 0) {
+        expect(ranges[i].fromBlock).toBe(ranges[i - 1].toBlock + 1n);
+      }
+    }
+    expect(buildLogBlockRanges(100n, 200n, 900n)).toEqual([]);
+  });
+
+  it('decodes custom GlyphRouter errors and standard Error(string) batch failure reasons', () => {
+    const customErr = encodeErrorResult({
+      abi: GLYPH_ROUTER_ABI,
+      errorName: 'GlyphAlreadyCancelled',
+    });
+    expect(decodeBatchFailureReason(customErr)).toBe('GlyphAlreadyCancelled');
+
+    const stdMsg = `0x08c379a0${encodeAbiParameters([{ type: 'string' }], ['Authorization expired']).slice(2)}` as Hex;
+    expect(decodeBatchFailureReason(stdMsg)).toBe('Authorization expired');
+  });
+
+  it('verifies end-to-end TypeScript -> 186B QR -> Solidity GlyphRouter on live Anvil EVM', async () => {
+    const rpcUrl = process.env.ANVIL_RPC_URL;
+    const tokenAddress = process.env.ANVIL_TOKEN_ADDRESS as Address | undefined;
+    const routerAddress = process.env.ANVIL_ROUTER_ADDRESS as Address | undefined;
+    if (!rpcUrl || !tokenAddress || !routerAddress) {
+      // Skipped unless ANVIL_* env vars are supplied by scripts/test-e2e-anvil.sh
+      return;
+    }
+
+    const publicClient = createPublicClient({ transport: http(rpcUrl) });
+    const merchantWallet = createWalletClient({
+      account: privateKeyToAccount(MERCHANT_PK),
+      transport: http(rpcUrl),
+    });
+    const relayerWallet = createWalletClient({
+      account: privateKeyToAccount(RELAYER_PK),
+      transport: http(rpcUrl),
+    });
+
+    const [name, version, chainId, block] = await Promise.all([
+      publicClient.readContract({ address: tokenAddress, abi: ERC3009_ABI, functionName: 'name' }),
+      publicClient.readContract({ address: tokenAddress, abi: ERC3009_ABI, functionName: 'version' }),
+      publicClient.getChainId(),
+      publicClient.getBlock(),
+    ]);
+
+    const domain = {
+      name,
+      version,
+      chainId,
+      verifyingContract: getAddress(tokenAddress),
+    };
+    const nowSec = Number(block.timestamp);
+
+    // 1. Sign single glyph offline in TS, encode to 186B glyph1:, decode, verify, settle on-chain
+    const single = await signOfflineGlyph({
+      pocketPrivateKey: BUYER_PK,
+      merchant: MERCHANT_ADDR,
+      amount: 15_0000_0000n, // 15 tUSD8 (8 decimals on MockTUSD8)
+      maxRelayerFee: 50_000000n,
+      memo: 'E2E Single Espresso',
+      ttlSeconds: 3600,
+      nowSec,
+      routerAddress,
+      domain,
+    });
+
+    const verifiedSingle = await verifyGlyphOffline({
+      glyphString: single.glyphString,
+      expectedMerchant: MERCHANT_ADDR,
+      routerAddress,
+      domain,
+      existingNonces: new Set(),
+      nowSec,
+    });
+    expect(verifiedSingle.valid).toBe(true);
+
+    // Confirm TS commitmentNonce matches Solidity computeCommitmentNonce bit-for-bit
+    const solNonce = await publicClient.readContract({
+      address: routerAddress,
+      abi: GLYPH_ROUTER_ABI,
+      functionName: 'computeCommitmentNonce',
+      args: [
+        verifiedSingle.glyph.merchant,
+        verifiedSingle.glyph.maxRelayerFee,
+        verifiedSingle.glyph.memoHash,
+        verifiedSingle.glyph.salt,
+      ],
+    });
+    expect(solNonce.toLowerCase()).toBe(verifiedSingle.commitmentNonce.toLowerCase());
+
+    const settleTx = await merchantWallet.writeContract({
+      chain: null,
+      address: routerAddress,
+      abi: GLYPH_ROUTER_ABI,
+      functionName: 'settleGlyph',
+      args: [
+        {
+          from: verifiedSingle.glyph.from,
+          merchant: verifiedSingle.glyph.merchant,
+          amount: verifiedSingle.glyph.amount,
+          maxRelayerFee: verifiedSingle.glyph.maxRelayerFee,
+          actualRelayerFee: 0n,
+          memoHash: verifiedSingle.glyph.memoHash,
+          salt: verifiedSingle.glyph.salt,
+          validAfter: verifiedSingle.glyph.validAfter,
+          validBefore: verifiedSingle.glyph.validBefore,
+          v: verifiedSingle.glyph.v,
+          r: verifiedSingle.glyph.r,
+          s: verifiedSingle.glyph.s,
+        },
+      ],
+    });
+    const settleReceipt = await publicClient.waitForTransactionReceipt({ hash: settleTx });
+    expect(settleReceipt.status).toBe('success');
+
+    // 2. Test fault-isolated batching (2 valid + 1 gasless EIP-3009 cancelAuthorization)
+    const b1 = await signOfflineGlyph({
+      pocketPrivateKey: BUYER_PK,
+      merchant: MERCHANT_ADDR,
+      amount: 5_0000_0000n,
+      maxRelayerFee: 10_000000n,
+      memo: 'Batch 1',
+      nowSec,
+      routerAddress,
+      domain,
+    });
+    const b2 = await signOfflineGlyph({
+      pocketPrivateKey: BUYER_PK,
+      merchant: MERCHANT_ADDR,
+      amount: 8_0000_0000n,
+      maxRelayerFee: 10_000000n,
+      memo: 'Batch 2 Gasless Cancelled',
+      nowSec,
+      routerAddress,
+      domain,
+    });
+    const b3 = await signOfflineGlyph({
+      pocketPrivateKey: BUYER_PK,
+      merchant: MERCHANT_ADDR,
+      amount: 12_0000_0000n,
+      maxRelayerFee: 20_000000n,
+      memo: 'Batch 3',
+      nowSec,
+      routerAddress,
+      domain,
+    });
+
+    // Buyer signs CancelAuthorization offline; relayer pays gas to cancel b2 on-chain
+    const cancelSig = await signCancelAuthorizationOffline({
+      pocketPrivateKey: BUYER_PK,
+      nonce: b2.commitmentNonce,
+      domain,
+    });
+    const cancelTx = await relayerWallet.writeContract({
+      chain: null,
+      address: tokenAddress,
+      abi: ERC3009_ABI,
+      functionName: 'cancelAuthorization',
+      args: [cancelSig.authorizer, cancelSig.nonce, cancelSig.v, cancelSig.r, cancelSig.s],
+    });
+    await publicClient.waitForTransactionReceipt({ hash: cancelTx });
+
+    const batchPayload = [b1.glyph, b2.glyph, b3.glyph].map((g, idx) => ({
+      from: g.from,
+      merchant: g.merchant,
+      amount: g.amount,
+      maxRelayerFee: g.maxRelayerFee,
+      actualRelayerFee: idx === 2 ? 10_000000n : 0n,
+      memoHash: g.memoHash,
+      salt: g.salt,
+      validAfter: g.validAfter,
+      validBefore: g.validBefore,
+      v: g.v,
+      r: g.r,
+      s: g.s,
+    }));
+
+    const batchTx = await relayerWallet.writeContract({
+      chain: null,
+      address: routerAddress,
+      abi: GLYPH_ROUTER_ABI,
+      functionName: 'settleBatch',
+      args: [batchPayload],
+    });
+    const batchReceipt = await publicClient.waitForTransactionReceipt({ hash: batchTx });
+
+    let settledCount = 0;
+    let failedCount = 0;
+    for (const log of batchReceipt.logs) {
+      try {
+        const ev = decodeEventLog({
+          abi: GLYPH_ROUTER_ABI,
+          data: log.data,
+          topics: log.topics,
+        });
+        if (ev.eventName === 'GlyphSettled') settledCount++;
+        if (ev.eventName === 'GlyphBatchItemFailed') failedCount++;
+      } catch {
+        // Ignore token logs
+      }
+    }
+    expect(settledCount).toBe(2);
+    expect(failedCount).toBe(1);
+
+    // 3. Test 0-gas Pocket Key withdraw/sweep via EIP-3009 receiveWithAuthorization
+    const relayerBalBefore = await publicClient.readContract({
+      address: tokenAddress,
+      abi: ERC3009_ABI,
+      functionName: 'balanceOf',
+      args: [RELAYER_ADDR],
+    });
+    const sweepAmt = 25_0000_0000n;
+    const sweepAuth = await signDirectReceiveAuthorizationOffline({
+      pocketPrivateKey: BUYER_PK,
+      to: RELAYER_ADDR,
+      amount: sweepAmt,
+      domain,
+      nowSec,
+    });
+    const sweepTx = await relayerWallet.writeContract({
+      chain: null,
+      address: tokenAddress,
+      abi: ERC3009_ABI,
+      functionName: 'receiveWithAuthorization',
+      args: [
+        sweepAuth.from,
+        sweepAuth.to,
+        sweepAuth.value,
+        sweepAuth.validAfter,
+        sweepAuth.validBefore,
+        sweepAuth.nonce,
+        sweepAuth.v,
+        sweepAuth.r,
+        sweepAuth.s,
+      ],
+    });
+    await publicClient.waitForTransactionReceipt({ hash: sweepTx });
+    const relayerBalAfter = await publicClient.readContract({
+      address: tokenAddress,
+      abi: ERC3009_ABI,
+      functionName: 'balanceOf',
+      args: [RELAYER_ADDR],
+    });
+    expect(relayerBalAfter - relayerBalBefore).toBe(sweepAmt);
+
+    // 4. Merchant approves & refunds the first single settlement
+    const approveTx = await merchantWallet.writeContract({
+      chain: null,
+      address: tokenAddress,
+      abi: ERC3009_ABI,
+      functionName: 'approve',
+      args: [routerAddress, single.glyph.amount],
+    });
+    await publicClient.waitForTransactionReceipt({ hash: approveTx });
+
+    const refundTx = await merchantWallet.writeContract({
+      chain: null,
+      address: routerAddress,
+      abi: GLYPH_ROUTER_ABI,
+      functionName: 'refundGlyph',
+      args: [single.receiptId],
+    });
+    await publicClient.waitForTransactionReceipt({ hash: refundTx });
+
+    const receiptOnChain = await publicClient.readContract({
+      address: routerAddress,
+      abi: GLYPH_ROUTER_ABI,
+      functionName: 'receipts',
+      args: [single.receiptId],
+    });
+    expect(receiptOnChain[6]).toBe(true); // refunded == true
+
+    // 5. Verify chunked fetchSettledReceiptsFromRpc returns all 3 settled receipts cleanly
+    const fetchedReceipts = await fetchSettledReceiptsFromRpc(
+      {
+        networkKey: 'local_anvil',
+        chainId,
+        rpcUrl,
+        explorerUrl: '',
+        tokenAddress,
+        routerAddress,
+        deployBlock: 0,
+        domain,
+        decimals: LOCAL_ANVIL_NETWORK.defaultDecimals,
+        symbol: 'tUSD8',
+        syncedAt: Date.now(),
+      },
+      false
+    );
+    expect(fetchedReceipts.length).toBe(3);
+    const refundedRec = fetchedReceipts.find(
+      (r) => r.receiptId.toLowerCase() === single.receiptId.toLowerCase()
+    );
+    expect(refundedRec?.refunded).toBe(true);
+
+    expect(
+      computeCommitmentNonce({
+        merchant: single.glyph.merchant,
+        maxRelayerFee: single.glyph.maxRelayerFee,
+        memoHash: single.glyph.memoHash,
+        salt: single.glyph.salt,
+      })
+    ).toBe(single.commitmentNonce);
+  }, 20_000);
+});

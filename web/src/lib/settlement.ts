@@ -1,0 +1,748 @@
+import {
+  createPublicClient,
+  createWalletClient,
+  custom,
+  decodeErrorResult,
+  decodeEventLog,
+  defineChain,
+  getAddress,
+  http,
+  type Address,
+  type Chain,
+  type Hex,
+} from 'viem';
+import { privateKeyToAccount } from 'viem/accounts';
+import {
+  ANVIL_DEMO_RELAYER_PK,
+  ERC3009_ABI,
+  GLYPH_ROUTER_ABI,
+  NETWORK_PRESETS,
+  ZERO_ADDRESS,
+} from './networks';
+import {
+  signCancelAuthorizationOffline,
+  signDirectReceiveAuthorizationOffline,
+} from './eip3009';
+import type { ChainCacheRecord } from './pocketKey';
+import type { SignedGlyph } from './glyphCodec';
+
+export class AirGapActiveError extends Error {
+  constructor(action: string) {
+    super(`Blocked "${action}": Air-Gapped Offline Mode is active (0 RPC policy enforced).`);
+    this.name = 'AirGapActiveError';
+  }
+}
+
+export function assertOnline(airGapLocked: boolean, action: string) {
+  if (airGapLocked || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+    throw new AirGapActiveError(action);
+  }
+}
+
+export function buildViemChain(cache: ChainCacheRecord): Chain {
+  return defineChain({
+    id: cache.chainId,
+    name: cache.networkKey === 'qday_aevum' ? 'QDay Aevum Testnet' : 'Local Anvil EVM',
+    nativeCurrency: {
+      name: cache.networkKey === 'qday_aevum' ? 'tQDAY' : 'Ether',
+      symbol: cache.networkKey === 'qday_aevum' ? 'tQDAY' : 'ETH',
+      decimals: 18,
+    },
+    rpcUrls: {
+      default: { http: [cache.rpcUrl] },
+    },
+    blockExplorers: cache.explorerUrl
+      ? { default: { name: 'QDay Explorer', url: cache.explorerUrl } }
+      : undefined,
+  });
+}
+
+export function makePublicClient(cache: ChainCacheRecord, airGapLocked: boolean) {
+  assertOnline(airGapLocked, 'RPC read');
+  return createPublicClient({
+    chain: buildViemChain(cache),
+    transport: http(cache.rpcUrl, { timeout: 10_000 }),
+  });
+}
+
+/**
+ * Queries live tUSD8 contract EIP-712 domain parameters and decimals from RPC
+ * and returns an updated ChainCacheRecord for offline IndexedDB persistence.
+ */
+export async function syncTokenDomainFromRpc(
+  cache: ChainCacheRecord,
+  airGapLocked: boolean
+): Promise<ChainCacheRecord> {
+  const client = makePublicClient(cache, airGapLocked);
+  const tokenAddr = getAddress(cache.tokenAddress);
+
+  const [name, symbol, decimals, chainId] = await Promise.all([
+    client.readContract({ address: tokenAddr, abi: ERC3009_ABI, functionName: 'name' }),
+    client.readContract({ address: tokenAddr, abi: ERC3009_ABI, functionName: 'symbol' }),
+    client.readContract({ address: tokenAddr, abi: ERC3009_ABI, functionName: 'decimals' }),
+    client.getChainId(),
+  ]);
+
+  let version = cache.domain.version || '1';
+  try {
+    version = await client.readContract({
+      address: tokenAddr,
+      abi: ERC3009_ABI,
+      functionName: 'version',
+    });
+  } catch {
+    // Some EIP-3009 deployments omit version() and default to "1"
+  }
+
+  return {
+    ...cache,
+    chainId,
+    symbol,
+    decimals: Number(decimals),
+    domain: {
+      name,
+      version,
+      chainId,
+      verifyingContract: tokenAddr,
+    },
+    syncedAt: Date.now(),
+  };
+}
+
+export async function fetchPocketTokenBalance(
+  cache: ChainCacheRecord,
+  pocketAddress: Address,
+  airGapLocked: boolean
+): Promise<bigint> {
+  const client = makePublicClient(cache, airGapLocked);
+  return client.readContract({
+    address: getAddress(cache.tokenAddress),
+    abi: ERC3009_ABI,
+    functionName: 'balanceOf',
+    args: [getAddress(pocketAddress)],
+  });
+}
+
+interface Eip1193Provider {
+  request: (args: { method: string; params?: unknown[] }) => Promise<unknown>;
+  on?: (event: string, listener: (...args: unknown[]) => void) => void;
+  removeListener?: (event: string, listener: (...args: unknown[]) => void) => void;
+}
+
+function getInjectedProvider(): Eip1193Provider | undefined {
+  return (globalThis as unknown as { ethereum?: Eip1193Provider }).ethereum;
+}
+
+export function subscribeInjectedWalletEvents(handlers: {
+  onAccountsChanged: (address: Address | null) => void;
+  onChainChanged?: (chainId: number) => void;
+}): () => void {
+  const ethereum = getInjectedProvider();
+  if (!ethereum?.on) return () => undefined;
+
+  const handleAccounts = (accountsRaw: unknown) => {
+    const list = Array.isArray(accountsRaw) ? (accountsRaw as string[]) : [];
+    if (list.length > 0) {
+      try {
+        handlers.onAccountsChanged(getAddress(list[0]));
+        return;
+      } catch {
+        // Invalid address format
+      }
+    }
+    handlers.onAccountsChanged(null);
+  };
+
+  const handleChain = (chainHexRaw: unknown) => {
+    if (!handlers.onChainChanged || typeof chainHexRaw !== 'string') return;
+    const parsed = parseInt(chainHexRaw, 16);
+    if (Number.isFinite(parsed)) {
+      handlers.onChainChanged(parsed);
+    }
+  };
+
+  ethereum.on('accountsChanged', handleAccounts);
+  ethereum.on('chainChanged', handleChain);
+
+  return () => {
+    ethereum.removeListener?.('accountsChanged', handleAccounts);
+    ethereum.removeListener?.('chainChanged', handleChain);
+  };
+}
+
+export async function connectInjectedWallet(
+  cache: ChainCacheRecord,
+  airGapLocked: boolean
+): Promise<Address> {
+  assertOnline(airGapLocked, 'Connect Browser Wallet');
+  const ethereum = getInjectedProvider();
+  if (!ethereum) {
+    throw new Error('No injected browser wallet found. Use Local Signer or install MetaMask.');
+  }
+
+  const accounts = (await ethereum.request({ method: 'eth_requestAccounts' })) as string[];
+  if (!accounts?.length) {
+    throw new Error('Wallet returned no accounts');
+  }
+
+  const targetHex = `0x${cache.chainId.toString(16)}`;
+  try {
+    await ethereum.request({
+      method: 'wallet_switchEthereumChain',
+      params: [{ chainId: targetHex }],
+    });
+  } catch (err: unknown) {
+    const code = (err as { code?: number })?.code;
+    if (code === 4902) {
+      await ethereum.request({
+        method: 'wallet_addEthereumChain',
+        params: [
+          {
+            chainId: targetHex,
+            chainName: cache.networkKey === 'qday_aevum' ? 'QDay Aevum Testnet' : 'Local Anvil EVM',
+            nativeCurrency: {
+              name: cache.networkKey === 'qday_aevum' ? 'tQDAY' : 'ETH',
+              symbol: cache.networkKey === 'qday_aevum' ? 'tQDAY' : 'ETH',
+              decimals: 18,
+            },
+            rpcUrls: [cache.rpcUrl],
+            blockExplorerUrls: cache.explorerUrl ? [cache.explorerUrl] : undefined,
+          },
+        ],
+      });
+    }
+  }
+
+  return getAddress(accounts[0]);
+}
+
+export type ExecutionSigner =
+  | { mode: 'injected'; address: Address }
+  | { mode: 'local_key'; privateKey: Hex };
+
+async function getWalletExecutionContext(
+  cache: ChainCacheRecord,
+  signer: ExecutionSigner,
+  airGapLocked: boolean
+) {
+  assertOnline(airGapLocked, 'On-chain transaction');
+  const chain = buildViemChain(cache);
+  const publicClient = createPublicClient({ chain, transport: http(cache.rpcUrl, { timeout: 15_000 }) });
+
+  if (signer.mode === 'local_key') {
+    const account = privateKeyToAccount(signer.privateKey);
+    const walletClient = createWalletClient({
+      account,
+      chain,
+      transport: http(cache.rpcUrl, { timeout: 15_000 }),
+    });
+    return { publicClient, walletClient, account: account.address, chain };
+  }
+
+  const ethereum = getInjectedProvider();
+  if (!ethereum) {
+    throw new Error('Injected browser wallet unavailable');
+  }
+  const walletClient = createWalletClient({
+    account: getAddress(signer.address),
+    chain,
+    transport: custom(ethereum),
+  });
+  return { publicClient, walletClient, account: getAddress(signer.address), chain };
+}
+
+function assertRouterConfigured(routerAddress: Address) {
+  if (!routerAddress || getAddress(routerAddress) === ZERO_ADDRESS) {
+    throw new Error('GlyphRouter address is not configured. Open Network Setup to set or deploy it.');
+  }
+}
+
+export function toContractPayload(g: SignedGlyph, actualRelayerFee: bigint) {
+  return {
+    from: getAddress(g.from),
+    merchant: getAddress(g.merchant),
+    amount: g.amount,
+    maxRelayerFee: g.maxRelayerFee,
+    actualRelayerFee,
+    memoHash: g.memoHash,
+    salt: g.salt,
+    validAfter: g.validAfter,
+    validBefore: g.validBefore,
+    v: g.v,
+    r: g.r,
+    s: g.s,
+  };
+}
+
+export async function mintDemoTokensOnAnvil(params: {
+  cache: ChainCacheRecord;
+  pocketAddress: Address;
+  amount: bigint;
+  airGapLocked: boolean;
+}): Promise<Hex> {
+  if (params.cache.networkKey !== 'local_anvil') {
+    throw new Error('Demo mint faucet is only available on Local Anvil EVM.');
+  }
+  const { publicClient, walletClient } = await getWalletExecutionContext(
+    params.cache,
+    { mode: 'local_key', privateKey: ANVIL_DEMO_RELAYER_PK },
+    params.airGapLocked
+  );
+  const pocket = getAddress(params.pocketAddress);
+
+  // Ensure pocketAddress also has small ETH gas so direct cancelGlyph works on Anvil
+  const ethBal = await publicClient.getBalance({ address: pocket });
+  if (ethBal < 50_000_000_000_000_000n) {
+    const gasHash = await walletClient.sendTransaction({
+      to: pocket,
+      value: 100_000_000_000_000_000n,
+    });
+    await publicClient.waitForTransactionReceipt({ hash: gasHash });
+  }
+
+  const mintHash = await walletClient.writeContract({
+    address: getAddress(params.cache.tokenAddress),
+    abi: ERC3009_ABI,
+    functionName: 'mint',
+    args: [pocket, params.amount],
+  });
+  await publicClient.waitForTransactionReceipt({ hash: mintHash });
+  return mintHash;
+}
+
+export async function topUpPocketKey(params: {
+  cache: ChainCacheRecord;
+  signer: ExecutionSigner;
+  pocketAddress: Address;
+  amount: bigint;
+  airGapLocked: boolean;
+}): Promise<Hex> {
+  const { publicClient, walletClient } = await getWalletExecutionContext(
+    params.cache,
+    params.signer,
+    params.airGapLocked
+  );
+  const hash = await walletClient.writeContract({
+    address: getAddress(params.cache.tokenAddress),
+    abi: ERC3009_ABI,
+    functionName: 'transfer',
+    args: [getAddress(params.pocketAddress), params.amount],
+  });
+  await publicClient.waitForTransactionReceipt({ hash });
+  return hash;
+}
+
+/**
+ * 0-gas Pocket Key sweep/withdraw back to the connected wallet using EIP-3009
+ * `tUSD8.receiveWithAuthorization`. The Pocket Key signs offline in local memory
+ * and the receiving wallet submits the transaction (paying gas).
+ */
+export async function withdrawPocketGaslessOnChain(params: {
+  cache: ChainCacheRecord;
+  walletSigner: ExecutionSigner;
+  pocketPrivateKey: Hex;
+  amount: bigint;
+  airGapLocked: boolean;
+}): Promise<Hex> {
+  const { publicClient, walletClient, account } = await getWalletExecutionContext(
+    params.cache,
+    params.walletSigner,
+    params.airGapLocked
+  );
+
+  const auth = await signDirectReceiveAuthorizationOffline({
+    pocketPrivateKey: params.pocketPrivateKey,
+    to: account,
+    amount: params.amount,
+    domain: params.cache.domain,
+  });
+
+  const hash = await walletClient.writeContract({
+    address: getAddress(params.cache.tokenAddress),
+    abi: ERC3009_ABI,
+    functionName: 'receiveWithAuthorization',
+    args: [
+      auth.from,
+      auth.to,
+      auth.value,
+      auth.validAfter,
+      auth.validBefore,
+      auth.nonce,
+      auth.v,
+      auth.r,
+      auth.s,
+    ],
+  });
+  await publicClient.waitForTransactionReceipt({ hash });
+  return hash;
+}
+
+export async function settleSingleOnChain(params: {
+  cache: ChainCacheRecord;
+  signer: ExecutionSigner;
+  glyph: SignedGlyph;
+  actualRelayerFee: bigint;
+  airGapLocked: boolean;
+}): Promise<{ txHash: Hex; receiptId?: Hex }> {
+  assertRouterConfigured(params.cache.routerAddress);
+  const { publicClient, walletClient } = await getWalletExecutionContext(
+    params.cache,
+    params.signer,
+    params.airGapLocked
+  );
+  const hash = await walletClient.writeContract({
+    address: getAddress(params.cache.routerAddress),
+    abi: GLYPH_ROUTER_ABI,
+    functionName: 'settleGlyph',
+    args: [toContractPayload(params.glyph, params.actualRelayerFee)],
+  });
+  const receipt = await publicClient.waitForTransactionReceipt({ hash });
+
+  let receiptId: Hex | undefined;
+  for (const log of receipt.logs) {
+    try {
+      const decoded = decodeEventLog({
+        abi: GLYPH_ROUTER_ABI,
+        data: log.data,
+        topics: log.topics,
+      });
+      if (decoded.eventName === 'GlyphSettled') {
+        receiptId = decoded.args.receiptId;
+      }
+    } catch {
+      // Ignore non-router logs
+    }
+  }
+  return { txHash: hash, receiptId };
+}
+
+export interface BatchSettlementResult {
+  txHash: Hex;
+  succeededNonces: Hex[];
+  failedItems: Array<{ nonce: Hex; reason: string }>;
+}
+
+export function decodeBatchFailureReason(rawReason: Hex): string {
+  if (!rawReason || rawReason === '0x') return 'Execution reverted';
+  try {
+    const err = decodeErrorResult({ abi: GLYPH_ROUTER_ABI, data: rawReason }) as {
+      errorName: string;
+      args?: readonly unknown[];
+    };
+    if (err.errorName === 'Error' && typeof err.args?.[0] === 'string') {
+      return err.args[0];
+    }
+    return err.errorName;
+  } catch {
+    // Check standard Error(string) selector 0x08c379a0
+    if (rawReason.startsWith('0x08c379a0') && rawReason.length >= 138) {
+      try {
+        const lenHex = rawReason.slice(74, 138);
+        const len = parseInt(lenHex, 16);
+        const msgHex = rawReason.slice(138, 138 + len * 2);
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+          bytes[i] = parseInt(msgHex.slice(i * 2, i * 2 + 2), 16);
+        }
+        return new TextDecoder().decode(bytes);
+      } catch {
+        return rawReason.slice(0, 18);
+      }
+    }
+    return rawReason.slice(0, 18);
+  }
+}
+
+export async function settleBatchOnChain(params: {
+  cache: ChainCacheRecord;
+  signer: ExecutionSigner;
+  items: Array<{ glyph: SignedGlyph; actualRelayerFee: bigint }>;
+  airGapLocked: boolean;
+}): Promise<BatchSettlementResult> {
+  assertRouterConfigured(params.cache.routerAddress);
+  const { publicClient, walletClient } = await getWalletExecutionContext(
+    params.cache,
+    params.signer,
+    params.airGapLocked
+  );
+  const payloads = params.items.map((item) =>
+    toContractPayload(item.glyph, item.actualRelayerFee)
+  );
+  const hash = await walletClient.writeContract({
+    address: getAddress(params.cache.routerAddress),
+    abi: GLYPH_ROUTER_ABI,
+    functionName: 'settleBatch',
+    args: [payloads],
+  });
+  const receipt = await publicClient.waitForTransactionReceipt({ hash });
+
+  const succeededNonces: Hex[] = [];
+  const failedItems: Array<{ nonce: Hex; reason: string }> = [];
+
+  for (const log of receipt.logs) {
+    try {
+      const decoded = decodeEventLog({
+        abi: GLYPH_ROUTER_ABI,
+        data: log.data,
+        topics: log.topics,
+      });
+      if (decoded.eventName === 'GlyphSettled') {
+        succeededNonces.push(decoded.args.nonce);
+      } else if (decoded.eventName === 'GlyphBatchItemFailed') {
+        failedItems.push({
+          nonce: decoded.args.nonce,
+          reason: decodeBatchFailureReason(decoded.args.reason),
+        });
+      }
+    } catch {
+      // Ignore unrelated token Transfer / AuthorizationUsed logs
+    }
+  }
+
+  return { txHash: hash, succeededNonces, failedItems };
+}
+
+/**
+ * Direct on-chain cancellation on GlyphRouter (caller must be the original `from` address).
+ */
+export async function cancelGlyphOnChain(params: {
+  cache: ChainCacheRecord;
+  signer: ExecutionSigner;
+  nonce: Hex;
+  airGapLocked: boolean;
+}): Promise<Hex> {
+  assertRouterConfigured(params.cache.routerAddress);
+  const { publicClient, walletClient } = await getWalletExecutionContext(
+    params.cache,
+    params.signer,
+    params.airGapLocked
+  );
+  const hash = await walletClient.writeContract({
+    address: getAddress(params.cache.routerAddress),
+    abi: GLYPH_ROUTER_ABI,
+    functionName: 'cancelGlyph',
+    args: [params.nonce],
+  });
+  await publicClient.waitForTransactionReceipt({ hash });
+  return hash;
+}
+
+/**
+ * 0-gas Pocket Key cancellation via EIP-3009 `tUSD8.cancelAuthorization`.
+ * The Pocket Key signs CancelAuthorization(authorizer, nonce) locally, while any
+ * gas-funded wallet (connected MetaMask or Anvil relayer) submits the transaction.
+ */
+export async function cancelAuthorizationGaslessOnChain(params: {
+  cache: ChainCacheRecord;
+  relayerSigner: ExecutionSigner;
+  pocketPrivateKey: Hex;
+  nonce: Hex;
+  airGapLocked: boolean;
+}): Promise<Hex> {
+  const { publicClient, walletClient } = await getWalletExecutionContext(
+    params.cache,
+    params.relayerSigner,
+    params.airGapLocked
+  );
+
+  const signed = await signCancelAuthorizationOffline({
+    pocketPrivateKey: params.pocketPrivateKey,
+    nonce: params.nonce,
+    domain: params.cache.domain,
+  });
+
+  const hash = await walletClient.writeContract({
+    address: getAddress(params.cache.tokenAddress),
+    abi: ERC3009_ABI,
+    functionName: 'cancelAuthorization',
+    args: [signed.authorizer, signed.nonce, signed.v, signed.r, signed.s],
+  });
+  await publicClient.waitForTransactionReceipt({ hash });
+  return hash;
+}
+
+export async function refundGlyphOnChain(params: {
+  cache: ChainCacheRecord;
+  signer: ExecutionSigner;
+  receiptId: Hex;
+  amount: bigint;
+  airGapLocked: boolean;
+}): Promise<Hex> {
+  assertRouterConfigured(params.cache.routerAddress);
+  const { publicClient, walletClient, account } = await getWalletExecutionContext(
+    params.cache,
+    params.signer,
+    params.airGapLocked
+  );
+
+  const routerAddr = getAddress(params.cache.routerAddress);
+  const tokenAddr = getAddress(params.cache.tokenAddress);
+
+  const currentAllowance = await publicClient.readContract({
+    address: tokenAddr,
+    abi: ERC3009_ABI,
+    functionName: 'allowance',
+    args: [account, routerAddr],
+  });
+
+  if (currentAllowance < params.amount) {
+    const approveHash = await walletClient.writeContract({
+      address: tokenAddr,
+      abi: ERC3009_ABI,
+      functionName: 'approve',
+      args: [routerAddr, params.amount],
+    });
+    await publicClient.waitForTransactionReceipt({ hash: approveHash });
+  }
+
+  const refundHash = await walletClient.writeContract({
+    address: routerAddr,
+    abi: GLYPH_ROUTER_ABI,
+    functionName: 'refundGlyph',
+    args: [params.receiptId],
+  });
+  await publicClient.waitForTransactionReceipt({ hash: refundHash });
+  return refundHash;
+}
+
+export interface OnChainReceiptItem {
+  receiptId: Hex;
+  from: Address;
+  merchant: Address;
+  nonce: Hex;
+  amount: bigint;
+  relayerFee: bigint;
+  relayer: Address;
+  memoHash: Hex;
+  settledAt: number;
+  refunded: boolean;
+  txHash: Hex;
+  blockNumber: bigint;
+}
+
+/**
+ * Splits [startBlock..latestBlock] into inclusive chunks where every chunk span
+ * (toBlock - fromBlock + 1) is strictly <= maxChunkSize (e.g., 900 for QDay RPC's 1000-block limit).
+ */
+export function buildLogBlockRanges(
+  latestBlock: bigint,
+  startBlock: bigint,
+  maxChunkSize: bigint
+): Array<{ fromBlock: bigint; toBlock: bigint }> {
+  if (maxChunkSize <= 0n || latestBlock < startBlock) return [];
+  const ranges: Array<{ fromBlock: bigint; toBlock: bigint }> = [];
+  let cursor = startBlock;
+  while (cursor <= latestBlock) {
+    const end = cursor + maxChunkSize - 1n;
+    const toBlock = end < latestBlock ? end : latestBlock;
+    ranges.push({ fromBlock: cursor, toBlock });
+    cursor = toBlock + 1n;
+  }
+  return ranges;
+}
+
+const GLYPH_SETTLED_EVENT = {
+  type: 'event',
+  name: 'GlyphSettled',
+  inputs: [
+    { indexed: true, name: 'receiptId', type: 'bytes32' },
+    { indexed: true, name: 'from', type: 'address' },
+    { indexed: true, name: 'merchant', type: 'address' },
+    { indexed: false, name: 'nonce', type: 'bytes32' },
+    { indexed: false, name: 'amount', type: 'uint256' },
+    { indexed: false, name: 'relayerFee', type: 'uint256' },
+    { indexed: false, name: 'relayer', type: 'address' },
+    { indexed: false, name: 'memoHash', type: 'bytes32' },
+  ],
+} as const;
+
+export async function fetchSettledReceiptsFromRpc(
+  cache: ChainCacheRecord,
+  airGapLocked: boolean
+): Promise<OnChainReceiptItem[]> {
+  assertRouterConfigured(cache.routerAddress);
+  const client = makePublicClient(cache, airGapLocked);
+  const routerAddr = getAddress(cache.routerAddress);
+
+  const latest = await client.getBlockNumber();
+  const preset = NETWORK_PRESETS[cache.networkKey];
+  const maxChunk = BigInt(preset.maxLogBlockRange);
+  const maxLookback = cache.networkKey === 'qday_aevum' ? maxChunk * 15n : maxChunk;
+  const fallbackStart = latest > maxLookback ? latest - maxLookback : 0n;
+  const deployStart =
+    cache.deployBlock && cache.deployBlock > 0 ? BigInt(cache.deployBlock) : fallbackStart;
+  const effectiveStart = deployStart > fallbackStart ? deployStart : fallbackStart;
+
+  const ranges = buildLogBlockRanges(latest, effectiveStart, maxChunk);
+
+  const allLogs: Array<Awaited<ReturnType<typeof client.getLogs>>[number]> = [];
+  // Fetch in small concurrency batches of 3 to avoid RPC throttling
+  for (let i = 0; i < ranges.length; i += 3) {
+    const slice = ranges.slice(i, i + 3);
+    const chunkResults = await Promise.all(
+      slice.map((r) =>
+        client.getLogs({
+          address: routerAddr,
+          event: GLYPH_SETTLED_EVENT,
+          fromBlock: r.fromBlock,
+          toBlock: r.toBlock,
+        })
+      )
+    );
+    for (const chunkLogs of chunkResults) {
+      allLogs.push(...chunkLogs);
+    }
+  }
+
+  const results: OnChainReceiptItem[] = [];
+  for (const log of allLogs) {
+    const args = (log as {
+      args?: {
+        receiptId?: Hex;
+        from?: Address;
+        merchant?: Address;
+        nonce?: Hex;
+        amount?: bigint;
+        relayerFee?: bigint;
+        relayer?: Address;
+        memoHash?: Hex;
+      };
+    }).args;
+    if (
+      !args?.receiptId ||
+      !args.from ||
+      !args.merchant ||
+      !args.nonce ||
+      args.amount === undefined ||
+      args.relayerFee === undefined ||
+      !args.relayer ||
+      !args.memoHash ||
+      !log.transactionHash ||
+      log.blockNumber === null
+    ) {
+      continue;
+    }
+    const tuple = await client.readContract({
+      address: routerAddr,
+      abi: GLYPH_ROUTER_ABI,
+      functionName: 'receipts',
+      args: [args.receiptId],
+    });
+    results.push({
+      receiptId: args.receiptId,
+      from: args.from,
+      merchant: args.merchant,
+      nonce: args.nonce,
+      amount: args.amount,
+      relayerFee: args.relayerFee,
+      relayer: args.relayer,
+      memoHash: args.memoHash,
+      settledAt: Number(tuple[5]),
+      refunded: tuple[6],
+      txHash: log.transactionHash,
+      blockNumber: log.blockNumber,
+    });
+  }
+
+  return results.sort((a, b) => Number(b.blockNumber - a.blockNumber));
+}

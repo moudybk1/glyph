@@ -1,0 +1,20 @@
+# Dependencies & build artifacts
+node_modules/
+dist/
+dev-dist/
+.env
+.env.*
+!.env.example
+
+# Foundry
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+contracts/lcov.info
+
+# OS, editor & local scratch docs
+.DS_Store
+*.log
+*.pdf
+*.tsbuildinfo
+*.recovery.lock
