@@ -64,13 +64,13 @@ export function HeaderBar({
             />
             <div className="flex items-baseline gap-2">
               <span className="text-sm font-semibold tracking-tight text-[#F2F4F7]">GLYPH</span>
-              <span className="hidden sm:inline text-[11px] tabular-mono text-[#6B7685] border border-white/[0.07] rounded px-1.5 py-0.5 bg-[#0D0F12]">
+              <span className="hidden xl:inline text-[11px] tabular-mono text-[#6B7685] border border-white/[0.07] rounded px-1.5 py-0.5 bg-[#0D0F12]">
                 EIP-3009
               </span>
               {swReady && (
                 <span
                   title="Service Worker active: PWA assets cached for Airplane Mode"
-                  className="hidden lg:inline-flex items-center gap-1 text-[10px] tabular-mono text-[#5EEAD4] border border-[#14b8a6]/30 rounded px-1.5 py-0.5 bg-[#0f766e]/15"
+                  className="hidden xl:inline-flex items-center gap-1 text-[10px] tabular-mono text-[#5EEAD4] border border-[#14b8a6]/30 rounded px-1.5 py-0.5 bg-[#0f766e]/15"
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-[#14b8a6]" />
                   PWA CACHED
@@ -92,7 +92,7 @@ export function HeaderBar({
                   key={tab.id}
                   type="button"
                   onClick={() => onSelectTab(tab.id)}
-                  className={`relative inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`relative inline-flex items-center gap-2 rounded-full px-3 lg:px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                     active ? 'text-[#041B19]' : 'text-[#9AA4B2] hover:text-[#F2F4F7]'
                   }`}
                 >
@@ -166,21 +166,27 @@ export function HeaderBar({
                 onClick={() => {
                   onConnectWallet().catch(() => onOpenNetworkModal());
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#0f766e]/25 hover:bg-[#0f766e]/40 border border-[#14b8a6]/45 px-3 py-1.5 text-[11px] font-medium text-[#5EEAD4] transition-colors cursor-pointer whitespace-nowrap"
+                title="Connect Browser Wallet (MetaMask)"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#0f766e]/25 hover:bg-[#0f766e]/40 border border-[#14b8a6]/45 px-2.5 lg:px-3 py-1.5 text-[11px] font-medium text-[#5EEAD4] transition-colors cursor-pointer whitespace-nowrap"
               >
                 <PlugsConnected size={14} className="text-[#14b8a6]" />
-                <span className="hidden sm:inline">Connect Wallet</span>
+                <span className="hidden lg:inline">Connect Wallet</span>
+                <span className="hidden sm:inline lg:hidden">Connect</span>
               </button>
             )}
 
             <button
               type="button"
               onClick={onOpenNetworkModal}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#14181D] hover:bg-[#1C2128] border border-white/[0.08] px-3 py-1.5 text-[11px] tabular-mono text-[#CBD5E1] transition-colors cursor-pointer whitespace-nowrap"
+              title="Network & EIP-712 Domain Settings"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#14181D] hover:bg-[#1C2128] border border-white/[0.08] px-2.5 lg:px-3 py-1.5 text-[11px] tabular-mono text-[#CBD5E1] transition-colors cursor-pointer whitespace-nowrap"
             >
               <GearSix size={14} className="text-[#14b8a6]" />
-              <span className="hidden sm:inline">
+              <span className="hidden xl:inline">
                 {chainCache.networkKey === 'qday_aevum' ? 'QDay 44005' : 'Anvil 31337'}
+              </span>
+              <span className="hidden sm:inline xl:hidden">
+                {chainCache.networkKey === 'qday_aevum' ? 'QDay' : 'Anvil'}
               </span>
               {walletAddress && (
                 <span className="hidden md:inline text-[#6B7685] border-l border-white/10 pl-1.5">
