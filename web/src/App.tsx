@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Address, Hex } from 'viem';
-import { MotionConfig } from 'motion/react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
+import { CASH_EASE } from './components/MotionPrimitives';
 import {
   HeaderBar,
   type HeaderSurfaceTone,
@@ -113,7 +114,7 @@ export default function App() {
     getOrCreatePocketKey()
   );
   const [balanceState, setBalanceState] = useState(() =>
-    getCachedPocketBalance(getActiveNetworkKey(), getOrCreatePocketKey().address)
+    getCachedPocketBalance(networkKey, pocket.address)
   );
   const [posMerchantAddress, setPosMerchantState] = useState<Address | ''>(() =>
     getPosMerchantAddress(getActiveNetworkKey())
@@ -149,19 +150,26 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, []);
 
-  const navigateToLanding = useCallback((sectionId?: string) => {
-    setViewMode('landing');
-    if (window.location.hash !== '' && window.location.hash !== '#/') {
-      window.location.hash = '#/';
-    }
-    if (sectionId) {
-      window.setTimeout(() => {
-        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
-      }, 60);
-    } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  }, []);
+  const navigateToLanding = useCallback(
+    (sectionId?: string) => {
+      const wasInApp = viewMode === 'app';
+      setViewMode('landing');
+      if (!sectionId) {
+        setSurfaceTone('green');
+      }
+      if (window.location.hash !== '' && window.location.hash !== '#/') {
+        window.location.hash = '#/';
+      }
+      if (sectionId) {
+        window.setTimeout(() => {
+          document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+        }, wasInApp ? 240 : 60);
+      } else {
+        window.scrollTo({ top: 0, behavior: (wasInApp ? 'instant' : 'smooth') as ScrollBehavior });
+      }
+    },
+    [viewMode]
+  );
 
   // Track OS Airplane Mode / network status
   useEffect(() => {
@@ -586,11 +594,12 @@ export default function App() {
         <HeaderBar
           viewMode={viewMode}
           surfaceTone={surfaceTone}
+          menuOpen={menuOpen}
           activeTab={activeTab}
           onSelectTab={(tab) => navigateToApp(tab)}
           onGoLanding={() => navigateToLanding()}
           onGoApp={(tab) => navigateToApp(tab ?? 'pay')}
-          onOpenMenu={() => setMenuOpen(true)}
+          onOpenMenu={() => setMenuOpen((prev) => !prev)}
           queuedCount={queuedCount}
           browserOnline={browserOnline}
           airGapLocked={airGapLocked}
@@ -602,92 +611,118 @@ export default function App() {
           onOpenNetworkModal={() => setNetworkModalOpen(true)}
         />
 
-        {viewMode === 'landing' ? (
-          <main className="flex-1">
-            <LandingPage
-              onOpenApp={(tab) => navigateToApp(tab ?? 'pay')}
-              onSurfaceToneChange={setSurfaceTone}
-            />
-          </main>
-        ) : (
-          <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-24 md:pb-14">
-            {activeTab === 'pay' && (
-              <PayTab
-                pocketAddress={pocket.address}
-                pocketPrivateKey={pocket.privateKey}
-                posMerchantAddress={posMerchantAddress}
-                cachedBalance={balanceState.cached}
-                offlineSpent={balanceState.offlineSpent}
-                chainCache={chainCache}
-                isOffline={isOffline}
-                walletAddress={walletAddress}
-                pendingPosRequestUri={pendingPosRequestUri}
-                onRefreshBalance={handleRefreshBalance}
-                onConnectWallet={handleConnectWallet}
-                onFaucetMint={handleFaucetMint}
-                onTopUpPocket={handleTopUpPocket}
-                onWithdrawFromPocket={handleWithdrawFromPocket}
-                onImportPocketKey={(pk) => {
-                  setPocket(setPocketPrivateKey(pk));
-                }}
-                onRotatePocketKey={() => {
-                  setPocket(rotatePocketKey());
-                }}
-                onSignedGlyph={handleSignedGlyph}
-                onPassToPos={(glyphStr) => {
-                  setIncomingGlyphFromPay(glyphStr);
-                  navigateToApp('pos');
-                }}
-                onOpenNetworkModal={() => setNetworkModalOpen(true)}
+        <AnimatePresence mode="wait" initial={false}>
+          {viewMode === 'landing' ? (
+            <motion.main
+              key="view-landing"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.22, ease: CASH_EASE }}
+              className="flex-1"
+            >
+              <LandingPage
+                onOpenApp={(tab) => navigateToApp(tab ?? 'pay')}
+                onSurfaceToneChange={setSurfaceTone}
               />
-            )}
+            </motion.main>
+          ) : (
+            <motion.main
+              key="view-app"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.24, ease: CASH_EASE }}
+              className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-24 md:pb-14"
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={activeTab}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.22, ease: CASH_EASE }}
+                >
+                  {activeTab === 'pay' && (
+                    <PayTab
+                      pocketAddress={pocket.address}
+                      pocketPrivateKey={pocket.privateKey}
+                      posMerchantAddress={posMerchantAddress}
+                      cachedBalance={balanceState.cached}
+                      offlineSpent={balanceState.offlineSpent}
+                      chainCache={chainCache}
+                      isOffline={isOffline}
+                      walletAddress={walletAddress}
+                      pendingPosRequestUri={pendingPosRequestUri}
+                      onRefreshBalance={handleRefreshBalance}
+                      onConnectWallet={handleConnectWallet}
+                      onFaucetMint={handleFaucetMint}
+                      onTopUpPocket={handleTopUpPocket}
+                      onWithdrawFromPocket={handleWithdrawFromPocket}
+                      onImportPocketKey={(pk) => {
+                        setPocket(setPocketPrivateKey(pk));
+                      }}
+                      onRotatePocketKey={() => {
+                        setPocket(rotatePocketKey());
+                      }}
+                      onSignedGlyph={handleSignedGlyph}
+                      onPassToPos={(glyphStr) => {
+                        setIncomingGlyphFromPay(glyphStr);
+                        navigateToApp('pos');
+                      }}
+                      onOpenNetworkModal={() => setNetworkModalOpen(true)}
+                    />
+                  )}
 
-            {activeTab === 'pos' && (
-              <PosTab
-                posMerchantAddress={posMerchantAddress}
-                walletAddress={walletAddress}
-                onChangePosMerchant={(addr) => {
-                  setPosMerchantAddress(chainCache.networkKey, addr);
-                  setPosMerchantState(addr);
-                }}
-                chainCache={chainCache}
-                isOffline={isOffline}
-                existingNonces={existingNonces}
-                incomingGlyphFromPay={incomingGlyphFromPay}
-                onConsumeIncomingGlyph={() => setIncomingGlyphFromPay(null)}
-                onPublishRequestUri={(uri) => setPendingPosRequestUri(uri)}
-                onQueueForBatch={handleQueueForBatch}
-                onSettleNow={handleSettleNow}
-              />
-            )}
+                  {activeTab === 'pos' && (
+                    <PosTab
+                      posMerchantAddress={posMerchantAddress}
+                      walletAddress={walletAddress}
+                      onChangePosMerchant={(addr) => {
+                        setPosMerchantAddress(chainCache.networkKey, addr);
+                        setPosMerchantState(addr);
+                      }}
+                      chainCache={chainCache}
+                      isOffline={isOffline}
+                      existingNonces={existingNonces}
+                      incomingGlyphFromPay={incomingGlyphFromPay}
+                      onConsumeIncomingGlyph={() => setIncomingGlyphFromPay(null)}
+                      onPublishRequestUri={(uri) => setPendingPosRequestUri(uri)}
+                      onQueueForBatch={handleQueueForBatch}
+                      onSettleNow={handleSettleNow}
+                    />
+                  )}
 
-            {activeTab === 'queue' && (
-              <QueueTab
-                items={queuedItems}
-                chainCache={chainCache}
-                isOffline={isOffline}
-                onSettleBatch={handleSettleBatch}
-                onSettleSingle={handleSettleSingleQueued}
-                onRemoveItem={handleRemoveQueued}
-              />
-            )}
+                  {activeTab === 'queue' && (
+                    <QueueTab
+                      items={queuedItems}
+                      chainCache={chainCache}
+                      isOffline={isOffline}
+                      onSettleBatch={handleSettleBatch}
+                      onSettleSingle={handleSettleSingleQueued}
+                      onRemoveItem={handleRemoveQueued}
+                    />
+                  )}
 
-            {activeTab === 'receipts' && (
-              <ReceiptsTab
-                chainCache={chainCache}
-                isOffline={isOffline}
-                pocketAddress={pocket.address}
-                walletAddress={walletAddress}
-                onChainReceipts={onChainReceipts}
-                localSettled={localSettled}
-                signedOutbox={signedOutbox}
-                onRefreshReceipts={handleRefreshReceipts}
-                onRefundReceipt={handleRefundReceipt}
-                onCancelNonce={handleCancelNonce}
-              />
-            )}
-          </main>
-        )}
+                  {activeTab === 'receipts' && (
+                    <ReceiptsTab
+                      chainCache={chainCache}
+                      isOffline={isOffline}
+                      pocketAddress={pocket.address}
+                      walletAddress={walletAddress}
+                      onChainReceipts={onChainReceipts}
+                      localSettled={localSettled}
+                      signedOutbox={signedOutbox}
+                      onRefreshReceipts={handleRefreshReceipts}
+                      onRefundReceipt={handleRefundReceipt}
+                      onCancelNonce={handleCancelNonce}
+                    />
+                  )}
+                </motion.div>
+              </AnimatePresence>
+            </motion.main>
+          )}
+        </AnimatePresence>
 
         <NavigationOverlay
           open={menuOpen}
@@ -697,6 +732,7 @@ export default function App() {
           onOpenNetworkModal={() => setNetworkModalOpen(true)}
           onToggleAirGapLock={handleToggleAirGapLock}
           isOffline={isOffline}
+          chainCache={chainCache}
         />
 
         <NetworkConfigModal

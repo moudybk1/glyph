@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { getAddress, isAddress, type Address } from 'viem';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowsClockwise,
   CheckCircle,
@@ -10,6 +11,7 @@ import {
 import { NETWORK_PRESETS, type NetworkProfile } from '../lib/networks';
 import type { ChainCacheRecord } from '../lib/pocketKey';
 import { shortHex, formatTimestamp } from '../lib/format';
+import { CASH_EASE, HEAVY_SPRING } from './MotionPrimitives';
 
 interface NetworkConfigModalProps {
   open: boolean;
@@ -36,6 +38,7 @@ export function NetworkConfigModal({
   onConnectWallet,
   onClose,
 }: NetworkConfigModalProps) {
+  const reduceMotion = useReducedMotion();
   const [routerInput, setRouterInput] = useState<string>(chainCache.routerAddress);
   const [tokenInput, setTokenInput] = useState<string>(chainCache.tokenAddress);
   const [rpcInput, setRpcInput] = useState<string>(chainCache.rpcUrl);
@@ -51,7 +54,18 @@ export function NetworkConfigModal({
     setErrorMsg('');
   }, [chainCache, open]);
 
-  if (!open) return null;
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+    };
+  }, [open, onClose]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -105,8 +119,28 @@ export function NetworkConfigModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="w-full max-w-lg rounded-[28px] bg-white text-black max-h-[90dvh] overflow-y-auto shadow-[0_24px_64px_rgba(0,0,0,0.35)]">
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2, ease: CASH_EASE }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) onClose();
+          }}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Chain and EIP-712 domain cache configuration"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/72 backdrop-blur-sm p-4"
+        >
+          <motion.div
+            initial={reduceMotion ? false : { opacity: 0, y: 20, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduceMotion ? undefined : { opacity: 0, y: 12, scale: 0.97 }}
+            transition={HEAVY_SPRING}
+            className="w-full max-w-lg rounded-[28px] bg-white text-black max-h-[90dvh] overflow-y-auto shadow-[0_28px_72px_rgba(0,0,0,0.38)]"
+          >
         <div className="p-5 sm:p-6 flex flex-col gap-5">
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -274,7 +308,9 @@ export function NetworkConfigModal({
             </div>
           )}
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

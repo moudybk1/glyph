@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { getAddress, type Address, type Hex } from 'viem';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   ArrowCounterClockwise,
   ArrowSquareOut,
@@ -8,6 +9,7 @@ import {
   Receipt as ReceiptIcon,
   WarningCircle,
 } from '@phosphor-icons/react';
+import { CASH_EASE } from './MotionPrimitives';
 import type {
   ChainCacheRecord,
   QueuedGlyphRecord,
@@ -47,6 +49,7 @@ export function ReceiptsTab({
   onRefundReceipt,
   onCancelNonce,
 }: ReceiptsTabProps) {
+  const reduceMotion = useReducedMotion();
   const [manualNonce, setManualNonce] = useState('');
   const [busyId, setBusyId] = useState<string>('');
   const [statusMsg, setStatusMsg] = useState('');
@@ -188,13 +191,23 @@ export function ReceiptsTab({
           </div>
         ) : (
           <div className="flex flex-col gap-3">
-            {mergedReceipts.map((rec) => {
+            {mergedReceipts.map((rec, idx) => {
               const isMerchantSigner =
                 activeMerchantSigner !== null &&
                 activeMerchantSigner.toLowerCase() === rec.merchant.toLowerCase();
 
               return (
-                <div key={rec.receiptId} className="cash-card p-5 flex flex-col gap-3">
+                <motion.div
+                  key={rec.receiptId}
+                  initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.34,
+                    delay: Math.min(idx * 0.05, 0.25),
+                    ease: CASH_EASE,
+                  }}
+                  className="cash-card p-5 flex flex-col gap-3"
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
                       <span
@@ -274,7 +287,7 @@ export function ReceiptsTab({
                       {formatTimestamp(rec.settledAt)}
                     </div>
                   </div>
-                </div>
+                </motion.div>
               );
             })}
           </div>

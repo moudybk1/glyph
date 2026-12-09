@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   AirplaneTilt,
   ArrowRight,
@@ -14,7 +14,9 @@ import {
   X,
 } from '@phosphor-icons/react';
 import type { TabId } from './HeaderBar';
+import type { ChainCacheRecord } from '../lib/pocketKey';
 import { QDAY_AEVUM_TESTNET, explorerAddressUrl } from '../lib/networks';
+import { CASH_EASE, TACTILE_SPRING } from './MotionPrimitives';
 
 interface NavigationOverlayProps {
   open: boolean;
@@ -24,6 +26,7 @@ interface NavigationOverlayProps {
   onOpenNetworkModal: () => void;
   onToggleAirGapLock: () => void;
   isOffline: boolean;
+  chainCache: ChainCacheRecord;
 }
 
 export function NavigationOverlay({
@@ -34,7 +37,10 @@ export function NavigationOverlay({
   onOpenNetworkModal,
   onToggleAirGapLock,
   isOffline,
+  chainCache,
 }: NavigationOverlayProps) {
+  const reduceMotion = useReducedMotion();
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -58,106 +64,131 @@ export function NavigationOverlay({
     onClose();
   };
 
+  const isQday = chainCache.networkKey === 'qday_aevum';
+  const networkShortLabel = isQday ? 'QDay 44005' : `Anvil ${chainCache.chainId}`;
+  const networkFullLabel = isQday ? 'QDay Aevum 44005' : `Local Anvil ${chainCache.chainId}`;
+
+  const bentoCardProps = (idx: number) => ({
+    initial: reduceMotion ? false : { opacity: 0, y: 26, scale: 0.94 },
+    animate: { opacity: 1, y: 0, scale: 1 },
+    exit: reduceMotion ? undefined : { opacity: 0, y: 10, scale: 0.97 },
+    transition: {
+      duration: 0.48,
+      delay: 0.04 + idx * 0.045,
+      ease: CASH_EASE,
+    },
+    whileHover: reduceMotion ? undefined : { y: -4, scale: 1.015 },
+    whileTap: reduceMotion ? undefined : { scale: 0.98 },
+  });
+
   return (
     <AnimatePresence>
       {open && (
         <motion.div
-          initial={{ opacity: 0 }}
+          initial={reduceMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.22 }}
-          className="fixed inset-0 z-50 bg-black text-white overflow-y-auto"
+          transition={{ duration: 0.28, ease: CASH_EASE }}
+          className="fixed inset-0 z-50 bg-black/98 backdrop-blur-xl text-white overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-label="Glyph navigation menu"
         >
           {/* Overlay Top Bar (mirrors Cash App fullscreen overlay) */}
           <div className="max-w-[1400px] mx-auto px-5 sm:px-8 h-20 flex items-center justify-between">
-            <button
+            <motion.button
               type="button"
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.96 }}
+              transition={TACTILE_SPRING}
               onClick={() => jumpLanding()}
               className="inline-flex items-center gap-2.5 cursor-pointer group"
             >
               <img
                 src={`${import.meta.env.BASE_URL}icons/icon.svg`}
                 alt="Glyph"
-                className="w-9 h-9 rounded-[10px] transition-transform group-hover:scale-105"
+                className="w-9 h-9 rounded-[10px]"
               />
               <span className="text-sm font-medium tracking-tight text-white">Glyph</span>
-            </button>
+            </motion.button>
 
             <div className="flex items-center gap-2">
-              <button
+              <motion.button
                 type="button"
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.96 }}
+                transition={TACTILE_SPRING}
                 onClick={() => jumpApp('pay')}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#00E013] hover:bg-[#00C811] text-black px-4 py-2 text-xs font-medium transition-all active:scale-[0.98] cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#00E013] hover:bg-[#00C811] text-black px-4 py-2 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span>Open Terminal</span>
                 <ArrowRight size={13} weight="bold" />
-              </button>
+              </motion.button>
 
-              <button
+              <motion.button
                 type="button"
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.96 }}
+                transition={TACTILE_SPRING}
                 onClick={() => {
                   onClose();
                   onOpenNetworkModal();
                 }}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[#141414] hover:bg-[#1E1E1E] border border-white/15 text-white px-4 py-2 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[#141414] hover:bg-[#1E1E1E] border border-white/15 text-white px-4 py-2 text-xs font-medium tabular-mono transition-colors cursor-pointer whitespace-nowrap"
               >
-                <span>QDay 44005</span>
-              </button>
+                <span>{networkShortLabel}</span>
+              </motion.button>
 
-              <button
+              <motion.button
                 type="button"
+                whileHover={{ scale: 1.08, rotate: 90 }}
+                whileTap={{ scale: 0.92 }}
+                transition={TACTILE_SPRING}
                 onClick={onClose}
                 aria-label="Close navigation menu"
-                className="w-9 h-9 rounded-full bg-white hover:bg-white/90 text-black flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
+                className="w-9 h-9 rounded-full bg-white hover:bg-white/90 text-black flex items-center justify-center cursor-pointer"
               >
                 <X size={16} weight="bold" />
-              </button>
+              </motion.button>
             </div>
           </div>
 
-          {/* 3-Zone Cash-Style Bento Menu */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 10 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 30 }}
-            className="max-w-[1320px] mx-auto px-5 sm:px-8 pt-6 pb-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start"
-          >
-            {/* Left 7 cols: 3x2 Expressive Bento Cards */}
+          {/* 3-Zone Cash-Style Staggered Bento Menu */}
+          <div className="max-w-[1320px] mx-auto px-5 sm:px-8 pt-6 pb-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+            {/* Left 7 cols: 3x2 Expressive Bento Cards with Individual Cascade */}
             <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
               {/* Card 1: Pay offline */}
-              <button
+              <motion.button
                 type="button"
+                {...bentoCardProps(0)}
                 onClick={() => jumpApp('pay')}
-                className="group text-left rounded-[20px] bg-[#141414] hover:bg-[#1A1A1A] border border-white/[0.06] hover:border-[#00E013]/40 p-5 h-52 flex flex-col justify-between overflow-hidden transition-all cursor-pointer"
+                className="group text-left rounded-[22px] bg-[#141414] hover:bg-[#191919] border border-white/[0.07] hover:border-[#00E013]/50 p-5 h-52 flex flex-col justify-between overflow-hidden transition-colors duration-300 cursor-pointer"
               >
                 <div className="text-[15px] font-normal leading-snug text-white">
                   Pay offline
                   <br />
                   with zero gas
                 </div>
-                <div className="flex items-baseline gap-1 tabular-mono text-3xl font-medium text-[#00E013] tracking-tight group-hover:translate-x-1 transition-transform">
+                <div className="flex items-baseline gap-1 tabular-mono text-3xl font-medium text-[#00E013] tracking-tight transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1.5">
                   <span>10.00</span>
-                  <span className="text-xs text-white/60">tUSD8</span>
+                  <span className="text-xs text-white/60">{chainCache.symbol}</span>
                 </div>
-              </button>
+              </motion.button>
 
               {/* Card 2: Merchant POS */}
-              <button
+              <motion.button
                 type="button"
+                {...bentoCardProps(1)}
                 onClick={() => jumpApp('pos')}
-                className="group text-left rounded-[20px] bg-[#141414] hover:bg-[#1A1A1A] border border-white/[0.06] hover:border-[#00E013]/40 p-5 h-52 flex flex-col justify-between overflow-hidden transition-all cursor-pointer"
+                className="group text-left rounded-[22px] bg-[#141414] hover:bg-[#191919] border border-white/[0.07] hover:border-[#00E013]/50 p-5 h-52 flex flex-col justify-between overflow-hidden transition-colors duration-300 cursor-pointer"
               >
                 <div className="text-[15px] font-normal leading-snug text-white">
                   Verify QR in
                   <br />
                   Merchant POS
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-11 h-11 rounded-xl bg-[#00E013] text-black flex items-center justify-center group-hover:scale-105 transition-transform">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-11 h-11 rounded-xl bg-[#00E013] text-black flex items-center justify-center transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-110 group-hover:-rotate-6">
                     <QrCode size={22} weight="bold" />
                   </div>
                   <div className="text-[11px] tabular-mono text-white/70 leading-tight">
@@ -165,50 +196,53 @@ export function NavigationOverlay({
                     <div className="text-[#00E013]">0 RPC calls</div>
                   </div>
                 </div>
-              </button>
+              </motion.button>
 
               {/* Card 3: Batch Queue */}
-              <button
+              <motion.button
                 type="button"
+                {...bentoCardProps(2)}
                 onClick={() => jumpApp('queue')}
-                className="group text-left rounded-[20px] bg-[#141414] hover:bg-[#1A1A1A] border border-white/[0.06] hover:border-[#00E013]/40 p-5 h-52 flex flex-col justify-between overflow-hidden transition-all cursor-pointer"
+                className="group text-left rounded-[22px] bg-[#141414] hover:bg-[#191919] border border-white/[0.07] hover:border-[#00E013]/50 p-5 h-52 flex flex-col justify-between overflow-hidden transition-colors duration-300 cursor-pointer"
               >
                 <div className="text-[15px] font-normal leading-snug text-white">
                   Settle batches
                   <br />
                   in 1 transaction
                 </div>
-                <div className="rounded-xl bg-[#00E013] text-black px-3.5 py-2.5 flex items-center justify-between group-hover:-translate-y-0.5 transition-transform">
+                <div className="rounded-xl bg-[#00E013] text-black px-3.5 py-2.5 flex items-center justify-between transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1">
                   <span className="text-xs font-semibold tabular-mono">2 ok · 1 safe</span>
                   <Stack size={16} weight="bold" />
                 </div>
-              </button>
+              </motion.button>
 
               {/* Card 4: Receipt Audit */}
-              <button
+              <motion.button
                 type="button"
+                {...bentoCardProps(3)}
                 onClick={() => jumpApp('receipts')}
-                className="group text-left rounded-[20px] bg-[#141414] hover:bg-[#1A1A1A] border border-white/[0.06] hover:border-[#00E013]/40 p-5 h-52 flex flex-col justify-between overflow-hidden transition-all cursor-pointer"
+                className="group text-left rounded-[22px] bg-[#141414] hover:bg-[#191919] border border-white/[0.07] hover:border-[#00E013]/50 p-5 h-52 flex flex-col justify-between overflow-hidden transition-colors duration-300 cursor-pointer"
               >
                 <div className="text-[15px] font-normal leading-snug text-white">
                   Audit on-chain
                   <br />
-                  receipts & refunds
+                  receipts &amp; refunds
                 </div>
-                <div className="w-24 h-16 rounded-t-2xl bg-white text-black px-3 pt-2.5 self-center flex flex-col items-center justify-center border-t-4 border-[#00E013] group-hover:-translate-y-1 transition-transform">
+                <div className="w-24 h-16 rounded-t-2xl bg-white text-black px-3 pt-2.5 self-center flex flex-col items-center justify-center border-t-4 border-[#00E013] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1.5">
                   <span className="text-[11px] font-semibold tabular-mono">13/13</span>
                   <span className="text-[9px] text-black/60">verified</span>
                 </div>
-              </button>
+              </motion.button>
 
-              {/* Card 5: Air-gap Lock */}
-              <button
+              {/* Card 5: Air-gap Lock (with spring layout switch thumb) */}
+              <motion.button
                 type="button"
+                {...bentoCardProps(4)}
                 onClick={() => {
                   onToggleAirGapLock();
                   onClose();
                 }}
-                className="group text-left rounded-[20px] bg-[#141414] hover:bg-[#1A1A1A] border border-white/[0.06] hover:border-[#00E013]/40 p-5 h-52 flex flex-col justify-between overflow-hidden transition-all cursor-pointer"
+                className="group text-left rounded-[22px] bg-[#141414] hover:bg-[#191919] border border-white/[0.07] hover:border-[#00E013]/50 p-5 h-52 flex flex-col justify-between overflow-hidden transition-colors duration-300 cursor-pointer"
               >
                 <div className="text-[15px] font-normal leading-snug text-white">
                   {isOffline ? 'Air-gap lock' : 'Test pure'}
@@ -217,22 +251,27 @@ export function NavigationOverlay({
                 </div>
                 <div className="flex items-center">
                   <div
-                    className={`w-16 h-9 rounded-full p-1 flex items-center transition-colors ${
+                    className={`w-16 h-9 rounded-full p-1 flex items-center transition-colors duration-300 ${
                       isOffline ? 'bg-[#00E013] justify-end' : 'bg-white/20 justify-start'
                     }`}
                   >
-                    <div className="w-7 h-7 rounded-full bg-white text-black flex items-center justify-center">
+                    <motion.div
+                      layout
+                      transition={TACTILE_SPRING}
+                      className="w-7 h-7 rounded-full bg-white text-black flex items-center justify-center"
+                    >
                       <AirplaneTilt size={14} weight="fill" />
-                    </div>
+                    </motion.div>
                   </div>
                 </div>
-              </button>
+              </motion.button>
 
               {/* Card 6: Deterministic Commitment */}
-              <button
+              <motion.button
                 type="button"
+                {...bentoCardProps(5)}
                 onClick={() => jumpLanding('protocol')}
-                className="group text-left rounded-[20px] bg-[#141414] hover:bg-[#1A1A1A] border border-white/[0.06] hover:border-[#00E013]/40 p-5 h-52 flex flex-col justify-between overflow-hidden transition-all cursor-pointer"
+                className="group text-left rounded-[22px] bg-[#141414] hover:bg-[#191919] border border-white/[0.07] hover:border-[#00E013]/50 p-5 h-52 flex flex-col justify-between overflow-hidden transition-colors duration-300 cursor-pointer"
               >
                 <div className="text-[15px] font-normal leading-snug text-white">
                   Deterministic
@@ -241,13 +280,16 @@ export function NavigationOverlay({
                 </div>
                 <div className="flex items-center gap-2 text-sm tabular-mono">
                   <span className="px-2 py-1 rounded-lg bg-white/10 text-white">Sign</span>
-                  <ArrowRight size={14} className="text-[#00E013]" />
+                  <ArrowRight
+                    size={14}
+                    className="text-[#00E013] transition-transform duration-300 group-hover:translate-x-1"
+                  />
                   <span className="px-2 py-1 rounded-lg bg-[#00E013]/20 text-[#00E013]">Settle</span>
                 </div>
-              </button>
+              </motion.button>
             </div>
 
-            {/* Middle 3 cols: Feature shortcuts */}
+            {/* Middle 3 cols: Staggered Feature Shortcuts */}
             <div className="lg:col-span-3 flex flex-col gap-5 lg:pt-2">
               {[
                 { icon: QrCode, label: 'Sign 186-byte glyph1: QR', action: () => jumpApp('pay') },
@@ -279,24 +321,36 @@ export function NavigationOverlay({
                     onOpenNetworkModal();
                   },
                 },
-              ].map((item) => {
+              ].map((item, idx) => {
                 const Icon = item.icon;
                 return (
-                  <button
+                  <motion.button
                     key={item.label}
                     type="button"
+                    initial={reduceMotion ? false : { opacity: 0, x: 14 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.42, delay: 0.14 + idx * 0.04, ease: CASH_EASE }}
+                    whileHover={reduceMotion ? undefined : { x: 4 }}
                     onClick={item.action}
-                    className="flex items-center gap-3.5 text-left text-sm text-white/85 hover:text-[#00E013] transition-colors cursor-pointer"
+                    className="group flex items-center gap-3.5 text-left text-sm text-white/85 hover:text-[#00E013] transition-colors cursor-pointer"
                   >
-                    <Icon size={18} className="text-white/60 shrink-0" />
+                    <Icon
+                      size={18}
+                      className="text-white/55 group-hover:text-[#00E013] transition-colors shrink-0"
+                    />
                     <span>{item.label}</span>
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
 
             {/* Right 2 cols: Protocol & On-chain Links */}
-            <div className="lg:col-span-2 flex flex-col gap-8 lg:pt-2">
+            <motion.div
+              initial={reduceMotion ? false : { opacity: 0, x: 16 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.48, delay: 0.22, ease: CASH_EASE }}
+              className="lg:col-span-2 flex flex-col gap-8 lg:pt-2"
+            >
               <div className="flex flex-col gap-3">
                 <div className="text-xs text-white/45 font-medium">Learn more</div>
                 <button
@@ -318,7 +372,7 @@ export function NavigationOverlay({
                   onClick={() => jumpLanding('security')}
                   className="text-left text-sm text-white/85 hover:text-[#00E013] transition-colors cursor-pointer"
                 >
-                  Security & QDay
+                  Security &amp; QDay
                 </button>
                 <a
                   href={explorerAddressUrl(
@@ -327,31 +381,41 @@ export function NavigationOverlay({
                   )}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-sm text-white/85 hover:text-[#00E013] transition-colors"
+                  className="group inline-flex items-center gap-1 text-sm text-white/85 hover:text-[#00E013] transition-colors"
                 >
                   <span>GlyphRouter</span>
-                  <ArrowUpRight size={13} />
+                  <ArrowUpRight
+                    size={13}
+                    className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  />
                 </a>
                 <a
                   href="https://github.com/moudybk1/glyph"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-sm text-white/85 hover:text-[#00E013] transition-colors"
+                  className="group inline-flex items-center gap-1 text-sm text-white/85 hover:text-[#00E013] transition-colors"
                 >
                   <span>GitHub</span>
-                  <ArrowUpRight size={13} />
+                  <ArrowUpRight
+                    size={13}
+                    className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  />
                 </a>
               </div>
 
               <div className="flex flex-col gap-2 text-xs text-white/45">
                 <div className="inline-flex items-center gap-1.5 text-[#00E013]">
                   <CheckCircle size={14} weight="fill" />
-                  <span>QDay Aevum 44005</span>
+                  <span>{networkFullLabel}</span>
                 </div>
-                <span className="tabular-mono">Block 5310389</span>
+                <span className="tabular-mono">
+                  {isQday && chainCache.deployBlock
+                    ? `Block ${chainCache.deployBlock}`
+                    : 'Local Dev EVM'}
+                </span>
               </div>
-            </div>
-          </motion.div>
+            </motion.div>
+          </div>
         </motion.div>
       )}
     </AnimatePresence>

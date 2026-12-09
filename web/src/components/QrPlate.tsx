@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Check, Copy, DownloadSimple, CaretDown, CaretUp } from '@phosphor-icons/react';
 import { inspectGlyphBytes, type GlyphByteSlice } from '../lib/glyphCodec';
 import { copyToClipboard } from '../lib/format';
+import { CASH_EASE, HEAVY_SPRING } from './MotionPrimitives';
 
 interface QrPlateProps {
   value: string;
@@ -25,6 +27,7 @@ export function QrPlate({
   showPacketInspector = false,
   actionSlot,
 }: QrPlateProps) {
+  const reduceMotion = useReducedMotion();
   const [dataUrl, setDataUrl] = useState<string>('');
   const [copied, setCopied] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
@@ -80,7 +83,13 @@ export function QrPlate({
   };
 
   return (
-    <div className="cash-card-dark p-5 sm:p-6 flex flex-col gap-4 shadow-[0_20px_50px_rgba(0,0,0,0.12)]">
+    <motion.div
+      key={value}
+      initial={reduceMotion ? false : { opacity: 0, y: 16, scale: 0.96 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={HEAVY_SPRING}
+      className="cash-card-dark p-5 sm:p-6 flex flex-col gap-4 shadow-[0_20px_50px_rgba(0,0,0,0.14)]"
+    >
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="text-xs font-medium tracking-wide text-white">{label}</div>
@@ -95,7 +104,7 @@ export function QrPlate({
       </div>
 
       {/* High-contrast pure-white optical QR plate inside pitch-black card */}
-      <div className="mx-auto bg-white p-4 rounded-2xl">
+      <div className="relative mx-auto bg-white p-4 rounded-2xl overflow-hidden">
         {dataUrl ? (
           <img
             src={dataUrl}
@@ -112,6 +121,16 @@ export function QrPlate({
           >
             Generating optical matrix...
           </div>
+        )}
+        {/* One-shot optical confirmation sweep when QR renders */}
+        {dataUrl && !reduceMotion && (
+          <motion.div
+            aria-hidden="true"
+            initial={{ y: -12, opacity: 0.95 }}
+            animate={{ y: size + 36, opacity: 0 }}
+            transition={{ duration: 0.95, ease: CASH_EASE }}
+            className="pointer-events-none absolute inset-x-2 top-0 h-[3px] bg-[#00E013] shadow-[0_0_16px_3px_rgba(0,224,19,0.8)]"
+          />
         )}
       </div>
 
@@ -164,37 +183,47 @@ export function QrPlate({
             {inspectorOpen ? <CaretUp size={14} /> : <CaretDown size={14} />}
           </button>
 
-          {inspectorOpen && (
-            <div className="mt-2.5 overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.04]">
-              <table className="w-full text-left text-[11px] tabular-mono">
-                <thead>
-                  <tr className="border-b border-white/10 text-white/45">
-                    <th className="px-2.5 py-1.5 font-medium">Offset</th>
-                    <th className="px-2.5 py-1.5 font-medium">Field</th>
-                    <th className="px-2.5 py-1.5 font-medium">Bytes</th>
-                    <th className="px-2.5 py-1.5 font-medium">Value</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/[0.06]">
-                  {slices.map((s) => (
-                    <tr key={s.offset} className="text-white/85">
-                      <td className="px-2.5 py-1.5 text-[#00E013] whitespace-nowrap">{s.offset}</td>
-                      <td className="px-2.5 py-1.5 whitespace-nowrap">{s.field}</td>
-                      <td className="px-2.5 py-1.5 text-white/45">{s.size}</td>
-                      <td
-                        className="px-2.5 py-1.5 text-white/70 max-w-[160px] truncate"
-                        title={s.hex}
-                      >
-                        {s.summary}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <AnimatePresence initial={false}>
+            {inspectorOpen && (
+              <motion.div
+                initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
+                transition={{ duration: 0.28, ease: CASH_EASE }}
+                className="overflow-hidden"
+              >
+                <div className="mt-2.5 overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.04]">
+                  <table className="w-full text-left text-[11px] tabular-mono">
+                    <thead>
+                      <tr className="border-b border-white/10 text-white/45">
+                        <th className="px-2.5 py-1.5 font-medium">Offset</th>
+                        <th className="px-2.5 py-1.5 font-medium">Field</th>
+                        <th className="px-2.5 py-1.5 font-medium">Bytes</th>
+                        <th className="px-2.5 py-1.5 font-medium">Value</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/[0.06]">
+                      {slices.map((s) => (
+                        <tr key={s.offset} className="text-white/85">
+                          <td className="px-2.5 py-1.5 text-[#00E013] whitespace-nowrap">{s.offset}</td>
+                          <td className="px-2.5 py-1.5 whitespace-nowrap">{s.field}</td>
+                          <td className="px-2.5 py-1.5 text-white/45">{s.size}</td>
+                          <td
+                            className="px-2.5 py-1.5 text-white/70 max-w-[160px] truncate"
+                            title={s.hex}
+                          >
+                            {s.summary}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       )}
-    </div>
+    </motion.div>
   );
 }

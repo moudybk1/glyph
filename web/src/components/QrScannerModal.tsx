@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Camera, Image, X, WarningCircle } from '@phosphor-icons/react';
+import { CASH_EASE, HEAVY_SPRING } from './MotionPrimitives';
 
 interface QrScannerModalProps {
   open: boolean;
@@ -11,6 +13,7 @@ interface QrScannerModalProps {
 }
 
 export function QrScannerModal({ open, title, hint, onScan, onClose }: QrScannerModalProps) {
+  const reduceMotion = useReducedMotion();
   const rawId = useId().replace(/:/g, '');
   const regionId = `glyph-qr-reader-${rawId}`;
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -133,11 +136,42 @@ export function QrScannerModal({ open, title, hint, onScan, onClose }: QrScanner
     }
   };
 
-  if (!open) return null;
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+    };
+  }, [open]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md rounded-[28px] bg-white text-black p-5 sm:p-6 shadow-[0_24px_60px_rgba(0,0,0,0.35)] flex flex-col gap-4">
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2, ease: CASH_EASE }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) onClose();
+          }}
+          role="dialog"
+          aria-modal="true"
+          aria-label={title}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+        >
+          <motion.div
+            initial={reduceMotion ? false : { opacity: 0, y: 20, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduceMotion ? undefined : { opacity: 0, y: 12, scale: 0.97 }}
+            transition={HEAVY_SPRING}
+            className="w-full max-w-md rounded-[28px] bg-white text-black p-5 sm:p-6 shadow-[0_28px_72px_rgba(0,0,0,0.38)] flex flex-col gap-4"
+          >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-[#00E013] text-black flex items-center justify-center shrink-0">
@@ -198,8 +232,10 @@ export function QrScannerModal({ open, title, hint, onScan, onClose }: QrScanner
             Cancel
           </button>
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 

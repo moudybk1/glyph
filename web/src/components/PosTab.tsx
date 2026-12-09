@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { getAddress, isAddress, type Address } from 'viem';
+import { motion, useReducedMotion } from 'motion/react';
+import { CASH_EASE, HEAVY_SPRING } from './MotionPrimitives';
 import {
   Camera,
   CheckCircle,
@@ -66,6 +68,7 @@ export function PosTab({
   onQueueForBatch,
   onSettleNow,
 }: PosTabProps) {
+  const reduceMotion = useReducedMotion();
   const [merchantDraft, setMerchantDraft] = useState<string>(posMerchantAddress);
   const [reqAmountInput, setReqAmountInput] = useState<string>('10');
   const [reqMaxFeeInput, setReqMaxFeeInput] = useState<string>('0.25');
@@ -213,10 +216,15 @@ export function PosTab({
     return '';
   };
 
+  const countdown = verification
+    ? formatCountdown(verification.glyph.validBefore, nowSec)
+    : null;
   const alreadyRecorded = verification
     ? existingNonces.has(verification.commitmentNonce.toLowerCase())
     : false;
-  const canExecuteVerification = Boolean(verification?.valid && !alreadyRecorded);
+  const liveTimeValid = Boolean(verification?.checks.timeValid && !countdown?.expired);
+  const liveValid = Boolean(verification?.valid && liveTimeValid);
+  const canExecuteVerification = Boolean(liveValid && !alreadyRecorded);
 
   const handleQueue = async () => {
     if (!verification || !canExecuteVerification) return;
@@ -261,9 +269,6 @@ export function PosTab({
 
   const routerMissing =
     !chainCache.routerAddress || getAddress(chainCache.routerAddress) === ZERO_ADDRESS;
-  const countdown = verification
-    ? formatCountdown(verification.glyph.validBefore, nowSec)
-    : null;
   const feeRawPreview = tryParseTokenAmount(actualFeeInput || '0', chainCache.decimals) ?? 0n;
   const merchantNetPreview =
     verification && verification.glyph.amount > feeRawPreview
@@ -451,10 +456,16 @@ export function PosTab({
       {/* Right 5 cols: Local Cryptographic Verification Bay */}
       <div className="lg:col-span-5 flex flex-col gap-4">
         {verification ? (
-          <div className="cash-card p-5 sm:p-6 flex flex-col gap-4 shadow-[0_18px_48px_rgba(0,0,0,0.06)]">
+          <motion.div
+            key={verification.commitmentNonce}
+            initial={reduceMotion ? false : { opacity: 0, y: 16, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={HEAVY_SPRING}
+            className="cash-card p-5 sm:p-6 flex flex-col gap-4 shadow-[0_18px_48px_rgba(0,0,0,0.06)]"
+          >
             {/* Verification Seal Banner */}
-            {verification.valid ? (
-              <div className="rounded-2xl bg-[#00E013] text-black px-4 py-3.5 flex items-center gap-2.5">
+            {liveValid ? (
+              <div className="relative overflow-hidden rounded-2xl bg-[#00E013] text-black px-4 py-3.5 flex items-center gap-2.5">
                 <ShieldCheck size={22} weight="fill" className="shrink-0" />
                 <div>
                   <div className="text-xs font-bold tracking-wide">
@@ -464,22 +475,34 @@ export function PosTab({
                     Verified in {verification.verifiedLatencyMs} ms · 0 RPC calls
                   </div>
                 </div>
+                {!reduceMotion && (
+                  <motion.span
+                    aria-hidden="true"
+                    initial={{ x: '-120%' }}
+                    animate={{ x: '220%' }}
+                    transition={{ duration: 0.95, ease: CASH_EASE, delay: 0.12 }}
+                    className="pointer-events-none absolute inset-y-0 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/55 to-transparent"
+                  />
+                )}
               </div>
             ) : (
               <div className="rounded-2xl bg-[#FEE2E2] border border-[#EF4444]/40 px-4 py-3.5 flex flex-col gap-1.5">
                 <div className="flex items-center gap-2 text-xs font-bold text-[#991B1B]">
                   <ShieldWarning size={19} weight="fill" className="shrink-0" />
-                  <span>VERIFICATION REJECTED</span>
+                  <span>{countdown?.expired && verification.valid ? 'AUTHORIZATION EXPIRED' : 'VERIFICATION REJECTED'}</span>
                 </div>
                 <ul className="text-[11px] text-[#991B1B] space-y-1 pl-5 list-disc">
                   {verification.failureReasons.map((r) => (
                     <li key={r}>{r}</li>
                   ))}
+                  {countdown?.expired && verification.valid && (
+                    <li>Authorization TTL has elapsed (validBefore &lt;= current time).</li>
+                  )}
                 </ul>
               </div>
             )}
 
-            {/* 4 Cryptographic Check Pills */}
+            {/* 4 Cryptographic Check Pills with Spring Cascade */}
             <div className="grid grid-cols-2 gap-2 text-[11px] tabular-mono">
               {[
                 { label: 'ecrecover == from', ok: verification.checks.signatureValid },
@@ -487,14 +510,22 @@ export function PosTab({
                   label: posMerchantAddress ? 'Merchant Match' : 'Merchant (Any)',
                   ok: verification.checks.merchantMatch,
                 },
-                { label: 'TTL Window', ok: verification.checks.timeValid },
+                { label: 'TTL Window', ok: liveTimeValid },
                 {
                   label: 'Local Nonce Unique',
                   ok: verification.checks.nonceUnique && !alreadyRecorded,
                 },
-              ].map((item) => (
-                <div
+              ].map((item, idx) => (
+                <motion.div
                   key={item.label}
+                  initial={reduceMotion ? false : { opacity: 0, y: 8, scale: 0.94 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{
+                    type: 'spring',
+                    stiffness: 380,
+                    damping: 26,
+                    delay: 0.05 + idx * 0.05,
+                  }}
                   className={`flex items-center gap-1.5 rounded-xl px-2.5 py-2 border ${
                     item.ok
                       ? 'bg-[#F5F6F7] border-black/[0.06] text-black'
@@ -507,7 +538,7 @@ export function PosTab({
                     <WarningCircle size={14} weight="fill" className="text-[#DC2626] shrink-0" />
                   )}
                   <span className="truncate">{item.label}</span>
-                </div>
+                </motion.div>
               ))}
             </div>
 
@@ -633,7 +664,7 @@ export function PosTab({
                 <span>{actionError}</span>
               </div>
             )}
-          </div>
+          </motion.div>
         ) : (
           <div className="cash-card-dark p-8 flex flex-col items-center text-center gap-4">
             <div className="w-16 h-16 rounded-2xl bg-[#00E013] text-black flex items-center justify-center">

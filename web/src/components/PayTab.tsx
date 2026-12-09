@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { getAddress, isAddress, type Address, type Hex } from 'viem';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { CASH_EASE } from './MotionPrimitives';
 import {
   ArrowRight,
   ArrowsClockwise,
@@ -82,6 +84,7 @@ export function PayTab({
   onPassToPos,
   onOpenNetworkModal,
 }: PayTabProps) {
+  const reduceMotion = useReducedMotion();
   const [merchantInput, setMerchantInput] = useState<string>(
     () =>
       posMerchantAddress ||
@@ -114,6 +117,13 @@ export function PayTab({
     const id = window.setInterval(() => setNowSec(Math.floor(Date.now() / 1000)), 1000);
     return () => window.clearInterval(id);
   }, []);
+
+  // Auto-populate empty merchant address once POS merchant or connected wallet sets it
+  useEffect(() => {
+    if (!merchantInput && posMerchantAddress) {
+      setMerchantInput(posMerchantAddress);
+    }
+  }, [posMerchantAddress, merchantInput]);
 
   useEffect(() => {
     if (
@@ -399,8 +409,16 @@ export function PayTab({
             )}
           </div>
 
-          {keyDrawerOpen && (
-            <div className="rounded-2xl bg-[#F5F6F7] border border-black/[0.06] p-4 flex flex-col gap-4">
+          <AnimatePresence initial={false}>
+            {keyDrawerOpen && (
+              <motion.div
+                initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
+                transition={{ duration: 0.3, ease: CASH_EASE }}
+                className="overflow-hidden"
+              >
+                <div className="rounded-2xl bg-[#F5F6F7] border border-black/[0.06] p-4 flex flex-col gap-4">
               <div className="text-[11px] text-[#52525B] leading-relaxed">
                 Keep only small spending funds in the Pocket Key hot wallet. Both Top-Up and 0-Gas
                 EIP-3009 Sweep require zero gas inside the Pocket Key.
@@ -565,8 +583,10 @@ export function PayTab({
                   </button>
                 </div>
               </div>
-            </div>
-          )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </section>
 
         {/* Payment Authorization Composer */}

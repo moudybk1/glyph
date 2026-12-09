@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getAddress, type Hex } from 'viem';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowSquareOut,
   CheckCircle,
@@ -17,6 +18,7 @@ import {
   shortHex,
 } from '../lib/format';
 import { explorerTxUrl, ZERO_ADDRESS } from '../lib/networks';
+import { CASH_EASE } from './MotionPrimitives';
 
 interface QueueTabProps {
   items: QueuedGlyphRecord[];
@@ -39,6 +41,7 @@ export function QueueTab({
   onSettleSingle,
   onRemoveItem,
 }: QueueTabProps) {
+  const reduceMotion = useReducedMotion();
   const [nowSec, setNowSec] = useState<number>(() => Math.floor(Date.now() / 1000));
   const [busy, setBusy] = useState(false);
   const [batchSummary, setBatchSummary] = useState<{
@@ -167,22 +170,28 @@ export function QueueTab({
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          {items.map((item) => {
-            const countdown = formatCountdown(BigInt(item.payload.validBefore), nowSec);
-            const statusTone =
-              item.status === 'SETTLED'
-                ? 'bg-[#00E013]/20 text-[#006B0A] border-[#00E013]/50'
-                : item.status === 'FAILED'
-                  ? 'bg-[#FEE2E2] text-[#991B1B] border-[#EF4444]/35'
-                  : countdown.expired
-                    ? 'bg-[#FEF3C7] text-[#92400E] border-[#F59E0B]/40'
-                    : 'bg-[#F2F3F4] text-black border-black/10';
+          <AnimatePresence initial={false}>
+            {items.map((item, idx) => {
+              const countdown = formatCountdown(BigInt(item.payload.validBefore), nowSec);
+              const statusTone =
+                item.status === 'SETTLED'
+                  ? 'bg-[#00E013]/20 text-[#006B0A] border-[#00E013]/50'
+                  : item.status === 'FAILED'
+                    ? 'bg-[#FEE2E2] text-[#991B1B] border-[#EF4444]/35'
+                    : countdown.expired
+                      ? 'bg-[#FEF3C7] text-[#92400E] border-[#F59E0B]/40'
+                      : 'bg-[#F2F3F4] text-black border-black/10';
 
-            return (
-              <div
-                key={item.commitmentNonce}
-                className="cash-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-              >
+              return (
+                <motion.div
+                  key={item.commitmentNonce}
+                  layout={!reduceMotion}
+                  initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reduceMotion ? undefined : { opacity: 0, x: -16, scale: 0.97 }}
+                  transition={{ duration: 0.3, delay: Math.min(idx * 0.04, 0.2), ease: CASH_EASE }}
+                  className="cash-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                >
                 <div className="flex flex-col gap-1.5 min-w-0">
                   <div className="flex flex-wrap items-center gap-2.5">
                     <span
@@ -243,26 +252,33 @@ export function QueueTab({
                   {item.status === 'QUEUED' && (
                     <button
                       type="button"
-                      disabled={isOffline || busy || routerMissing}
+                      disabled={isOffline || busy || routerMissing || countdown.expired}
+                      title={
+                        countdown.expired
+                          ? 'Authorization expired — use Settle All to demo fault-isolated skipping or remove it'
+                          : 'Settle this glyph on-chain'
+                      }
                       onClick={() => handleSingle(item)}
                       className="rounded-full bg-black hover:bg-[#1C1C1C] disabled:opacity-40 px-4 py-1.5 text-xs font-medium text-white cursor-pointer"
                     >
-                      Settle
+                      {countdown.expired ? 'Expired' : 'Settle'}
                     </button>
                   )}
 
                   <button
                     type="button"
+                    disabled={busy}
                     onClick={() => onRemoveItem(item.commitmentNonce)}
                     aria-label="Remove queued glyph"
-                    className="w-8 h-8 rounded-full bg-[#F2F3F4] hover:bg-[#FEE2E2] flex items-center justify-center text-[#52525B] hover:text-[#991B1B] transition-colors cursor-pointer"
+                    className="w-8 h-8 rounded-full bg-[#F2F3F4] hover:bg-[#FEE2E2] disabled:opacity-40 flex items-center justify-center text-[#52525B] hover:text-[#991B1B] transition-colors cursor-pointer"
                   >
                     <Trash size={14} />
                   </button>
                 </div>
-              </div>
-            );
-          })}
+              </motion.div>
+              );
+            })}
+          </AnimatePresence>
         </div>
       )}
     </div>
