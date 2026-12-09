@@ -70,10 +70,10 @@ export function PosTab({
 }: PosTabProps) {
   const reduceMotion = useReducedMotion();
   const [merchantDraft, setMerchantDraft] = useState<string>(posMerchantAddress);
-  const [reqAmountInput, setReqAmountInput] = useState<string>('10');
-  const [reqMaxFeeInput, setReqMaxFeeInput] = useState<string>('0.25');
+  const [reqAmountInput, setReqAmountInput] = useState<string>('');
+  const [reqMaxFeeInput, setReqMaxFeeInput] = useState<string>('0');
   const [reqTtlInput, setReqTtlInput] = useState<string>('3600');
-  const [reqMemoInput, setReqMemoInput] = useState<string>('Coffee #42');
+  const [reqMemoInput, setReqMemoInput] = useState<string>('');
   const [generatedReqUri, setGeneratedReqUri] = useState<string>('');
 
   const [rawGlyphInput, setRawGlyphInput] = useState<string>('');
@@ -343,6 +343,7 @@ export function PosTab({
                   type="text"
                   value={reqAmountInput}
                   onChange={(e) => setReqAmountInput(e.target.value)}
+                  placeholder="0.00"
                   className="cash-input text-xs tabular-mono font-medium"
                 />
               </div>
@@ -355,6 +356,7 @@ export function PosTab({
                   type="text"
                   value={reqMaxFeeInput}
                   onChange={(e) => setReqMaxFeeInput(e.target.value)}
+                  placeholder="0"
                   className="cash-input text-xs tabular-mono"
                 />
               </div>
@@ -379,6 +381,7 @@ export function PosTab({
                   type="text"
                   value={reqMemoInput}
                   onChange={(e) => setReqMemoInput(e.target.value)}
+                  placeholder="Optional"
                   className="cash-input text-xs"
                 />
               </div>

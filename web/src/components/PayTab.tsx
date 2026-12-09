@@ -90,10 +90,10 @@ export function PayTab({
       posMerchantAddress ||
       (chainCache.networkKey === 'local_anvil' ? ANVIL_DEMO_MERCHANT_ADDRESS : '')
   );
-  const [amountInput, setAmountInput] = useState<string>('10');
-  const [maxFeeInput, setMaxFeeInput] = useState<string>('0.25');
+  const [amountInput, setAmountInput] = useState<string>('');
+  const [maxFeeInput, setMaxFeeInput] = useState<string>('0');
   const [ttlSeconds, setTtlSeconds] = useState<number>(3600);
-  const [memoInput, setMemoInput] = useState<string>('Coffee #42');
+  const [memoInput, setMemoInput] = useState<string>('');
 
   const [requestUriInput, setRequestUriInput] = useState<string>('');
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -102,8 +102,8 @@ export function PayTab({
   const [revealKey, setRevealKey] = useState(false);
   const [confirmRotate, setConfirmRotate] = useState(false);
   const [importKeyInput, setImportKeyInput] = useState('');
-  const [topUpInput, setTopUpInput] = useState('25');
-  const [withdrawInput, setWithdrawInput] = useState('10');
+  const [topUpInput, setTopUpInput] = useState('');
+  const [withdrawInput, setWithdrawInput] = useState('');
 
   const [signing, setSigning] = useState(false);
   const [txBusy, setTxBusy] = useState(false);
@@ -435,6 +435,7 @@ export function PayTab({
                     type="text"
                     value={topUpInput}
                     onChange={(e) => setTopUpInput(e.target.value)}
+                    placeholder="0.00"
                     className="cash-input bg-white text-xs tabular-mono"
                   />
                 </div>
@@ -478,6 +479,7 @@ export function PayTab({
                     type="text"
                     value={withdrawInput}
                     onChange={(e) => setWithdrawInput(e.target.value)}
+                    placeholder="0.00"
                     className="cash-input bg-white text-xs tabular-mono"
                   />
                 </div>
@@ -652,7 +654,7 @@ export function PayTab({
                 type="text"
                 value={requestUriInput}
                 onChange={(e) => setRequestUriInput(e.target.value)}
-                placeholder="glyphreq1:0x...:10000000:250000:3600:Coffee"
+                placeholder="glyphreq1:0x..."
                 className="cash-input text-xs tabular-mono"
               />
             </div>
@@ -712,6 +714,7 @@ export function PayTab({
                   type="text"
                   value={amountInput}
                   onChange={(e) => setAmountInput(e.target.value)}
+                  placeholder="0.00"
                   className="cash-input text-base font-semibold tabular-mono"
                 />
               </div>
@@ -725,6 +728,7 @@ export function PayTab({
                   type="text"
                   value={maxFeeInput}
                   onChange={(e) => setMaxFeeInput(e.target.value)}
+                  placeholder="0"
                   className="cash-input text-sm tabular-mono"
                 />
               </div>
@@ -756,6 +760,7 @@ export function PayTab({
                 type="text"
                 value={memoInput}
                 onChange={(e) => setMemoInput(e.target.value)}
+                placeholder="Optional order or invoice reference"
                 className="cash-input text-xs"
               />
             </div>

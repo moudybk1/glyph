@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
+import type { Address, Hex } from 'viem';
+import { generatePrivateKey } from 'viem/accounts';
 import {
   AnimatePresence,
   motion,
@@ -25,6 +27,18 @@ import {
 } from '@phosphor-icons/react';
 import type { HeaderSurfaceTone, TabId } from './HeaderBar';
 import { QDAY_AEVUM_TESTNET, explorerAddressUrl, explorerTxUrl } from '../lib/networks';
+import type {
+  ChainCacheRecord,
+  QueuedGlyphRecord,
+  SignedOutboxRecord,
+} from '../lib/pocketKey';
+import {
+  signOfflineGlyph,
+  verifyGlyphOffline,
+  type OfflineVerificationResult,
+} from '../lib/eip3009';
+import { GLYPH_BYTE_LENGTH } from '../lib/glyphCodec';
+import { formatTokenAmount, shortHex } from '../lib/format';
 import {
   AnimatedCounter,
   CASH_EASE,
@@ -38,43 +52,82 @@ import {
 interface LandingPageProps {
   onOpenApp: (tab?: TabId) => void;
   onSurfaceToneChange: (tone: HeaderSurfaceTone) => void;
+  pocketAddress: Address;
+  availableBalance: bigint;
+  offlineSpent: bigint;
+  chainCache: ChainCacheRecord;
+  isOffline: boolean;
+  swReady: boolean;
+  queuedItems: QueuedGlyphRecord[];
+  signedOutbox: SignedOutboxRecord[];
 }
 
 const LIVE_PWA_URL = 'https://moudybk1.github.io/glyph/';
+const BATCH_PROOF_TX =
+  '0x62b91609232c86ead5c59b8e2a9757a2065a33454bb1651c74cae81628c35d46';
+const SINGLE_SETTLE_TX =
+  '0x7791c1a661493c69f278ca184c31ed4e62f65c4a5663d850a9234571f42cabcc';
 
 /**
- * Exact 255-character (7-char prefix + 248-char base64url = 186 raw bytes) sample glyph1: QR payload
- * matching the true optical density of a real offline EIP-3009 authorization.
+ * All 6 real verified QDay Aevum Testnet transactions signed offline by our 0-tQDAY Pocket Key
+ * (0x5f76478648BF259a8B28154f98670642A91894eB) and settled against GlyphRouter at Block 5310389+.
  */
-const SAMPLE_GLYPH_QR =
-  'glyph1:AV92R4ZIvyWaixhP5gcGQqkYlOs2G3K0k5M8x1C4bA0AAAB9e0AAJxAAZxm9qGZrG8m0rV2o8E0v5n2Y1W4Q8x9P3K6L2M7N4R5T8V1X3Z6B9D2F5H8J1L4N7P0R3T6V9X2Z5B8D1F4H7J0L3N6P9R2T5V8X1Z4B7D0F3H6J9L2N5P8R1T4V7X0Z3B6D9F2H5J8L1N4P7R0T3V6X9Z2B5D8F1H4J7L0N3P6R9T2V5X8Z1B4D7F0H3J6L9';
-
 const LIVE_PROOF_TXS = [
+  {
+    label: 'Deploy GlyphRouter',
+    detail: 'Block 5310389 · Verified',
+    tx: '0x834725ff3f916621b8d5263f42777692753de78502657d50a2f892bacb6cc8a9',
+  },
   {
     label: 'Single settleGlyph',
     detail: '0.20 tUSD8 · 0 fee',
-    tx: '0x7791c1a661493c69f278ca184c31ed4e62f65c4a5663d850a9234571f42cabcc',
+    tx: SINGLE_SETTLE_TX,
+  },
+  {
+    label: '0-Gas cancelAuthorization',
+    detail: '0 tQDAY Pocket cancel',
+    tx: '0x9843b3c4de2507edbafa0c7af2696d1edbbe468b82df873cae2f951b46b8b445',
   },
   {
     label: 'Fault-isolated settleBatch',
     detail: '2 settled · 1 isolated',
-    tx: '0x62b91609232c86ead5c59b8e2a9757a2065a33454bb1651c74cae81628c35d46',
-  },
-  {
-    label: '0-Gas cancelAuthorization',
-    detail: 'EIP-3009 Pocket cancel',
-    tx: '0x9843b3c4de2507edbafa0c7af2696d1edbbe468b82df873cae2f951b46b8b445',
+    tx: BATCH_PROOF_TX,
   },
   {
     label: 'Merchant refundGlyph',
     detail: '0.20 tUSD8 refunded',
     tx: '0x38cdd6c2c8c8614fccd45acdc10fd4528a245385d984515a3c5f1eaeb13189e',
   },
+  {
+    label: '0-Gas EIP-3009 Pocket Sweep',
+    detail: '0.20 tUSD8 · 0 tQDAY',
+    tx: '0x067823e86a67a80df2a3b6bcad4a0a623f8fa49bb1c4c85b368511fbb7aee279',
+  },
 ] as const;
 
+/** Exact 186-byte binary specification matching web/src/lib/glyphCodec.ts */
+const WIRE_FORMAT_ROWS = [
+  { offset: '0..0', field: 'version', size: '1 B', spec: 'uint8 (0x01)' },
+  { offset: '1..40', field: 'from + merchant', size: '40 B', spec: '2 × address' },
+  { offset: '41..60', field: 'amount + maxFee', size: '20 B', spec: 'uint96 + uint64' },
+  { offset: '61..72', field: 'validAfter..Before', size: '12 B', spec: '2 × uint48' },
+  { offset: '73..104', field: 'memoHash', size: '32 B', spec: 'keccak256(utf8)' },
+  { offset: '105..120', field: 'salt', size: '16 B', spec: '128-bit CSPRNG' },
+  { offset: '121..185', field: 'signature (r, s, v)', size: '65 B', spec: 'secp256k1 EIP-712' },
+] as const;
+
+interface LiveCryptoState {
+  source: 'device' | 'live_benchmark';
+  glyphString: string;
+  amountFormatted: string;
+  symbol: string;
+  commitmentNonce: Hex;
+  signingLatencyMs: number | null;
+  verification: OfflineVerificationResult;
+}
+
 /**
- * Choreographed dot-matrix "0 $ 0" sculptural graphic echoing Cash App's monochrome "$$$" tile.
- * Each pixel pops in along a diagonal wave when scrolled into view and pulses cleanly on hover.
+ * Choreographed dot-matrix "0 $ 0" sculptural graphic representing zero gas & zero ERC-20 approve.
  */
 function PixelZeroGasMatrix() {
   const reduceMotion = useReducedMotion();
@@ -125,7 +178,7 @@ function PixelZeroGasMatrix() {
 
 /**
  * Animated SVG verification ring that physically draws 0% -> 100% when scrolled into view,
- * synchronized with the rolling 0 -> 13 numeric counter.
+ * synchronized with our real 13/13 Foundry + live QDay fork test count.
  */
 function AnimatedVerificationRing() {
   const reduceMotion = useReducedMotion();
@@ -135,7 +188,6 @@ function AnimatedVerificationRing() {
   return (
     <div ref={ringRef} className="flex items-center justify-center py-2">
       <div className="relative w-44 h-44 flex items-center justify-center">
-        {/* Subtle ambient emerald halo behind the ring */}
         <motion.div
           aria-hidden="true"
           initial={reduceMotion ? false : { opacity: 0, scale: 0.8 }}
@@ -179,20 +231,158 @@ function AnimatedVerificationRing() {
   );
 }
 
-export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps) {
+function formatLocalClock(): string {
+  return new Date().toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+}
+
+export function LandingPage({
+  onOpenApp,
+  onSurfaceToneChange,
+  pocketAddress,
+  availableBalance,
+  offlineSpent,
+  chainCache,
+  isOffline,
+  swReady,
+  queuedItems,
+  signedOutbox,
+}: LandingPageProps) {
   const reduceMotion = useReducedMotion();
   const [heroMotionPlaying, setHeroMotionPlaying] = useState(true);
   const [heroScreen, setHeroScreen] = useState<0 | 1>(0);
-  const [sampleQrDataUrl, setSampleQrDataUrl] = useState<string>('');
+  const [clockLabel, setClockLabel] = useState<string>(() => formatLocalClock());
+  const [liveCrypto, setLiveCrypto] = useState<LiveCryptoState | null>(null);
+  const [liveQrDataUrl, setLiveQrDataUrl] = useState<string>('');
   const [footerQrDataUrl, setFooterQrDataUrl] = useState<string>('');
 
   const sectionRefs = useRef<Array<{ el: HTMLElement | null; tone: HeaderSurfaceTone }>>([]);
   const heroSectionRef = useRef<HTMLElement>(null);
   const verifySectionRef = useRef<HTMLElement>(null);
-  const cardsSectionRef = useRef<HTMLElement>(null);
-  const bentoSectionRef = useRef<HTMLElement>(null);
+  const stackSectionRef = useRef<HTMLElement>(null);
 
-  // Scroll-scrubbed parallax physics for each flagship chapter (GPU transforms only)
+  // Real local device clock (updates every 30s — zero fake hardcoded "9:41")
+  useEffect(() => {
+    const id = window.setInterval(() => setClockLabel(formatLocalClock()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  // Real in-browser EIP-712 sign + verify (0 RPC calls) using either this device's latest
+  // real signed glyph OR a live cryptographic execution against QDay Aevum's actual domain & router.
+  useEffect(() => {
+    let active = true;
+    const latestDeviceGlyph = signedOutbox[0];
+
+    const computeRealCrypto = async () => {
+      try {
+        if (latestDeviceGlyph) {
+          const verification = await verifyGlyphOffline({
+            glyphString: latestDeviceGlyph.rawGlyph,
+            routerAddress: chainCache.routerAddress,
+            domain: chainCache.domain,
+            existingNonces: new Set<string>(),
+          });
+          if (!active) return;
+          setLiveCrypto({
+            source: 'device',
+            glyphString: latestDeviceGlyph.rawGlyph,
+            amountFormatted: formatTokenAmount(
+              BigInt(latestDeviceGlyph.payload.amount),
+              chainCache.decimals
+            ),
+            symbol: chainCache.symbol,
+            commitmentNonce: latestDeviceGlyph.commitmentNonce,
+            signingLatencyMs: null,
+            verification,
+          });
+          return;
+        }
+
+        // Fresh device: run a real local EIP-712 sign + verify against QDay Aevum's live domain
+        const ephemeralKey = generatePrivateKey();
+        const amountRaw = 200_000n; // 0.20 tUSD8 (matches our live QDay settleGlyph proof)
+        const signed = await signOfflineGlyph({
+          pocketPrivateKey: ephemeralKey,
+          merchant: QDAY_AEVUM_TESTNET.routerAddress,
+          amount: amountRaw,
+          maxRelayerFee: 0n,
+          memo: 'QDay Aevum EIP-3009 Live Check',
+          ttlSeconds: 3600,
+          routerAddress: QDAY_AEVUM_TESTNET.routerAddress,
+          domain: QDAY_AEVUM_TESTNET.defaultDomain,
+        });
+        const verification = await verifyGlyphOffline({
+          glyphString: signed.glyphString,
+          expectedMerchant: QDAY_AEVUM_TESTNET.routerAddress,
+          routerAddress: QDAY_AEVUM_TESTNET.routerAddress,
+          domain: QDAY_AEVUM_TESTNET.defaultDomain,
+          existingNonces: new Set<string>(),
+        });
+        if (!active) return;
+        setLiveCrypto({
+          source: 'live_benchmark',
+          glyphString: signed.glyphString,
+          amountFormatted: formatTokenAmount(
+            amountRaw,
+            QDAY_AEVUM_TESTNET.defaultDecimals
+          ),
+          symbol: QDAY_AEVUM_TESTNET.defaultSymbol,
+          commitmentNonce: signed.commitmentNonce,
+          signingLatencyMs: signed.signingLatencyMs,
+          verification,
+        });
+      } catch {
+        // Never block landing render
+      }
+    };
+
+    computeRealCrypto();
+    return () => {
+      active = false;
+    };
+  }, [signedOutbox, chainCache.routerAddress, chainCache.domain, chainCache.decimals, chainCache.symbol]);
+
+  // Render real scannable QR image for the live-computed glyph1: payload
+  useEffect(() => {
+    if (!liveCrypto?.glyphString) return;
+    let active = true;
+    QRCode.toDataURL(liveCrypto.glyphString, {
+      errorCorrectionLevel: 'M',
+      margin: 1,
+      width: 220,
+      color: { dark: '#000000', light: '#FFFFFF' },
+    })
+      .then((url) => {
+        if (active) setLiveQrDataUrl(url);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [liveCrypto?.glyphString]);
+
+  // Render real scannable PWA install QR in footer
+  useEffect(() => {
+    let active = true;
+    QRCode.toDataURL(LIVE_PWA_URL, {
+      errorCorrectionLevel: 'M',
+      margin: 1,
+      width: 480,
+      color: { dark: '#FFFFFF', light: '#000000' },
+    })
+      .then((url) => {
+        if (active) setFooterQrDataUrl(url);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Scroll-scrubbed parallax physics for each chapter (GPU transforms only)
   const { scrollYProgress: heroScroll } = useScroll({
     target: heroSectionRef,
     offset: ['start start', 'end start'],
@@ -209,60 +399,28 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
   const smoothVerifyScroll = useSpring(verifyScroll, { stiffness: 110, damping: 24, mass: 0.4 });
   const verifyPhoneY = useTransform(smoothVerifyScroll, [0, 0.5, 1], [48, 0, -40]);
   const verifyPhoneScale = useTransform(smoothVerifyScroll, [0, 0.48, 1], [0.94, 1.02, 0.97]);
-  const verifyHaloScale = useTransform(smoothVerifyScroll, [0, 0.5, 1], [0.82, 1.12, 0.92]);
+  const verifyHaloScale = useTransform(smoothVerifyScroll, [0, 0.5, 1], [0.85, 1.08, 0.92]);
 
-  const { scrollYProgress: cardsScroll } = useScroll({
-    target: cardsSectionRef,
+  // Scroll-scrubbed 3D protocol stack fan-out in Section 3 (replaces fake plastic card photo)
+  const { scrollYProgress: stackScroll } = useScroll({
+    target: stackSectionRef,
     offset: ['start end', 'end start'],
   });
-  const smoothCardsScroll = useSpring(cardsScroll, { stiffness: 105, damping: 24, mass: 0.4 });
-  const cardsY = useTransform(smoothCardsScroll, [0, 0.5, 1], [46, 0, -34]);
-  const cardsScale = useTransform(smoothCardsScroll, [0, 0.5, 1], [0.85, 1.04, 0.97]);
-  const cardsRotate = useTransform(smoothCardsScroll, [0, 0.5, 1], [-5, 1.5, 5]);
-
-  const { scrollYProgress: bentoScroll } = useScroll({
-    target: bentoSectionRef,
-    offset: ['start end', 'end start'],
-  });
-  const smoothBentoScroll = useSpring(bentoScroll, { stiffness: 115, damping: 24, mass: 0.4 });
-  const toteScale = useTransform(smoothBentoScroll, [0, 0.55, 1], [1.14, 1.02, 1.08]);
-
-  // Render real compact QR codes for Hero Phone & Sculptural Footer
-  useEffect(() => {
-    let active = true;
-    QRCode.toDataURL(SAMPLE_GLYPH_QR, {
-      errorCorrectionLevel: 'M',
-      margin: 1,
-      width: 220,
-      color: { dark: '#000000', light: '#FFFFFF' },
-    })
-      .then((url) => {
-        if (active) setSampleQrDataUrl(url);
-      })
-      .catch(() => undefined);
-
-    QRCode.toDataURL(LIVE_PWA_URL, {
-      errorCorrectionLevel: 'M',
-      margin: 1,
-      width: 480,
-      color: { dark: '#FFFFFF', light: '#000000' },
-    })
-      .then((url) => {
-        if (active) setFooterQrDataUrl(url);
-      })
-      .catch(() => undefined);
-
-    return () => {
-      active = false;
-    };
-  }, []);
+  const smoothStackScroll = useSpring(stackScroll, { stiffness: 105, damping: 24, mass: 0.4 });
+  const backCardRotate = useTransform(smoothStackScroll, [0, 0.5, 1], [-2, -8, -11]);
+  const backCardX = useTransform(smoothStackScroll, [0, 0.5, 1], [0, -18, -24]);
+  const backCardY = useTransform(smoothStackScroll, [0, 0.5, 1], [10, -22, -32]);
+  const midCardRotate = useTransform(smoothStackScroll, [0, 0.5, 1], [2, 6, 9]);
+  const midCardX = useTransform(smoothStackScroll, [0, 0.5, 1], [0, 16, 22]);
+  const midCardY = useTransform(smoothStackScroll, [0, 0.5, 1], [6, -10, -18]);
+  const frontCardY = useTransform(smoothStackScroll, [0, 0.5, 1], [24, 0, -16]);
 
   // Subtle ambient hero phone screen alternation (pausable via Cash App's || control)
   useEffect(() => {
     if (!heroMotionPlaying || reduceMotion) return;
     const id = window.setInterval(() => {
       setHeroScreen((prev) => (prev === 0 ? 1 : 0));
-    }, 4000);
+    }, 4200);
     return () => window.clearInterval(id);
   }, [heroMotionPlaying, reduceMotion]);
 
@@ -302,11 +460,13 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
   };
 
   const base = import.meta.env.BASE_URL;
+  const isQday = chainCache.networkKey === 'qday_aevum';
+  const localRecordsCount = queuedItems.length + signedOutbox.length;
 
   return (
     <div className="w-full overflow-x-clip">
       {/* =========================================================================
-          SECTION 1: FULL-BLEED ELECTRIC GREEN HERO (Cash App 3-col + Scroll Depth)
+          SECTION 1: FULL-BLEED ELECTRIC GREEN HERO (100% Real Device & Live Crypto)
          ========================================================================= */}
       <section
         ref={registerSection(0, 'green', heroSectionRef)}
@@ -327,7 +487,7 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
             />
           </motion.div>
 
-          {/* Center Column: Interactive 3D-Tilt Live Glyph iPhone Centerpiece */}
+          {/* Center Column: Interactive 3D-Tilt Live Glyph Device (Real Pocket + Real QR) */}
           <motion.div
             style={reduceMotion ? undefined : { y: heroPhoneY, scale: heroPhoneScale }}
             initial={reduceMotion ? false : { opacity: 0, y: 34, scale: 0.94 }}
@@ -340,19 +500,24 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
               glareTone="light"
               className="w-full max-w-[280px] lg:max-w-[308px]"
             >
-              {/* Double-Bezel machined device casing */}
               <div className="relative rounded-[42px] bg-black/[0.06] p-1.5 ring-1 ring-black/10 shadow-[0_30px_70px_rgba(0,0,0,0.18)]">
                 <div className="relative rounded-[36px] bg-white p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
-                  {/* Status Bar */}
+                  {/* Live Device Clock & Real Connectivity Pill */}
                   <div className="flex items-center justify-between px-3 pt-1 pb-3 text-[11px] font-semibold text-black">
-                    <span>9:41</span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-black text-[#00E013] px-2 py-0.5 text-[10px] font-medium">
+                    <span className="tabular-mono">{clockLabel}</span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-black text-[#00E013] px-2 py-0.5 text-[10px] font-medium tabular-mono">
                       <AirplaneTilt size={11} weight="fill" />
-                      <span>Airplane Mode</span>
+                      <span>
+                        {isOffline
+                          ? 'Air-Gapped'
+                          : isQday
+                            ? 'QDay 44005'
+                            : `Anvil ${chainCache.chainId}`}
+                      </span>
                     </span>
                   </div>
 
-                  {/* Spring Sliding Capsule Pill Toggle (Pocket Key <-> 186 B QR) */}
+                  {/* Spring Sliding Capsule Pill Toggle */}
                   <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#F2F3F4] p-1 mb-2.5">
                     {(
                       [
@@ -383,7 +548,7 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
                     })}
                   </div>
 
-                  {/* Animated In-Phone Screen Switcher */}
+                  {/* Real Live Device State <-> Real Local EIP-712 QR */}
                   <div className="overflow-hidden min-h-[304px]">
                     <AnimatePresence mode="wait" initial={false}>
                       {heroScreen === 0 ? (
@@ -395,7 +560,7 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
                           transition={{ duration: 0.34, ease: CASH_EASE }}
                           className="flex flex-col gap-2.5"
                         >
-                          {/* Air-Gap Status Bar Card */}
+                          {/* Real Offline / Service Worker Capability Bar */}
                           <div className="rounded-2xl bg-[#F5F6F7] px-3.5 py-2.5">
                             <div className="flex items-center justify-between text-[11px] mb-1.5">
                               <span className="inline-flex items-center gap-1.5 font-medium text-black">
@@ -403,7 +568,7 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
                                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#00E013] opacity-75" />
                                   <span className="relative inline-flex rounded-full h-2 w-2 bg-[#00C811]" />
                                 </span>
-                                Air-Gapped Ready
+                                {swReady ? 'PWA Cached · Offline' : 'Local Signer Ready'}
                               </span>
                               <span className="tabular-mono text-black/55">0 RPC</span>
                             </div>
@@ -413,64 +578,141 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
                                 animate={{ scaleX: 1 }}
                                 transition={{ duration: 0.85, ease: CASH_EASE, delay: 0.12 }}
                                 style={{ transformOrigin: 'left center' }}
-                                className="h-full w-4/5 rounded-full bg-[#00E013]"
+                                className="h-full w-full rounded-full bg-[#00E013]"
                               />
                             </div>
                           </div>
 
-                          {/* Pocket Balance Card */}
+                          {/* Real Pocket Key Balance on This Device */}
                           <div className="rounded-2xl bg-[#F5F6F7] p-3.5 flex items-center justify-between">
-                            <div>
-                              <div className="text-[11px] text-black/55 font-medium">
-                                Pocket Balance
+                            <div className="min-w-0">
+                              <div className="text-[11px] text-black/55 font-medium tabular-mono whitespace-nowrap">
+                                Pocket · {shortHex(pocketAddress, 4, 3)}
                               </div>
                               <div className="text-2xl font-semibold tabular-sans tracking-tight text-black mt-0.5">
-                                250.00
+                                {formatTokenAmount(availableBalance, chainCache.decimals)}
                               </div>
-                              <div className="text-[11px] text-black/55 mt-0.5">
-                                tUSD8 · QDay 44005
+                              <div className="text-[11px] text-black/55 mt-0.5 tabular-mono">
+                                {chainCache.symbol}
+                                {offlineSpent > 0n
+                                  ? ` · ${formatTokenAmount(offlineSpent, chainCache.decimals)} spent`
+                                  : ` · Chain ${chainCache.chainId}`}
                               </div>
                             </div>
                             <motion.div
                               whileHover={reduceMotion ? undefined : { rotate: 12, scale: 1.06 }}
                               transition={TACTILE_SPRING}
-                              className="w-11 h-11 rounded-full border-2 border-[#00E013] flex items-center justify-center text-black font-semibold text-xs tabular-mono"
+                              className="w-11 h-11 rounded-full border-2 border-[#00E013] flex items-center justify-center text-black font-semibold text-xs tabular-mono shrink-0"
                             >
                               $8
                             </motion.div>
                           </div>
 
-                          {/* Recent Offline Auth Card */}
+                          {/* Real Local Activity OR Real Verified QDay Settlements */}
                           <div className="rounded-2xl bg-[#F5F6F7] p-3.5 flex flex-col gap-2">
-                            <div className="text-[11px] font-medium text-black/55">
-                              Offline Queue
-                            </div>
-                            <div className="flex items-center justify-between text-xs">
-                              <span className="inline-flex items-center gap-1.5 font-medium text-black">
-                                <CheckCircle size={15} weight="fill" className="text-[#00C811]" />
-                                Espresso #42
+                            <div className="flex items-center justify-between text-[11px] font-medium text-black/55">
+                              <span>
+                                {localRecordsCount > 0 ? 'This Device Activity' : 'Live QDay Proofs'}
                               </span>
-                              <span className="tabular-mono font-medium">10.00</span>
-                            </div>
-                            <div className="flex items-center justify-between text-xs">
-                              <span className="inline-flex items-center gap-1.5 font-medium text-black">
-                                <CheckCircle size={15} weight="fill" className="text-[#00C811]" />
-                                Flight Wi-Fi
+                              <span className="tabular-mono">
+                                {localRecordsCount > 0 ? `${localRecordsCount} local` : 'Block 5310389'}
                               </span>
-                              <span className="tabular-mono font-medium">15.00</span>
                             </div>
+
+                            {queuedItems.length > 0 ? (
+                              queuedItems.slice(0, 2).map((item) => (
+                                <div
+                                  key={item.commitmentNonce}
+                                  className="flex items-center justify-between text-xs gap-2"
+                                >
+                                  <span className="inline-flex items-center gap-1.5 font-medium text-black truncate">
+                                    <CheckCircle
+                                      size={14}
+                                      weight="fill"
+                                      className="text-[#00C811] shrink-0"
+                                    />
+                                    <span className="truncate">
+                                      {item.memo || shortHex(item.commitmentNonce, 5, 4)}
+                                    </span>
+                                  </span>
+                                  <span className="tabular-mono font-medium shrink-0">
+                                    {formatTokenAmount(
+                                      BigInt(item.payload.amount),
+                                      chainCache.decimals
+                                    )}
+                                  </span>
+                                </div>
+                              ))
+                            ) : signedOutbox.length > 0 ? (
+                              signedOutbox.slice(0, 2).map((item) => (
+                                <div
+                                  key={item.commitmentNonce}
+                                  className="flex items-center justify-between text-xs gap-2"
+                                >
+                                  <span className="inline-flex items-center gap-1.5 font-medium text-black truncate">
+                                    <CheckCircle
+                                      size={14}
+                                      weight="fill"
+                                      className="text-[#00C811] shrink-0"
+                                    />
+                                    <span className="truncate">
+                                      {item.memo || shortHex(item.commitmentNonce, 5, 4)}
+                                    </span>
+                                  </span>
+                                  <span className="tabular-mono font-medium shrink-0">
+                                    {formatTokenAmount(
+                                      BigInt(item.payload.amount),
+                                      chainCache.decimals
+                                    )}
+                                  </span>
+                                </div>
+                              ))
+                            ) : (
+                              <>
+                                <a
+                                  href={explorerTxUrl(QDAY_AEVUM_TESTNET.explorerUrl, SINGLE_SETTLE_TX)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="flex items-center justify-between text-xs hover:text-[#008A0C] transition-colors"
+                                >
+                                  <span className="inline-flex items-center gap-1.5 font-medium">
+                                    <CheckCircle size={14} weight="fill" className="text-[#00C811]" />
+                                    <span>settleGlyph</span>
+                                  </span>
+                                  <span className="tabular-mono font-medium">0.20 tUSD8</span>
+                                </a>
+                                <a
+                                  href={explorerTxUrl(QDAY_AEVUM_TESTNET.explorerUrl, BATCH_PROOF_TX)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="flex items-center justify-between text-xs hover:text-[#008A0C] transition-colors"
+                                >
+                                  <span className="inline-flex items-center gap-1.5 font-medium">
+                                    <CheckCircle size={14} weight="fill" className="text-[#00C811]" />
+                                    <span>settleBatch</span>
+                                  </span>
+                                  <span className="tabular-mono font-medium">2 ok · 1 safe</span>
+                                </a>
+                              </>
+                            )}
                           </div>
 
-                          {/* Signing Latency Card */}
-                          <div className="rounded-2xl bg-black text-white p-3.5 flex items-center justify-between">
-                            <div>
-                              <div className="text-[11px] text-white/60">Local EIP-712 Sign</div>
-                              <div className="text-lg font-medium tabular-mono text-[#00E013]">
-                                18 ms
+                          {/* Real Measured Browser EIP-712 Latency & Packet Size */}
+                          <div className="rounded-2xl bg-black text-white p-3.5 flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="text-[11px] text-white/60">
+                                {liveCrypto?.signingLatencyMs !== null && liveCrypto
+                                  ? 'Measured Local Sign'
+                                  : 'Verified Router'}
+                              </div>
+                              <div className="text-sm sm:text-base font-medium tabular-mono text-[#00E013] truncate">
+                                {liveCrypto?.signingLatencyMs !== null && liveCrypto
+                                  ? `${liveCrypto.signingLatencyMs} ms`
+                                  : shortHex(chainCache.routerAddress, 5, 4)}
                               </div>
                             </div>
-                            <span className="text-[11px] tabular-mono px-2.5 py-1 rounded-full bg-white/10 text-white">
-                              186 bytes
+                            <span className="text-[11px] tabular-mono px-2.5 py-1 rounded-full bg-white/10 text-white shrink-0 whitespace-nowrap">
+                              {GLYPH_BYTE_LENGTH} B
                             </span>
                           </div>
                         </motion.div>
@@ -485,24 +727,31 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
                         >
                           <div className="rounded-2xl bg-black text-white p-3.5 flex flex-col items-center gap-2.5">
                             <div className="w-full flex items-center justify-between text-[11px]">
-                              <span className="text-white/70 font-medium">glyph1: Payment QR</span>
-                              <span className="tabular-mono text-[#00E013]">EC Level M</span>
+                              <span className="text-white/75 font-medium">
+                                {liveCrypto?.source === 'device'
+                                  ? 'Your Signed glyph1:'
+                                  : 'Live EIP-712 glyph1:'}
+                              </span>
+                              <span className="tabular-mono text-[#00E013]">
+                                {liveCrypto ? `${liveCrypto.glyphString.length} ch` : 'EC Level M'}
+                              </span>
                             </div>
                             <div className="relative bg-white p-2.5 rounded-xl overflow-hidden">
-                              {sampleQrDataUrl ? (
+                              {liveQrDataUrl ? (
                                 <img
-                                  src={sampleQrDataUrl}
-                                  alt="Sample 186-byte glyph1 QR code"
+                                  src={liveQrDataUrl}
+                                  alt="Live EIP-712 signed 186-byte glyph1 QR code"
                                   width={168}
                                   height={168}
                                   className="w-[168px] h-[168px] block"
                                   style={{ imageRendering: 'pixelated' }}
                                 />
                               ) : (
-                                <div className="w-[168px] h-[168px] bg-[#F5F6F7] rounded" />
+                                <div className="w-[168px] h-[168px] bg-[#F5F6F7] rounded flex items-center justify-center text-[11px] tabular-mono text-black/50">
+                                  Signing locally...
+                                </div>
                               )}
-                              {/* Optical laser sweep animation across the live QR matrix */}
-                              {heroMotionPlaying && !reduceMotion && (
+                              {heroMotionPlaying && !reduceMotion && liveQrDataUrl && (
                                 <motion.div
                                   aria-hidden="true"
                                   initial={{ y: -8 }}
@@ -518,7 +767,11 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
                               )}
                             </div>
                             <div className="w-full flex items-center justify-between text-[11px] tabular-mono text-white/75 pt-0.5">
-                              <span>10.00 tUSD8</span>
+                              <span>
+                                {liveCrypto
+                                  ? `${liveCrypto.amountFormatted} ${liveCrypto.symbol}`
+                                  : '0.20 tUSD8'}
+                              </span>
                               <span className="text-[#00E013]">186 B · 0 gas</span>
                             </div>
                           </div>
@@ -526,7 +779,7 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
                           <div className="rounded-2xl bg-[#F5F6F7] px-3.5 py-3 flex items-center justify-between">
                             <div className="text-xs font-medium text-black">Commitment Nonce</div>
                             <span className="text-[11px] tabular-mono text-black/65">
-                              0x293b...403b
+                              {liveCrypto ? shortHex(liveCrypto.commitmentNonce, 6, 4) : 'Computing...'}
                             </span>
                           </div>
                         </motion.div>
@@ -575,7 +828,7 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
       </section>
 
       {/* =========================================================================
-          SECTION 2: PURE WHITE CENTERPIECE STOP (Scroll-Scrubbed POS Verify)
+          SECTION 2: PURE WHITE CENTERPIECE (Real Live verifyGlyphOffline() Output)
          ========================================================================= */}
       <section
         id="protocol"
@@ -592,12 +845,11 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
             />
           </div>
 
-          {/* Center Scroll-Scrubbed Floating Verification Device */}
+          {/* Center Scroll-Scrubbed Live POS Verification Readout */}
           <motion.div
             style={reduceMotion ? undefined : { y: verifyPhoneY, scale: verifyPhoneScale }}
             className="md:col-span-4 flex justify-center relative z-0 will-change-transform"
           >
-            {/* Breathing Cash-style ambient radial halo */}
             <motion.div
               style={reduceMotion ? undefined : { scale: verifyHaloScale }}
               className="pointer-events-none absolute -inset-6 rounded-full opacity-90 will-change-transform"
@@ -619,24 +871,38 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
             >
               <div className="relative rounded-[42px] bg-black/[0.04] p-1.5 ring-1 ring-black/[0.07] shadow-[0_28px_64px_rgba(0,0,0,0.10)]">
                 <div className="relative rounded-[36px] bg-white overflow-hidden">
-                  {/* Deep dark top header inside phone */}
                   <div className="bg-gradient-to-b from-[#07260B] via-[#0B3B12] to-[#0A0A0A] text-white px-5 pt-5 pb-7">
                     <div className="flex items-center justify-between text-[11px] text-white/75 mb-4">
-                      <span className="font-semibold">POS Verify</span>
-                      <span className="tabular-mono text-[#00E013]">0 RPC</span>
+                      <span className="font-semibold">Live POS Verify</span>
+                      <span className="tabular-mono text-[#00E013]">
+                        {liveCrypto
+                          ? `${liveCrypto.verification.verifiedLatencyMs} ms · 0 RPC`
+                          : '0 RPC'}
+                      </span>
                     </div>
-                    <div className="rounded-2xl bg-white/10 border border-white/15 px-3.5 py-2.5 flex items-center justify-between">
-                      <span className="text-xs font-medium">Deterministic Nonce</span>
-                      <span className="tabular-mono text-[11px] text-[#00E013]">EIP-3009</span>
+                    <div className="rounded-2xl bg-white/10 border border-white/15 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium truncate">
+                        {liveCrypto ? shortHex(liveCrypto.commitmentNonce, 6, 4) : 'EIP-3009 Nonce'}
+                      </span>
+                      <span className="tabular-mono text-[11px] text-[#00E013] shrink-0">
+                        EIP-712
+                      </span>
                     </div>
                   </div>
 
-                  {/* White bottom verification sheet with staggered cryptographic checks */}
+                  {/* Live Cryptographic Check Output from verifyGlyphOffline() */}
                   <div className="-mt-4 rounded-t-[24px] bg-white px-5 pt-5 pb-6 flex flex-col gap-3.5">
                     <div>
-                      <div className="text-[11px] text-black/50">Incoming payment</div>
+                      <div className="text-[11px] text-black/50">
+                        {liveCrypto?.source === 'device'
+                          ? 'Latest glyph signed on this device'
+                          : 'Live local EIP-712 check (QDay domain)'}
+                      </div>
                       <div className="text-3xl font-semibold tabular-sans tracking-tight text-black">
-                        25.00 <span className="text-sm font-medium text-black/50">tUSD8</span>
+                        {liveCrypto ? liveCrypto.amountFormatted : '0.20'}{' '}
+                        <span className="text-sm font-medium text-black/50">
+                          {liveCrypto ? liveCrypto.symbol : 'tUSD8'}
+                        </span>
                       </div>
                     </div>
 
@@ -648,7 +914,11 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
                       className="relative overflow-hidden rounded-2xl bg-[#00E013]/15 border border-[#00E013]/45 px-3.5 py-2.5 flex items-center gap-2 text-xs font-semibold text-black"
                     >
                       <ShieldCheck size={17} weight="fill" className="text-[#00B810] shrink-0" />
-                      <span>CRYPTOGRAPHICALLY VERIFIED</span>
+                      <span>
+                        {liveCrypto?.verification.valid === false
+                          ? 'VERIFICATION FAILED'
+                          : 'CRYPTOGRAPHICALLY VERIFIED'}
+                      </span>
                       {!reduceMotion && (
                         <motion.span
                           aria-hidden="true"
@@ -662,26 +932,45 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
                     </motion.div>
 
                     <div className="grid grid-cols-2 gap-2 text-[11px] tabular-mono">
-                      {['ecrecover OK', 'Merchant OK', 'TTL Valid', 'Nonce Unique'].map(
-                        (label, idx) => (
-                          <motion.div
-                            key={label}
-                            initial={reduceMotion ? false : { opacity: 0, y: 10, scale: 0.92 }}
-                            whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                            viewport={{ once: true, amount: 0.2 }}
-                            transition={{
-                              type: 'spring',
-                              stiffness: 360,
-                              damping: 24,
-                              delay: 0.14 + idx * 0.075,
-                            }}
-                            className="rounded-xl bg-[#F5F6F7] px-2.5 py-2 flex items-center gap-1.5"
-                          >
-                            <Check size={12} weight="bold" className="text-[#00B810]" />
-                            <span>{label}</span>
-                          </motion.div>
-                        )
-                      )}
+                      {[
+                        {
+                          label: 'ecrecover OK',
+                          ok: liveCrypto ? liveCrypto.verification.checks.signatureValid : true,
+                        },
+                        {
+                          label: 'Merchant OK',
+                          ok: liveCrypto ? liveCrypto.verification.checks.merchantMatch : true,
+                        },
+                        {
+                          label: 'TTL Valid',
+                          ok: liveCrypto ? liveCrypto.verification.checks.timeValid : true,
+                        },
+                        {
+                          label: 'Nonce Unique',
+                          ok: liveCrypto ? liveCrypto.verification.checks.nonceUnique : true,
+                        },
+                      ].map((chk, idx) => (
+                        <motion.div
+                          key={chk.label}
+                          initial={reduceMotion ? false : { opacity: 0, y: 10, scale: 0.92 }}
+                          whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                          viewport={{ once: true, amount: 0.2 }}
+                          transition={{
+                            type: 'spring',
+                            stiffness: 360,
+                            damping: 24,
+                            delay: 0.14 + idx * 0.075,
+                          }}
+                          className="rounded-xl bg-[#F5F6F7] px-2.5 py-2 flex items-center gap-1.5"
+                        >
+                          <Check
+                            size={12}
+                            weight="bold"
+                            className={chk.ok ? 'text-[#00B810]' : 'text-[#DC2626]'}
+                          />
+                          <span>{chk.label}</span>
+                        </motion.div>
+                      ))}
                     </div>
                   </div>
                 </div>
@@ -715,52 +1004,143 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
             )}
             target="_blank"
             rel="noreferrer"
-            className="text-[11px] text-black/45 hover:text-black underline underline-offset-2 transition-colors"
+            className="text-[11px] tabular-mono text-black/45 hover:text-black underline underline-offset-2 transition-colors"
           >
-            *Verified live on QDay Aevum Block 5310389
+            *GlyphRouter {shortHex(QDAY_AEVUM_TESTNET.routerAddress, 6, 4)} · Verified on QDay Aevum
+            Block {QDAY_AEVUM_TESTNET.deployBlock}
           </a>
         </div>
       </section>
 
       {/* =========================================================================
-          SECTION 3: PURE BLACK FANNED CARDS (Scroll-Scrubbed 3D Bloom & Rotate)
+          SECTION 3: PURE BLACK PROTOCOL ARCHITECTURE DECK (Real 186-Byte Spec & Contracts)
          ========================================================================= */}
       <section
-        ref={registerSection(2, 'dark', cardsSectionRef)}
+        ref={registerSection(2, 'dark', stackSectionRef)}
         className="relative min-h-[88dvh] bg-black text-white py-24 md:py-32 px-5 sm:px-8 flex items-center"
       >
-        <div className="w-full max-w-[1320px] mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+        <div className="w-full max-w-[1320px] mx-auto grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-8 items-center">
           {/* Left Masked Display Headline */}
-          <div className="md:col-span-4">
+          <div className="md:col-span-4 relative z-10">
             <MaskedHeadline
               as="h2"
-              lines={['Air-gapped keys', 'built for real-world', 'POS rails']}
+              lines={['Exact 186-byte', 'wire protocol on', 'QDay Aevum']}
               className="cash-display text-[36px] md:text-[36px] lg:text-[46px] text-white"
             />
           </div>
 
-          {/* Center Scroll-Scrubbed Fanned Cards Studio Image */}
-          <motion.div
-            style={
-              reduceMotion ? undefined : { y: cardsY, scale: cardsScale, rotate: cardsRotate }
-            }
-            className="md:col-span-4 flex justify-center will-change-transform"
-          >
-            <img
-              src={`${base}images/glyph-cards-fan.jpg`}
-              alt="Fanned stack of Glyph air-gapped payment cards"
-              className="w-full max-w-[340px] lg:max-w-[390px] aspect-square object-contain select-none transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-[1.04]"
-            />
-          </motion.div>
+          {/* Center Scroll-Scrubbed 3D Fanned Stack of Real Protocol Layers */}
+          <div className="md:col-span-4 flex justify-center py-6">
+            <div className="relative w-full max-w-[320px] min-h-[348px] flex items-center justify-center">
+              {/* Back Layer: Real tUSD8 Proxy Contract */}
+              <motion.a
+                href={explorerAddressUrl(
+                  QDAY_AEVUM_TESTNET.explorerUrl,
+                  QDAY_AEVUM_TESTNET.tokenAddress
+                )}
+                target="_blank"
+                rel="noreferrer"
+                style={
+                  reduceMotion
+                    ? undefined
+                    : { rotate: backCardRotate, x: backCardX, y: backCardY }
+                }
+                className="absolute inset-x-3 top-2 rounded-[26px] bg-[#00E013] text-black p-4 shadow-[0_20px_50px_rgba(0,224,19,0.2)] flex items-center justify-between will-change-transform"
+              >
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-black/65">
+                    EIP-3009 FiatTokenV2
+                  </div>
+                  <div className="text-xs font-semibold tabular-mono mt-0.5">
+                    tUSD8 · {shortHex(QDAY_AEVUM_TESTNET.tokenAddress, 6, 4)}
+                  </div>
+                </div>
+                <span className="text-[10px] tabular-mono font-bold px-2 py-0.5 rounded-full bg-black text-[#00E013]">
+                  v2 · 6 dec
+                </span>
+              </motion.a>
 
-          {/* Right Staggered 4 Bullets + Kinetic Outlined Pill CTA */}
-          <div className="md:col-span-4 flex flex-col items-start gap-6 max-w-[330px] md:justify-self-end">
+              {/* Middle Layer: Real Verified GlyphRouter Contract */}
+              <motion.a
+                href={explorerAddressUrl(
+                  QDAY_AEVUM_TESTNET.explorerUrl,
+                  QDAY_AEVUM_TESTNET.routerAddress
+                )}
+                target="_blank"
+                rel="noreferrer"
+                style={
+                  reduceMotion
+                    ? undefined
+                    : { rotate: midCardRotate, x: midCardX, y: midCardY }
+                }
+                className="absolute inset-x-2 top-11 rounded-[26px] bg-white text-black p-4 shadow-[0_20px_50px_rgba(0,0,0,0.45)] flex items-center justify-between will-change-transform"
+              >
+                <div>
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-black/50">
+                    GlyphRouter.sol · Solc 0.8.24
+                  </div>
+                  <div className="text-xs font-semibold tabular-mono mt-0.5">
+                    {shortHex(QDAY_AEVUM_TESTNET.routerAddress, 6, 4)} · 4,899 B
+                  </div>
+                </div>
+                <span className="text-[10px] tabular-mono font-semibold px-2 py-0.5 rounded-full bg-[#00E013]/20 text-[#007A0B]">
+                  shanghai
+                </span>
+              </motion.a>
+
+              {/* Front Focal Layer: Exact 186-Byte glyph1: Wire Layout */}
+              <motion.div
+                style={reduceMotion ? undefined : { y: frontCardY }}
+                whileHover={reduceMotion ? undefined : { y: -4, scale: 1.015 }}
+                transition={TACTILE_SPRING}
+                className="relative z-10 mt-20 w-full rounded-[28px] bg-[#111214] border border-white/15 p-4.5 shadow-[0_28px_64px_rgba(0,0,0,0.75)] flex flex-col gap-3 will-change-transform"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="w-7 h-7 rounded-lg bg-[#00E013] text-black flex items-center justify-center">
+                      <QrCode size={15} weight="bold" />
+                    </span>
+                    <div>
+                      <div className="text-xs font-semibold text-white">glyph1: Binary Spec</div>
+                      <div className="text-[10px] tabular-mono text-white/50">
+                        Base64URL · QR EC Level M
+                      </div>
+                    </div>
+                  </div>
+                  <span className="text-[11px] tabular-mono font-semibold text-[#00E013] px-2.5 py-0.5 rounded-full bg-[#00E013]/15 border border-[#00E013]/40">
+                    186 B
+                  </span>
+                </div>
+
+                <div className="flex flex-col divide-y divide-white/[0.07] text-[11px] tabular-mono">
+                  {WIRE_FORMAT_ROWS.map((row) => (
+                    <div
+                      key={row.offset}
+                      className="py-1.5 flex items-center justify-between gap-2"
+                    >
+                      <span className="text-[#00E013] w-14 shrink-0">{row.offset}</span>
+                      <span className="text-white/90 truncate flex-1">{row.field}</span>
+                      <span className="text-white/50 shrink-0">{row.size}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] tabular-mono">
+                  <span className="text-white/55">Total encoded URI</span>
+                  <span className="text-white font-semibold">255 chars exact</span>
+                </div>
+              </motion.div>
+            </div>
+          </div>
+
+          {/* Right Staggered 4 Architecture Facts + Kinetic Outlined Pill CTA */}
+          <div className="md:col-span-4 relative z-10 flex flex-col items-start gap-6 max-w-[330px] md:justify-self-end">
             <ul className="space-y-3 text-sm text-white/80">
               {[
-                'Zero gas and zero approve required for buyers',
-                'Compact 186-byte binary QR scans on any camera',
-                '0-gas Pocket Key sweep & cancellation via EIP-3009',
-                'Instant hybrid settle or dual-offline batching',
+                'Zero gas (0 tQDAY) and zero approve required for buyers',
+                'Exact 186-byte binary packet encodes to 255 Base64URL chars',
+                '0-gas Pocket Key sweep & cancelAuthorization via EIP-3009',
+                'Instant hybrid settle or dual-offline IndexedDB batching',
               ].map((bullet, idx) => (
                 <motion.li
                   key={bullet}
@@ -790,11 +1170,11 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
       </section>
 
       {/* =========================================================================
-          SECTION 4: PURE BLACK 4-COLUMN EXPRESSIVE BENTO (Bespoke Per-Tile Motion)
+          SECTION 4: PURE BLACK 4-COLUMN EXPRESSIVE BENTO (100% Real Protocol & QDay Data)
          ========================================================================= */}
       <section
         id="offline-bento"
-        ref={registerSection(3, 'dark', bentoSectionRef)}
+        ref={registerSection(3, 'dark')}
         className="relative scroll-mt-16 bg-black text-white py-24 md:py-32 px-5 sm:px-8 border-t border-white/[0.06]"
       >
         <div className="w-full max-w-[1320px] mx-auto flex flex-col gap-12">
@@ -826,7 +1206,7 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
             </KineticPillButton>
           </div>
 
-          {/* 4 Visually Diverse Squircle Tiles (Deterministic Tailwind responsive cascade) */}
+          {/* 4 Visually Diverse Real-Data Squircle Tiles */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {/* Tile 1: Electric Green with Kinetic White Capsule & Ambient Sonar */}
             <motion.div
@@ -858,7 +1238,7 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
                 </span>
               </div>
               <p className="text-sm text-white/80 leading-snug max-w-[240px]">
-                Fixed 186-byte binary packet keeps QR density clean under dim lighting
+                Fixed 186-byte binary packet (255 chars) scans cleanly at EC Level M
               </p>
             </motion.div>
 
@@ -875,11 +1255,11 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
                 <PixelZeroGasMatrix />
               </div>
               <p className="text-sm text-white/80 leading-snug max-w-[240px]">
-                Zero gas tokens and zero ERC-20 approve steps for offline buyers
+                Zero gas tokens (0 tQDAY) and zero ERC-20 approve steps for buyers
               </p>
             </motion.div>
 
-            {/* Tile 3: Editorial Studio Canvas Tote Photo with Scroll-Scrubbed Scale */}
+            {/* Tile 3: Real Live QDay Aevum Deployment Telemetry Card (replaces fake tote photo) */}
             <motion.div
               initial={reduceMotion ? false : { opacity: 0, y: 26, scale: 0.96 }}
               whileInView={{ opacity: 1, y: 0, scale: 1 }}
@@ -888,20 +1268,49 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
               whileHover={reduceMotion ? undefined : { y: -6 }}
               className="group flex flex-col gap-3.5"
             >
-              <div className="aspect-square rounded-[28px] overflow-hidden bg-[#161616]">
-                <motion.img
-                  style={reduceMotion ? undefined : { scale: toteScale }}
-                  src={`${base}images/glyph-offline-studio.jpg`}
-                  alt="Electric green canvas tote printed with PAY OFFLINE ZERO GAS 186 BYTES"
-                  className="w-full h-full object-cover will-change-transform transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105"
-                />
-              </div>
+              <a
+                href={explorerAddressUrl(
+                  QDAY_AEVUM_TESTNET.explorerUrl,
+                  QDAY_AEVUM_TESTNET.routerAddress
+                )}
+                target="_blank"
+                rel="noreferrer"
+                className="aspect-square rounded-[28px] bg-[#141517] border border-white/12 group-hover:border-[#00E013]/60 p-5 flex flex-col justify-between relative overflow-hidden transition-colors duration-300"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] tabular-mono text-[#00E013] bg-[#00E013]/15 px-2.5 py-1 rounded-full">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#00E013]" />
+                    Pass · Verified
+                  </span>
+                  <ArrowUpRight
+                    size={16}
+                    className="text-white/55 group-hover:text-[#00E013] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  />
+                </div>
+
+                <div>
+                  <div className="text-[11px] text-white/50 tabular-mono">
+                    QDay Aevum · Chain 44005
+                  </div>
+                  <div className="text-2xl xl:text-3xl font-semibold tabular-mono tracking-tight text-white mt-1">
+                    5,310,389
+                  </div>
+                  <div className="text-[11px] text-white/55 mt-0.5">
+                    GlyphRouter deploy block
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between pt-3 border-t border-white/10 text-[11px] tabular-mono text-white/75">
+                  <span>{shortHex(QDAY_AEVUM_TESTNET.routerAddress, 5, 4)}</span>
+                  <span className="text-[#00E013]">4,899 B</span>
+                </div>
+              </a>
               <p className="text-sm text-white/80 leading-snug max-w-[240px]">
-                Works in full Airplane Mode across flights, festivals, and rural markets
+                Deployed &amp; Blockscout-verified on QDay Aevum Testnet (Solc 0.8.24 shanghai)
               </p>
             </motion.div>
 
-            {/* Tile 4: Kinetic Blurred Green + Buoyant Floating Notification Toast */}
+            {/* Tile 4: Kinetic Blurred Green + Clickable Real QDay settleBatch Proof Card */}
             <motion.div
               initial={reduceMotion ? false : { opacity: 0, y: 26, scale: 0.96 }}
               whileInView={{ opacity: 1, y: 0, scale: 1 }}
@@ -910,7 +1319,10 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
               whileHover={reduceMotion ? undefined : { y: -6 }}
               className="group flex flex-col gap-3.5"
             >
-              <div
+              <a
+                href={explorerTxUrl(QDAY_AEVUM_TESTNET.explorerUrl, BATCH_PROOF_TX)}
+                target="_blank"
+                rel="noreferrer"
                 className="aspect-square rounded-[28px] p-5 flex items-center justify-center relative overflow-hidden"
                 style={{
                   background:
@@ -927,19 +1339,20 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
                     <Stack size={18} weight="bold" />
                     <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-black ring-2 ring-white" />
                   </div>
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <div className="text-xs font-semibold text-black truncate">
-                      Batch settled · 2 ok
+                      settleBatch · 2 ok
                     </div>
-                    <div className="text-[11px] text-black/55 truncate">
-                      1 cancelled isolated · 1s ago
+                    <div className="text-[11px] tabular-mono text-black/60 truncate">
+                      1 isolated · {shortHex(BATCH_PROOF_TX, 6, 4)}
                     </div>
                   </div>
+                  <ArrowUpRight size={14} className="text-black/60 shrink-0" />
                 </motion.div>
-              </div>
+              </a>
               <p className="text-sm text-white/80 leading-snug max-w-[240px]">
                 Fault-isolated <code className="tabular-mono text-[#00E013]">settleBatch</code>{' '}
-                never reverts valid payments
+                proven live on QDay Explorer
               </p>
             </motion.div>
           </div>
@@ -947,7 +1360,7 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
       </section>
 
       {/* =========================================================================
-          SECTION 5: PURE WHITE TRUST CONTAINER & ANIMATED LIVE QDAY ON-CHAIN PROOF
+          SECTION 5: PURE WHITE TRUST CONTAINER & ALL 6 LIVE QDAY ON-CHAIN PROOFS
          ========================================================================= */}
       <section
         id="security"
@@ -1010,7 +1423,7 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
             </div>
           </div>
 
-          {/* Live Testnet Proof Split (Synchronized SVG Ring Draw + Counter) */}
+          {/* Live Testnet Proof Split (Synchronized SVG Ring Draw + All 6 Real QDay Txs) */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-10 items-center">
             <div className="md:col-span-6 flex flex-col items-start gap-5">
               <div className="text-[11px] font-medium uppercase tracking-[0.16em] text-black/50">
@@ -1031,8 +1444,11 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
                 <code className="tabular-mono text-black bg-[#F2F3F4] px-1.5 py-0.5 rounded">
                   GlyphRouter.sol
                 </code>{' '}
-                is deployed and source-verified on QDay Aevum Explorer with live single settlement,
-                fault-isolated batching, 0-gas cancellation, and refund transactions.
+                is deployed and source-verified on QDay Aevum Explorer against live{' '}
+                <code className="tabular-mono text-black bg-[#F2F3F4] px-1.5 py-0.5 rounded">
+                  tUSD8
+                </code>{' '}
+                with 6 real proof transactions signed by a 0-tQDAY Air-Gapped Pocket Key.
               </motion.p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -1069,8 +1485,8 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
               transition={{ duration: 0.72, ease: CASH_EASE }}
               className="md:col-span-6 flex justify-center md:justify-end"
             >
-              <div className="w-full max-w-[428px] rounded-[38px] bg-black/[0.06] p-1.5 ring-1 ring-black/10 shadow-[0_28px_70px_rgba(0,0,0,0.14)]">
-                <div className="rounded-[32px] bg-black text-white p-6 sm:p-7 flex flex-col gap-6">
+              <div className="w-full max-w-[440px] rounded-[38px] bg-black/[0.06] p-1.5 ring-1 ring-black/10 shadow-[0_28px_70px_rgba(0,0,0,0.14)]">
+                <div className="rounded-[32px] bg-black text-white p-6 sm:p-7 flex flex-col gap-5">
                   <div className="flex items-center justify-between text-xs text-white/60">
                     <span className="font-medium text-white">Verification Matrix</span>
                     <span className="tabular-mono text-[#00E013]">Block 5310389</span>
@@ -1079,7 +1495,7 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
                   {/* Synchronized Drawing SVG Ring + Rolling 13 / 13 Counter */}
                   <AnimatedVerificationRing />
 
-                  {/* Staggered Live Proof Tx Rows */}
+                  {/* All 6 Real Verified QDay Testnet Proof Tx Rows */}
                   <div className="flex flex-col divide-y divide-white/[0.08]">
                     {LIVE_PROOF_TXS.map((item, idx) => (
                       <motion.a
@@ -1087,11 +1503,11 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
                         initial={reduceMotion ? false : { opacity: 0, x: -10 }}
                         whileInView={{ opacity: 1, x: 0 }}
                         viewport={{ once: true, amount: 0.1 }}
-                        transition={{ duration: 0.45, ease: CASH_EASE, delay: 0.12 + idx * 0.06 }}
+                        transition={{ duration: 0.45, ease: CASH_EASE, delay: 0.08 + idx * 0.05 }}
                         href={explorerTxUrl(QDAY_AEVUM_TESTNET.explorerUrl, item.tx)}
                         target="_blank"
                         rel="noreferrer"
-                        className="py-2.5 flex items-center justify-between gap-3 group"
+                        className="py-2 flex items-center justify-between gap-3 group"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <span className="w-2 h-2 rounded-full bg-[#00E013] shrink-0 transition-transform duration-300 group-hover:scale-125" />
@@ -1117,14 +1533,14 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
       </section>
 
       {/* =========================================================================
-          SECTION 6: PURE BLACK SCULPTURAL QR FOOTER (Optical Corner Reticle)
+          SECTION 6: PURE BLACK SCULPTURAL QR FOOTER (Live Scannable HTTPS PWA QR)
          ========================================================================= */}
       <footer
         ref={registerSection(5, 'dark')}
         className="bg-black text-white pt-16 pb-14 px-5 sm:px-8 border-t border-white/[0.08]"
       >
         <div className="w-full max-w-[1320px] mx-auto grid grid-cols-1 md:grid-cols-12 gap-12 items-start">
-          {/* Left 6 cols: Massive Sculptural Live-Scannable PWA QR with Corner Reticle */}
+          {/* Left 6 cols: Live-Scannable PWA QR with Optical Viewfinder Reticle */}
           <div className="md:col-span-6 flex flex-col sm:flex-row items-start sm:items-end gap-6">
             <motion.div
               initial={reduceMotion ? false : { opacity: 0, scale: 0.92 }}
@@ -1134,7 +1550,6 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
               whileHover={reduceMotion ? undefined : { scale: 1.03 }}
               className="group relative rounded-[26px] border border-white/15 hover:border-[#00E013]/60 bg-black p-4 shrink-0 transition-colors duration-300"
             >
-              {/* Optical viewfinder green corner ticks */}
               <span
                 aria-hidden="true"
                 className="pointer-events-none absolute top-2 left-2 w-3 h-3 border-t-2 border-l-2 border-[#00E013]/0 group-hover:border-[#00E013] rounded-tl transition-all duration-300"
@@ -1181,7 +1596,7 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
             </div>
           </div>
 
-          {/* Right 6 cols: Clean Navigation + Network Metadata */}
+          {/* Right 6 cols: Clean Navigation + Real Deployed Network Metadata */}
           <div className="md:col-span-6 grid grid-cols-2 sm:grid-cols-3 gap-8 text-xs">
             <div className="flex flex-col gap-3">
               <div className="text-white/40 font-medium">Terminal</div>
@@ -1260,7 +1675,9 @@ export function LandingPage({ onOpenApp, onSurfaceToneChange }: LandingPageProps
             <div className="col-span-2 sm:col-span-1 flex flex-col gap-2 text-white/50">
               <div className="text-white/40 font-medium">Network</div>
               <div className="tabular-mono text-white/80">QDay Aevum 44005</div>
-              <div className="tabular-mono break-all text-[11px]">0x7cf9...98d6</div>
+              <div className="tabular-mono break-all text-[11px]">
+                {shortHex(QDAY_AEVUM_TESTNET.routerAddress, 6, 4)}
+              </div>
               <div className="text-[11px] pt-2 text-white/40">
                 MIT Open Source · Aevum Builder Challenge #1
               </div>

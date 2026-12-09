@@ -287,6 +287,11 @@ export default function App() {
     [queuedItems]
   );
 
+  const availableBalance =
+    balanceState.cached > balanceState.offlineSpent
+      ? balanceState.cached - balanceState.offlineSpent
+      : 0n;
+
   const handleToggleAirGapLock = () => {
     const next = !airGapLocked;
     setAirGapLockedState(next);
@@ -624,6 +629,14 @@ export default function App() {
               <LandingPage
                 onOpenApp={(tab) => navigateToApp(tab ?? 'pay')}
                 onSurfaceToneChange={setSurfaceTone}
+                pocketAddress={pocket.address}
+                availableBalance={availableBalance}
+                offlineSpent={balanceState.offlineSpent}
+                chainCache={chainCache}
+                isOffline={isOffline}
+                swReady={swReady}
+                queuedItems={queuedItems}
+                signedOutbox={signedOutbox}
               />
             </motion.main>
           ) : (
@@ -733,6 +746,9 @@ export default function App() {
           onToggleAirGapLock={handleToggleAirGapLock}
           isOffline={isOffline}
           chainCache={chainCache}
+          availableBalance={availableBalance}
+          queuedCount={queuedCount}
+          syncedReceiptCount={onChainReceipts.length}
         />
 
         <NetworkConfigModal

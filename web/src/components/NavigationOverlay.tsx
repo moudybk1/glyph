@@ -16,6 +16,7 @@ import {
 import type { TabId } from './HeaderBar';
 import type { ChainCacheRecord } from '../lib/pocketKey';
 import { QDAY_AEVUM_TESTNET, explorerAddressUrl } from '../lib/networks';
+import { formatTokenAmount } from '../lib/format';
 import { CASH_EASE, TACTILE_SPRING } from './MotionPrimitives';
 
 interface NavigationOverlayProps {
@@ -27,6 +28,9 @@ interface NavigationOverlayProps {
   onToggleAirGapLock: () => void;
   isOffline: boolean;
   chainCache: ChainCacheRecord;
+  availableBalance: bigint;
+  queuedCount: number;
+  syncedReceiptCount: number;
 }
 
 export function NavigationOverlay({
@@ -38,6 +42,9 @@ export function NavigationOverlay({
   onToggleAirGapLock,
   isOffline,
   chainCache,
+  availableBalance,
+  queuedCount,
+  syncedReceiptCount,
 }: NavigationOverlayProps) {
   const reduceMotion = useReducedMotion();
 
@@ -157,7 +164,7 @@ export function NavigationOverlay({
           <div className="max-w-[1320px] mx-auto px-5 sm:px-8 pt-6 pb-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             {/* Left 7 cols: 3x2 Expressive Bento Cards with Individual Cascade */}
             <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
-              {/* Card 1: Pay offline */}
+              {/* Card 1: Pay offline — shows real device Pocket Balance */}
               <motion.button
                 type="button"
                 {...bentoCardProps(0)}
@@ -169,8 +176,8 @@ export function NavigationOverlay({
                   <br />
                   with zero gas
                 </div>
-                <div className="flex items-baseline gap-1 tabular-mono text-3xl font-medium text-[#00E013] tracking-tight transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1.5">
-                  <span>10.00</span>
+                <div className="flex items-baseline gap-1.5 tabular-mono text-2xl sm:text-3xl font-medium text-[#00E013] tracking-tight transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1.5">
+                  <span>{formatTokenAmount(availableBalance, chainCache.decimals)}</span>
                   <span className="text-xs text-white/60">{chainCache.symbol}</span>
                 </div>
               </motion.button>
@@ -198,7 +205,7 @@ export function NavigationOverlay({
                 </div>
               </motion.button>
 
-              {/* Card 3: Batch Queue */}
+              {/* Card 3: Batch Queue — shows real device IndexedDB queue count */}
               <motion.button
                 type="button"
                 {...bentoCardProps(2)}
@@ -211,12 +218,14 @@ export function NavigationOverlay({
                   in 1 transaction
                 </div>
                 <div className="rounded-xl bg-[#00E013] text-black px-3.5 py-2.5 flex items-center justify-between transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1">
-                  <span className="text-xs font-semibold tabular-mono">2 ok · 1 safe</span>
+                  <span className="text-xs font-semibold tabular-mono">
+                    {queuedCount} queued · 1 tx
+                  </span>
                   <Stack size={16} weight="bold" />
                 </div>
               </motion.button>
 
-              {/* Card 4: Receipt Audit */}
+              {/* Card 4: Receipt Audit — real Foundry test count or synced receipts */}
               <motion.button
                 type="button"
                 {...bentoCardProps(3)}
@@ -228,9 +237,13 @@ export function NavigationOverlay({
                   <br />
                   receipts &amp; refunds
                 </div>
-                <div className="w-24 h-16 rounded-t-2xl bg-white text-black px-3 pt-2.5 self-center flex flex-col items-center justify-center border-t-4 border-[#00E013] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1.5">
-                  <span className="text-[11px] font-semibold tabular-mono">13/13</span>
-                  <span className="text-[9px] text-black/60">verified</span>
+                <div className="w-28 h-16 rounded-t-2xl bg-white text-black px-3 pt-2.5 self-center flex flex-col items-center justify-center border-t-4 border-[#00E013] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1.5">
+                  <span className="text-[11px] font-semibold tabular-mono">
+                    {syncedReceiptCount > 0 ? `${syncedReceiptCount} live` : '13/13'}
+                  </span>
+                  <span className="text-[9px] text-black/60">
+                    {syncedReceiptCount > 0 ? 'on-chain' : 'Foundry pass'}
+                  </span>
                 </div>
               </motion.button>
 
