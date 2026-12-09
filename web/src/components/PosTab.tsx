@@ -66,7 +66,6 @@ export function PosTab({
   onQueueForBatch,
   onSettleNow,
 }: PosTabProps) {
-  // Request QR generator state
   const [merchantDraft, setMerchantDraft] = useState<string>(posMerchantAddress);
   const [reqAmountInput, setReqAmountInput] = useState<string>('10');
   const [reqMaxFeeInput, setReqMaxFeeInput] = useState<string>('0.25');
@@ -74,7 +73,6 @@ export function PosTab({
   const [reqMemoInput, setReqMemoInput] = useState<string>('Coffee #42');
   const [generatedReqUri, setGeneratedReqUri] = useState<string>('');
 
-  // Incoming Payment QR verification state
   const [rawGlyphInput, setRawGlyphInput] = useState<string>('');
   const [actualFeeInput, setActualFeeInput] = useState<string>('0');
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -204,7 +202,6 @@ export function PosTab({
     return fee;
   };
 
-  // Only attribute reqMemoInput if its keccak256 matches the cryptographically committed memoHash
   const resolveVerifiedMemo = (res: OfflineVerificationResult): string => {
     const candidate = reqMemoInput.trim();
     if (
@@ -285,374 +282,369 @@ export function PosTab({
       {/* Left 7 cols: Request QR Generator + Incoming Scanner */}
       <div className="lg:col-span-7 flex flex-col gap-5">
         {/* Request QR Generator */}
-        <section className="hardware-bezel">
-          <div className="hardware-core p-4 sm:p-5 flex flex-col gap-4">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="text-base font-semibold text-[#F2F4F7]">
-                  Merchant POS Terminal
-                </h2>
-                <p className="text-xs text-[#8C96A5] mt-0.5">
-                  Generate a compact glyphreq1: invoice QR or scan an incoming glyph1: payment.
-                </p>
-              </div>
-              <span className="tabular-mono text-[11px] px-2 py-1 rounded bg-[#0D0F12] border border-white/[0.06] text-[#9AA4B2]">
-                {posMerchantAddress ? `POS: ${shortHex(posMerchantAddress, 5, 4)}` : 'POS: Unset'}
-              </span>
+        <section className="cash-card p-5 sm:p-6 flex flex-col gap-4">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-medium tracking-tight text-black">
+                Merchant POS terminal
+              </h2>
+              <p className="text-xs text-[#52525B] mt-0.5">
+                Generate a compact glyphreq1: invoice QR or scan an incoming glyph1: payment.
+              </p>
             </div>
+            <span className="tabular-mono text-[11px] px-2.5 py-1 rounded-full bg-[#F2F3F4] border border-black/[0.06] text-black">
+              {posMerchantAddress ? `POS: ${shortHex(posMerchantAddress, 5, 4)}` : 'POS: Unset'}
+            </span>
+          </div>
 
-            <form onSubmit={handleGenerateRequest} className="flex flex-col gap-3">
-              <div className="flex flex-col gap-1.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label htmlFor="pos-merchant" className="text-xs font-medium text-[#CBD5E1]">
-                    Receiving Merchant Address
-                  </label>
-                  {walletAddress && (
-                    <button
-                      type="button"
-                      onClick={() => handleApplyMerchantAddress(walletAddress)}
-                      className="text-[11px] text-[#14b8a6] hover:underline cursor-pointer"
-                    >
-                      Use Connected Wallet ({shortHex(walletAddress, 5, 4)})
-                    </button>
-                  )}
-                </div>
-                <input
-                  id="pos-merchant"
-                  type="text"
-                  value={merchantDraft}
-                  onChange={(e) => setMerchantDraft(e.target.value)}
-                  placeholder="0x... merchant receiving address"
-                  className="w-full rounded-lg bg-[#0D0F12] border border-white/[0.08] px-3 py-2 text-xs tabular-mono text-[#F2F4F7] placeholder:text-[#4B5563] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14b8a6]/60"
-                />
-                {isAnvilMerchantOnQday && (
-                  <span className="text-[11px] text-[#FCD34D]">
-                    Warning: Avoid using Anvil&apos;s public test account #1 on QDay Aevum Testnet.
-                  </span>
+          <form onSubmit={handleGenerateRequest} className="flex flex-col gap-3">
+            <div className="flex flex-col gap-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor="pos-merchant" className="text-xs font-medium text-black">
+                  Receiving Merchant Address
+                </label>
+                {walletAddress && (
+                  <button
+                    type="button"
+                    onClick={() => handleApplyMerchantAddress(walletAddress)}
+                    className="text-[11px] font-medium text-[#008A0C] hover:underline cursor-pointer"
+                  >
+                    Use Connected Wallet ({shortHex(walletAddress, 5, 4)})
+                  </button>
                 )}
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="pos-amt" className="text-xs font-medium text-[#CBD5E1]">
-                    Amount ({chainCache.symbol})
-                  </label>
-                  <input
-                    id="pos-amt"
-                    type="text"
-                    value={reqAmountInput}
-                    onChange={(e) => setReqAmountInput(e.target.value)}
-                    className="w-full rounded-lg bg-[#0D0F12] border border-white/[0.08] px-3 py-2 text-xs tabular-mono text-[#F2F4F7]"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="pos-fee" className="text-xs font-medium text-[#CBD5E1]">
-                    Max Fee
-                  </label>
-                  <input
-                    id="pos-fee"
-                    type="text"
-                    value={reqMaxFeeInput}
-                    onChange={(e) => setReqMaxFeeInput(e.target.value)}
-                    className="w-full rounded-lg bg-[#0D0F12] border border-white/[0.08] px-3 py-2 text-xs tabular-mono text-[#F2F4F7]"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="pos-ttl" className="text-xs font-medium text-[#CBD5E1]">
-                    TTL (sec)
-                  </label>
-                  <input
-                    id="pos-ttl"
-                    type="text"
-                    value={reqTtlInput}
-                    onChange={(e) => setReqTtlInput(e.target.value)}
-                    className="w-full rounded-lg bg-[#0D0F12] border border-white/[0.08] px-3 py-2 text-xs tabular-mono text-[#F2F4F7]"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="pos-memo" className="text-xs font-medium text-[#CBD5E1]">
-                    Memo
-                  </label>
-                  <input
-                    id="pos-memo"
-                    type="text"
-                    value={reqMemoInput}
-                    onChange={(e) => setReqMemoInput(e.target.value)}
-                    className="w-full rounded-lg bg-[#0D0F12] border border-white/[0.08] px-3 py-2 text-xs text-[#F2F4F7]"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1C2128] hover:bg-[#232A33] active:scale-[0.985] border border-white/[0.08] px-4 py-2.5 text-xs font-semibold text-[#F2F4F7] cursor-pointer"
-              >
-                <QrCode size={15} className="text-[#14b8a6]" />
-                <span>Generate Request QR (glyphreq1:)</span>
-              </button>
-            </form>
-
-            {generatedReqUri && (
-              <div className="pt-2">
-                <QrPlate
-                  value={generatedReqUri}
-                  label="Merchant Request QR (glyphreq1:)"
-                  sublabel="Scan on Buyer Pay Tab"
-                  size={172}
-                  downloadName="glyph-request-qr.png"
-                />
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* Incoming Payment QR Scanner & Paste */}
-        <section className="hardware-bezel">
-          <div className="hardware-core p-4 sm:p-5 flex flex-col gap-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-[#F2F4F7]">
-                Accept & Verify Payment QR
-              </h3>
-              <button
-                type="button"
-                onClick={() => setScannerOpen(true)}
-                className="inline-flex items-center gap-2 rounded-full bg-[#14b8a6] hover:bg-[#2dd4bf] active:scale-[0.98] px-4 py-2 text-xs font-semibold text-[#041B19] cursor-pointer"
-              >
-                <Camera size={15} weight="fill" />
-                <span>Scan glyph1: QR</span>
-              </button>
+              <input
+                id="pos-merchant"
+                type="text"
+                value={merchantDraft}
+                onChange={(e) => setMerchantDraft(e.target.value)}
+                placeholder="0x... merchant receiving address"
+                className="cash-input text-xs tabular-mono"
+              />
+              {isAnvilMerchantOnQday && (
+                <span className="text-[11px] text-[#92400E]">
+                  Warning: Avoid using Anvil&apos;s public test account #1 on QDay Aevum Testnet.
+                </span>
+              )}
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="pos-glyph-paste" className="text-xs font-medium text-[#CBD5E1]">
-                Paste or Decode Incoming glyph1: Payload
-              </label>
-              <textarea
-                id="pos-glyph-paste"
-                rows={3}
-                value={rawGlyphInput}
-                onChange={(e) => setRawGlyphInput(e.target.value)}
-                placeholder="glyph1:..."
-                className="w-full rounded-lg bg-[#0D0F12] border border-white/[0.08] px-3 py-2 text-xs tabular-mono text-[#F2F4F7] placeholder:text-[#4B5563] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14b8a6]/60"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="pos-amt" className="text-xs font-medium text-black">
+                  Amount ({chainCache.symbol})
+                </label>
+                <input
+                  id="pos-amt"
+                  type="text"
+                  value={reqAmountInput}
+                  onChange={(e) => setReqAmountInput(e.target.value)}
+                  className="cash-input text-xs tabular-mono font-medium"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="pos-fee" className="text-xs font-medium text-black">
+                  Max Fee
+                </label>
+                <input
+                  id="pos-fee"
+                  type="text"
+                  value={reqMaxFeeInput}
+                  onChange={(e) => setReqMaxFeeInput(e.target.value)}
+                  className="cash-input text-xs tabular-mono"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="pos-ttl" className="text-xs font-medium text-black">
+                  TTL (sec)
+                </label>
+                <input
+                  id="pos-ttl"
+                  type="text"
+                  value={reqTtlInput}
+                  onChange={(e) => setReqTtlInput(e.target.value)}
+                  className="cash-input text-xs tabular-mono"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="pos-memo" className="text-xs font-medium text-black">
+                  Memo
+                </label>
+                <input
+                  id="pos-memo"
+                  type="text"
+                  value={reqMemoInput}
+                  onChange={(e) => setReqMemoInput(e.target.value)}
+                  className="cash-input text-xs"
+                />
+              </div>
             </div>
 
             <button
-              type="button"
-              onClick={() => runVerify(rawGlyphInput)}
-              disabled={!rawGlyphInput.trim()}
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1C2128] hover:bg-[#232A33] disabled:opacity-40 border border-white/[0.08] px-4 py-2 text-xs font-medium text-[#E8ECF2] cursor-pointer"
+              type="submit"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-black hover:bg-[#1C1C1C] active:scale-[0.985] px-5 py-2.5 text-xs font-medium text-white cursor-pointer transition-all"
             >
-              <ShieldCheck size={15} className="text-[#14b8a6]" />
-              <span>Run Local EIP-712 Verification (0 RPC)</span>
+              <QrCode size={15} className="text-[#00E013]" />
+              <span>Generate Request QR (glyphreq1:)</span>
             </button>
+          </form>
 
-            {decodeError && (
-              <div className="flex items-start gap-2 rounded-lg bg-[#7F1D1D]/25 border border-[#EF4444]/35 px-3 py-2 text-xs text-[#FCA5A5]">
-                <WarningCircle size={15} className="shrink-0 mt-0.5" />
-                <span>{decodeError}</span>
-              </div>
-            )}
+          {generatedReqUri && (
+            <div className="pt-2">
+              <QrPlate
+                value={generatedReqUri}
+                label="Merchant Request QR (glyphreq1:)"
+                sublabel="Scan on Buyer Pay Tab"
+                size={172}
+                downloadName="glyph-request-qr.png"
+              />
+            </div>
+          )}
+        </section>
+
+        {/* Incoming Payment QR Scanner & Paste */}
+        <section className="cash-card p-5 sm:p-6 flex flex-col gap-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-base font-medium text-black">Accept &amp; verify payment QR</h3>
+            <button
+              type="button"
+              onClick={() => setScannerOpen(true)}
+              className="inline-flex items-center gap-2 rounded-full bg-[#00E013] hover:bg-[#00C811] active:scale-[0.98] px-4 py-2 text-xs font-semibold text-black cursor-pointer transition-all"
+            >
+              <Camera size={15} weight="fill" />
+              <span>Scan glyph1: QR</span>
+            </button>
           </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="pos-glyph-paste" className="text-xs font-medium text-black">
+              Paste or Decode Incoming glyph1: Payload
+            </label>
+            <textarea
+              id="pos-glyph-paste"
+              rows={3}
+              value={rawGlyphInput}
+              onChange={(e) => setRawGlyphInput(e.target.value)}
+              placeholder="glyph1:..."
+              className="cash-input text-xs tabular-mono"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => runVerify(rawGlyphInput)}
+            disabled={!rawGlyphInput.trim()}
+            className="inline-flex items-center justify-center gap-2 rounded-full border border-black/20 hover:border-black disabled:opacity-40 px-4 py-2.5 text-xs font-medium text-black cursor-pointer transition-colors"
+          >
+            <ShieldCheck size={15} className="text-[#00A30E]" />
+            <span>Run Local EIP-712 Verification (0 RPC)</span>
+          </button>
+
+          {decodeError && (
+            <div className="flex items-start gap-2 rounded-2xl bg-[#FEE2E2] border border-[#EF4444]/35 px-3.5 py-2.5 text-xs text-[#991B1B]">
+              <WarningCircle size={15} className="shrink-0 mt-0.5" />
+              <span>{decodeError}</span>
+            </div>
+          )}
         </section>
       </div>
 
-      {/* Right 5 cols: Local Cryptographic Verification Card */}
+      {/* Right 5 cols: Local Cryptographic Verification Bay */}
       <div className="lg:col-span-5 flex flex-col gap-4">
         {verification ? (
-          <div className="hardware-bezel">
-            <div className="hardware-core p-5 flex flex-col gap-4">
-              {/* Verification Seal Banner */}
-              {verification.valid ? (
-                <div className="rounded-xl bg-[#0f766e]/20 border border-[#14b8a6]/50 px-3.5 py-3 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck size={20} weight="fill" className="text-[#14b8a6] shrink-0" />
-                    <div>
-                      <div className="text-xs font-bold tracking-wide text-[#5EEAD4]">
-                        CRYPTOGRAPHICALLY VERIFIED (OFFLINE)
-                      </div>
-                      <div className="text-[11px] tabular-mono text-[#99F6E4]/80">
-                        Verified in {verification.verifiedLatencyMs} ms / 0 RPC calls
-                      </div>
-                    </div>
+          <div className="cash-card p-5 sm:p-6 flex flex-col gap-4 shadow-[0_18px_48px_rgba(0,0,0,0.06)]">
+            {/* Verification Seal Banner */}
+            {verification.valid ? (
+              <div className="rounded-2xl bg-[#00E013] text-black px-4 py-3.5 flex items-center gap-2.5">
+                <ShieldCheck size={22} weight="fill" className="shrink-0" />
+                <div>
+                  <div className="text-xs font-bold tracking-wide">
+                    CRYPTOGRAPHICALLY VERIFIED (OFFLINE)
+                  </div>
+                  <div className="text-[11px] tabular-mono text-black/75">
+                    Verified in {verification.verifiedLatencyMs} ms · 0 RPC calls
                   </div>
                 </div>
-              ) : (
-                <div className="rounded-xl bg-[#7F1D1D]/30 border border-[#EF4444]/50 px-3.5 py-3 flex flex-col gap-1.5">
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#FCA5A5]">
-                    <ShieldWarning size={19} weight="fill" className="shrink-0" />
-                    <span>VERIFICATION REJECTED</span>
-                  </div>
-                  <ul className="text-[11px] text-[#FECACA] space-y-1 pl-6 list-disc">
-                    {verification.failureReasons.map((r) => (
-                      <li key={r}>{r}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {/* 4 Cryptographic Check Pills */}
-              <div className="grid grid-cols-2 gap-2 text-[11px] tabular-mono">
-                {[
-                  { label: 'ecrecover == from', ok: verification.checks.signatureValid },
-                  {
-                    label: posMerchantAddress ? 'Merchant Match' : 'Merchant (Any)',
-                    ok: verification.checks.merchantMatch,
-                  },
-                  { label: 'TTL Window', ok: verification.checks.timeValid },
-                  {
-                    label: 'Local Nonce Unique',
-                    ok: verification.checks.nonceUnique && !alreadyRecorded,
-                  },
-                ].map((item) => (
-                  <div
-                    key={item.label}
-                    className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 border ${
-                      item.ok
-                        ? 'bg-[#0D0F12] border-[#14b8a6]/25 text-[#99F6E4]'
-                        : 'bg-[#450A0A]/40 border-[#EF4444]/35 text-[#FCA5A5]'
-                    }`}
-                  >
-                    {item.ok ? (
-                      <CheckCircle size={13} weight="fill" className="text-[#14b8a6] shrink-0" />
-                    ) : (
-                      <WarningCircle size={13} weight="fill" className="text-[#EF4444] shrink-0" />
-                    )}
-                    <span className="truncate">{item.label}</span>
-                  </div>
-                ))}
               </div>
-
-              {/* Payment breakdown */}
-              <div className="rounded-xl bg-[#0D0F12] border border-white/[0.06] p-3.5 flex flex-col gap-2 text-xs tabular-mono">
-                <div className="flex justify-between">
-                  <span className="text-[#6B7685]">From Buyer</span>
-                  <span className="text-[#E8ECF2]">{shortHex(verification.glyph.from, 7, 5)}</span>
+            ) : (
+              <div className="rounded-2xl bg-[#FEE2E2] border border-[#EF4444]/40 px-4 py-3.5 flex flex-col gap-1.5">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#991B1B]">
+                  <ShieldWarning size={19} weight="fill" className="shrink-0" />
+                  <span>VERIFICATION REJECTED</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-[#6B7685]">To Merchant</span>
-                  <span className="text-[#E8ECF2]">
-                    {shortHex(verification.glyph.merchant, 7, 5)}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[#6B7685]">Gross Amount</span>
-                  <span className="text-[#F2F4F7] font-semibold">
-                    {formatTokenAmount(verification.glyph.amount, chainCache.decimals)}{' '}
-                    {chainCache.symbol}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[#6B7685]">Max Relayer Fee</span>
-                  <span className="text-[#9AA4B2]">
-                    {formatTokenAmount(verification.glyph.maxRelayerFee, chainCache.decimals)}{' '}
-                    {chainCache.symbol}
-                  </span>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <span className="text-[#6B7685]">Memo</span>
-                  <span className="text-[#9AA4B2] truncate max-w-[180px]" title={verification.glyph.memoHash}>
-                    {memoMatched
-                      ? reqMemoInput.trim()
-                      : `Hash ${shortHex(verification.glyph.memoHash, 6, 4)}`}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[#6B7685]">Expires In</span>
-                  <span className={countdown?.expired ? 'text-[#FCA5A5]' : 'text-[#14b8a6]'}>
-                    {countdown?.label}
-                  </span>
-                </div>
-                <div className="flex justify-between border-t border-white/[0.06] pt-2">
-                  <span className="text-[#6B7685]">Net Merchant Payout</span>
-                  <span className="text-[#5EEAD4] font-semibold">
-                    {formatTokenAmount(merchantNetPreview, chainCache.decimals)} {chainCache.symbol}
-                  </span>
-                </div>
+                <ul className="text-[11px] text-[#991B1B] space-y-1 pl-5 list-disc">
+                  {verification.failureReasons.map((r) => (
+                    <li key={r}>{r}</li>
+                  ))}
+                </ul>
               </div>
+            )}
 
-              {/* Relayer fee override input */}
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="pos-actual-fee" className="text-xs font-medium text-[#CBD5E1]">
-                  Actual Relayer Fee (0 for merchant self-relay)
-                </label>
-                <input
-                  id="pos-actual-fee"
-                  type="text"
-                  value={actualFeeInput}
-                  onChange={(e) => setActualFeeInput(e.target.value)}
-                  className="w-full rounded-lg bg-[#0D0F12] border border-white/[0.08] px-3 py-2 text-xs tabular-mono text-[#F2F4F7]"
-                />
-              </div>
-
-              {/* Settlement actions */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                <button
-                  type="button"
-                  disabled={!canExecuteVerification || isOffline || settling || routerMissing}
-                  onClick={handleSettleNow}
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#14b8a6] hover:bg-[#2dd4bf] active:scale-[0.98] disabled:opacity-40 px-4 py-2.5 text-xs font-semibold text-[#041B19] cursor-pointer"
+            {/* 4 Cryptographic Check Pills */}
+            <div className="grid grid-cols-2 gap-2 text-[11px] tabular-mono">
+              {[
+                { label: 'ecrecover == from', ok: verification.checks.signatureValid },
+                {
+                  label: posMerchantAddress ? 'Merchant Match' : 'Merchant (Any)',
+                  ok: verification.checks.merchantMatch,
+                },
+                { label: 'TTL Window', ok: verification.checks.timeValid },
+                {
+                  label: 'Local Nonce Unique',
+                  ok: verification.checks.nonceUnique && !alreadyRecorded,
+                },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className={`flex items-center gap-1.5 rounded-xl px-2.5 py-2 border ${
+                    item.ok
+                      ? 'bg-[#F5F6F7] border-black/[0.06] text-black'
+                      : 'bg-[#FEE2E2] border-[#EF4444]/35 text-[#991B1B]'
+                  }`}
                 >
-                  <PaperPlaneTilt size={15} weight="fill" />
-                  <span>
-                    {settling
-                      ? 'Settling...'
-                      : alreadyRecorded
-                        ? 'Already Recorded'
-                        : 'Settle Now'}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={!canExecuteVerification}
-                  onClick={handleQueue}
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1C2128] hover:bg-[#232A33] active:scale-[0.98] disabled:opacity-40 border border-white/[0.08] px-4 py-2.5 text-xs font-medium text-[#E8ECF2] cursor-pointer"
-                >
-                  <StackPlus size={15} />
-                  <span>{alreadyRecorded ? 'In Local Queue' : 'Queue for Batch'}</span>
-                </button>
-              </div>
-
-              {actionStatus && (
-                <div className="rounded-lg bg-[#0f766e]/20 border border-[#14b8a6]/35 px-3 py-2 text-xs text-[#99F6E4] flex flex-col gap-1">
-                  <span>{actionStatus.text}</span>
-                  {actionStatus.txHash && chainCache.explorerUrl && (
-                    <a
-                      href={explorerTxUrl(chainCache.explorerUrl, actionStatus.txHash)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="underline tabular-mono text-[#5EEAD4]"
-                    >
-                      View on Explorer: {shortHex(actionStatus.txHash, 8, 6)}
-                    </a>
+                  {item.ok ? (
+                    <CheckCircle size={14} weight="fill" className="text-[#00B810] shrink-0" />
+                  ) : (
+                    <WarningCircle size={14} weight="fill" className="text-[#DC2626] shrink-0" />
                   )}
+                  <span className="truncate">{item.label}</span>
                 </div>
-              )}
-
-              {actionError && (
-                <div className="flex items-start gap-2 rounded-lg bg-[#7F1D1D]/25 border border-[#EF4444]/35 px-3 py-2 text-xs text-[#FCA5A5]">
-                  <WarningCircle size={15} className="shrink-0 mt-0.5" />
-                  <span>{actionError}</span>
-                </div>
-              )}
+              ))}
             </div>
+
+            {/* Payment Breakdown */}
+            <div className="rounded-2xl bg-[#F5F6F7] border border-black/[0.05] p-4 flex flex-col gap-2 text-xs tabular-mono">
+              <div className="flex justify-between">
+                <span className="text-[#71717A]">From Buyer</span>
+                <span className="text-black font-medium">
+                  {shortHex(verification.glyph.from, 7, 5)}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#71717A]">To Merchant</span>
+                <span className="text-black font-medium">
+                  {shortHex(verification.glyph.merchant, 7, 5)}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#71717A]">Gross Amount</span>
+                <span className="text-black font-semibold">
+                  {formatTokenAmount(verification.glyph.amount, chainCache.decimals)}{' '}
+                  {chainCache.symbol}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#71717A]">Max Relayer Fee</span>
+                <span className="text-[#52525B]">
+                  {formatTokenAmount(verification.glyph.maxRelayerFee, chainCache.decimals)}{' '}
+                  {chainCache.symbol}
+                </span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[#71717A]">Memo</span>
+                <span
+                  className="text-[#52525B] truncate max-w-[180px]"
+                  title={verification.glyph.memoHash}
+                >
+                  {memoMatched
+                    ? reqMemoInput.trim()
+                    : `Hash ${shortHex(verification.glyph.memoHash, 6, 4)}`}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#71717A]">Expires In</span>
+                <span
+                  className={
+                    countdown?.expired ? 'text-[#B91C1C] font-medium' : 'text-[#008A0C] font-medium'
+                  }
+                >
+                  {countdown?.label}
+                </span>
+              </div>
+              <div className="flex justify-between border-t border-black/[0.08] pt-2.5">
+                <span className="text-[#52525B] font-medium">Net Merchant Payout</span>
+                <span className="text-black font-bold">
+                  {formatTokenAmount(merchantNetPreview, chainCache.decimals)} {chainCache.symbol}
+                </span>
+              </div>
+            </div>
+
+            {/* Relayer Fee Override Input */}
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="pos-actual-fee" className="text-xs font-medium text-black">
+                Actual Relayer Fee (0 for merchant self-relay)
+              </label>
+              <input
+                id="pos-actual-fee"
+                type="text"
+                value={actualFeeInput}
+                onChange={(e) => setActualFeeInput(e.target.value)}
+                className="cash-input text-xs tabular-mono"
+              />
+            </div>
+
+            {/* Settlement Actions */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={!canExecuteVerification || isOffline || settling || routerMissing}
+                onClick={handleSettleNow}
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#00E013] hover:bg-[#00C811] active:scale-[0.98] disabled:opacity-40 px-4 py-3 text-xs font-semibold text-black cursor-pointer transition-all"
+              >
+                <PaperPlaneTilt size={15} weight="fill" />
+                <span>
+                  {settling
+                    ? 'Settling...'
+                    : alreadyRecorded
+                      ? 'Already Recorded'
+                      : 'Settle Now'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                disabled={!canExecuteVerification}
+                onClick={handleQueue}
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-black hover:bg-[#1C1C1C] active:scale-[0.98] disabled:opacity-40 px-4 py-3 text-xs font-medium text-white cursor-pointer transition-all"
+              >
+                <StackPlus size={15} />
+                <span>{alreadyRecorded ? 'In Local Queue' : 'Queue for Batch'}</span>
+              </button>
+            </div>
+
+            {actionStatus && (
+              <div className="rounded-2xl bg-[#00E013]/15 border border-[#00E013]/45 px-3.5 py-2.5 text-xs text-black flex flex-col gap-1">
+                <span className="font-medium">{actionStatus.text}</span>
+                {actionStatus.txHash && chainCache.explorerUrl && (
+                  <a
+                    href={explorerTxUrl(chainCache.explorerUrl, actionStatus.txHash)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline tabular-mono font-semibold text-black"
+                  >
+                    View on Explorer: {shortHex(actionStatus.txHash, 8, 6)}
+                  </a>
+                )}
+              </div>
+            )}
+
+            {actionError && (
+              <div className="flex items-start gap-2 rounded-2xl bg-[#FEE2E2] border border-[#EF4444]/35 px-3.5 py-2.5 text-xs text-[#991B1B]">
+                <WarningCircle size={15} className="shrink-0 mt-0.5" />
+                <span>{actionError}</span>
+              </div>
+            )}
           </div>
         ) : (
-          <div className="hardware-bezel">
-            <div className="hardware-core p-6 sm:p-8 flex flex-col items-center text-center gap-4">
-              <div className="w-16 h-16 rounded-2xl bg-[#0D0F12] border border-white/[0.08] flex items-center justify-center text-[#14b8a6]">
-                <ShieldCheck size={32} />
-              </div>
-              <div className="max-w-xs">
-                <h3 className="text-sm font-semibold text-[#F2F4F7]">
-                  Local Verification Bay Ready
-                </h3>
-                <p className="text-xs text-[#8C96A5] mt-1.5 leading-relaxed">
-                  Scan or paste a buyer&apos;s glyph1: QR code to verify EIP-712 signature
-                  integrity, commitmentNonce binding, and TTL locally with zero RPC traffic.
-                </p>
-              </div>
+          <div className="cash-card-dark p-8 flex flex-col items-center text-center gap-4">
+            <div className="w-16 h-16 rounded-2xl bg-[#00E013] text-black flex items-center justify-center">
+              <ShieldCheck size={32} weight="bold" />
+            </div>
+            <div className="max-w-xs">
+              <h3 className="text-base font-medium text-white">Local verification bay ready</h3>
+              <p className="text-xs text-white/60 mt-1.5 leading-relaxed">
+                Scan or paste a buyer&apos;s glyph1: QR code to verify EIP-712 signature integrity,
+                commitmentNonce binding, and TTL locally with zero RPC traffic.
+              </p>
             </div>
           </div>
         )}

@@ -111,7 +111,6 @@ export function ReceiptsTab({
     }
   };
 
-  // Merge on-chain receipts with any local settled records not yet fetched
   const seenIds = new Set(onChainReceipts.map((r) => r.receiptId.toLowerCase()));
   const mergedReceipts: Array<{
     receiptId: Hex;
@@ -144,50 +143,48 @@ export function ReceiptsTab({
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Left 7 cols: Settled Receipts & Merchant Refunds */}
       <section className="lg:col-span-7 flex flex-col gap-4">
-        <div className="hardware-bezel">
-          <div className="hardware-core p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-semibold text-[#F2F4F7]">
-                On-Chain Receipt Audit Log
-              </h2>
-              <p className="text-xs text-[#8C96A5] mt-0.5">
-                Immutable GlyphSettled records with merchant refund capability (chunked RPC sync).
-              </p>
-            </div>
-            <button
-              type="button"
-              disabled={isOffline || routerMissing || busyId === 'refresh'}
-              onClick={handleRefresh}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#1C2128] hover:bg-[#232A33] disabled:opacity-40 border border-white/[0.08] px-4 py-2 text-xs font-medium text-[#E8ECF2] cursor-pointer"
-            >
-              <ArrowsClockwise size={14} />
-              <span>{busyId === 'refresh' ? 'Syncing...' : 'Sync Logs'}</span>
-            </button>
+        <div className="cash-card p-5 sm:p-6 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-medium tracking-tight text-black">
+              On-chain receipt audit log
+            </h2>
+            <p className="text-xs text-[#52525B] mt-0.5">
+              Immutable GlyphSettled records with merchant refund capability.
+            </p>
           </div>
+          <button
+            type="button"
+            disabled={isOffline || routerMissing || busyId === 'refresh'}
+            onClick={handleRefresh}
+            className="inline-flex items-center gap-1.5 rounded-full bg-black hover:bg-[#1C1C1C] disabled:opacity-40 px-4 py-2 text-xs font-medium text-white cursor-pointer transition-colors"
+          >
+            <ArrowsClockwise size={14} className="text-[#00E013]" />
+            <span>{busyId === 'refresh' ? 'Syncing...' : 'Sync Logs'}</span>
+          </button>
         </div>
 
         {statusMsg && (
-          <div className="rounded-lg bg-[#0f766e]/20 border border-[#14b8a6]/35 px-3.5 py-2.5 text-xs text-[#99F6E4] tabular-mono">
+          <div className="rounded-2xl bg-[#00E013]/15 border border-[#00E013]/45 px-4 py-3 text-xs text-black font-medium tabular-mono">
             {statusMsg}
           </div>
         )}
 
         {errorMsg && (
-          <div className="flex items-start gap-2 rounded-lg bg-[#7F1D1D]/25 border border-[#EF4444]/35 px-3.5 py-2.5 text-xs text-[#FCA5A5]">
+          <div className="flex items-start gap-2 rounded-2xl bg-[#FEE2E2] border border-[#EF4444]/35 px-4 py-3 text-xs text-[#991B1B]">
             <WarningCircle size={15} className="shrink-0 mt-0.5" />
             <span>{errorMsg}</span>
           </div>
         )}
 
         {mergedReceipts.length === 0 ? (
-          <div className="hardware-bezel">
-            <div className="hardware-core p-8 flex flex-col items-center text-center gap-2.5">
-              <ReceiptIcon size={28} className="text-[#6B7685]" />
-              <div className="text-sm font-medium text-[#F2F4F7]">No Settled Receipts Yet</div>
-              <p className="text-xs text-[#8C96A5] max-w-xs">
-                Settle a glyph from POS or Queue, or click Sync Logs to pull historical receipts.
-              </p>
+          <div className="cash-card p-10 flex flex-col items-center text-center gap-2.5">
+            <div className="w-12 h-12 rounded-2xl bg-[#F5F6F7] flex items-center justify-center text-black/40">
+              <ReceiptIcon size={24} />
             </div>
+            <div className="text-sm font-medium text-black">No settled receipts loaded</div>
+            <p className="text-xs text-[#52525B] max-w-xs">
+              Settle a glyph from POS or Queue, or click Sync Logs to pull full on-chain history.
+            </p>
           </div>
         ) : (
           <div className="flex flex-col gap-3">
@@ -197,83 +194,84 @@ export function ReceiptsTab({
                 activeMerchantSigner.toLowerCase() === rec.merchant.toLowerCase();
 
               return (
-                <div key={rec.receiptId} className="hardware-bezel">
-                  <div className="hardware-core p-4 flex flex-col gap-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`text-[10px] font-semibold uppercase tracking-wider tabular-mono px-2 py-0.5 rounded border ${
-                            rec.refunded
-                              ? 'bg-[#78350F]/30 text-[#FCD34D] border-[#F59E0B]/40'
-                              : 'bg-[#0f766e]/25 text-[#5EEAD4] border-[#14b8a6]/40'
-                          }`}
-                        >
-                          {rec.refunded ? 'REFUNDED' : 'SETTLED'}
+                <div key={rec.receiptId} className="cash-card p-5 flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className={`text-[10px] font-semibold uppercase tracking-wider tabular-mono px-2.5 py-0.5 rounded-full border ${
+                          rec.refunded
+                            ? 'bg-[#FEF3C7] text-[#92400E] border-[#F59E0B]/40'
+                            : 'bg-[#00E013]/20 text-[#006B0A] border-[#00E013]/50'
+                        }`}
+                      >
+                        {rec.refunded ? 'REFUNDED' : 'SETTLED'}
+                      </span>
+                      <span className="text-base font-semibold tabular-sans text-black">
+                        {formatTokenAmount(rec.amount, chainCache.decimals)}{' '}
+                        <span className="text-xs font-medium text-[#52525B]">
+                          {chainCache.symbol}
                         </span>
-                        <span className="text-sm font-semibold tabular-mono text-[#F2F4F7]">
-                          {formatTokenAmount(rec.amount, chainCache.decimals)} {chainCache.symbol}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        {rec.txHash && chainCache.explorerUrl && (
-                          <a
-                            href={explorerTxUrl(chainCache.explorerUrl, rec.txHash)}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-[11px] tabular-mono text-[#5EEAD4] hover:underline"
-                          >
-                            <span>{shortHex(rec.txHash, 6, 4)}</span>
-                            <ArrowSquareOut size={12} />
-                          </a>
-                        )}
-                        {!rec.refunded && (
-                          <button
-                            type="button"
-                            disabled={
-                              isOffline ||
-                              routerMissing ||
-                              busyId === rec.receiptId ||
-                              !isMerchantSigner
-                            }
-                            title={
-                              isMerchantSigner
-                                ? 'Approve GlyphRouter and refund buyer'
-                                : `Connect merchant wallet (${shortHex(rec.merchant, 6, 4)}) to refund`
-                            }
-                            onClick={() => handleRefund(rec.receiptId, rec.amount)}
-                            className="inline-flex items-center gap-1.5 rounded-full bg-[#1C2128] hover:bg-[#232A33] disabled:opacity-40 border border-white/[0.08] px-3 py-1.5 text-xs font-medium text-[#E8ECF2] cursor-pointer"
-                          >
-                            <ArrowCounterClockwise size={13} />
-                            <span>
-                              {busyId === rec.receiptId
-                                ? 'Refunding...'
-                                : isMerchantSigner
-                                  ? 'Refund Payment'
-                                  : 'Merchant Wallet Only'}
-                            </span>
-                          </button>
-                        )}
-                      </div>
+                      </span>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] tabular-mono text-[#8C96A5]">
-                      <div>
-                        <span className="text-[#6B7685]">Receipt: </span>
-                        {shortHex(rec.receiptId, 5, 4)}
-                      </div>
-                      <div>
-                        <span className="text-[#6B7685]">From: </span>
-                        {shortHex(rec.from, 5, 4)}
-                      </div>
-                      <div>
-                        <span className="text-[#6B7685]">Fee: </span>
-                        {formatTokenAmount(rec.relayerFee, chainCache.decimals)}
-                      </div>
-                      <div>
-                        <span className="text-[#6B7685]">Time: </span>
-                        {formatTimestamp(rec.settledAt)}
-                      </div>
+                    <div className="flex items-center gap-2">
+                      {rec.txHash && chainCache.explorerUrl && (
+                        <a
+                          href={explorerTxUrl(chainCache.explorerUrl, rec.txHash)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-[11px] tabular-mono font-medium text-black hover:text-[#008A0C] underline"
+                        >
+                          <span>{shortHex(rec.txHash, 6, 4)}</span>
+                          <ArrowSquareOut size={12} />
+                        </a>
+                      )}
+                      {!rec.refunded && (
+                        <button
+                          type="button"
+                          disabled={
+                            isOffline ||
+                            routerMissing ||
+                            busyId === rec.receiptId ||
+                            !isMerchantSigner
+                          }
+                          title={
+                            isMerchantSigner
+                              ? 'Approve GlyphRouter and refund buyer'
+                              : `Connect merchant wallet (${shortHex(rec.merchant, 6, 4)}) to refund`
+                          }
+                          onClick={() => handleRefund(rec.receiptId, rec.amount)}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-black/20 hover:border-black disabled:opacity-40 px-3.5 py-1.5 text-xs font-medium text-black cursor-pointer transition-colors"
+                        >
+                          <ArrowCounterClockwise size={13} />
+                          <span>
+                            {busyId === rec.receiptId
+                              ? 'Refunding...'
+                              : isMerchantSigner
+                                ? 'Refund Payment'
+                                : 'Merchant Wallet Only'}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] tabular-mono text-[#52525B] pt-1 border-t border-black/[0.05]">
+                    <div>
+                      <span className="text-[#71717A]">Receipt: </span>
+                      {shortHex(rec.receiptId, 5, 4)}
+                    </div>
+                    <div>
+                      <span className="text-[#71717A]">From: </span>
+                      {shortHex(rec.from, 5, 4)}
+                    </div>
+                    <div>
+                      <span className="text-[#71717A]">Fee: </span>
+                      {formatTokenAmount(rec.relayerFee, chainCache.decimals)}
+                    </div>
+                    <div>
+                      <span className="text-[#71717A]">Time: </span>
+                      {formatTimestamp(rec.settledAt)}
                     </div>
                   </div>
                 </div>
@@ -285,121 +283,119 @@ export function ReceiptsTab({
 
       {/* Right 5 cols: Buyer Pre-Settlement Cancellation */}
       <section className="lg:col-span-5 flex flex-col gap-4">
-        <div className="hardware-bezel">
-          <div className="hardware-core p-4 sm:p-5 flex flex-col gap-4">
-            <div>
-              <h3 className="text-sm font-semibold text-[#F2F4F7]">
-                Buyer Pre-Settlement Cancellation
-              </h3>
-              <p className="text-xs text-[#8C96A5] mt-0.5">
-                Invalidate a lost or unused glyph1: QR on-chain before any relayer settles it.
-                Pocket Key glyphs use 0-gas EIP-3009 <code className="text-[#99F6E4]">cancelAuthorization</code>.
-              </p>
+        <div className="cash-card p-5 sm:p-6 flex flex-col gap-4">
+          <div>
+            <h3 className="text-base font-medium text-black">Buyer pre-settlement cancellation</h3>
+            <p className="text-xs text-[#52525B] mt-0.5 leading-relaxed">
+              Invalidate a lost or unused glyph1: QR on-chain before any relayer settles it. Pocket
+              Key glyphs use 0-gas EIP-3009{' '}
+              <code className="tabular-mono text-black bg-[#F2F3F4] px-1 py-0.5 rounded">
+                cancelAuthorization
+              </code>
+              .
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <label htmlFor="cancel-nonce" className="text-xs font-medium text-black">
+              Commitment Nonce (bytes32)
+            </label>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                id="cancel-nonce"
+                type="text"
+                value={manualNonce}
+                onChange={(e) => setManualNonce(e.target.value)}
+                placeholder="0x..."
+                className="cash-input text-xs tabular-mono min-w-0 sm:flex-1"
+              />
+              <button
+                type="button"
+                disabled={
+                  isOffline ||
+                  routerMissing ||
+                  !/^0x[0-9a-fA-F]{64}$/.test(manualNonce.trim()) ||
+                  busyId === manualNonce.trim()
+                }
+                onClick={() => handleCancel(manualNonce.trim() as Hex, pocketAddress)}
+                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#B91C1C] hover:bg-[#991B1B] disabled:opacity-40 px-4 py-2.5 text-xs font-medium text-white cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Prohibit size={14} />
+                <span>Cancel Nonce</span>
+              </button>
             </div>
+          </div>
 
-            <div className="flex flex-col gap-2">
-              <label htmlFor="cancel-nonce" className="text-xs font-medium text-[#CBD5E1]">
-                Commitment Nonce (bytes32)
-              </label>
-              <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  id="cancel-nonce"
-                  type="text"
-                  value={manualNonce}
-                  onChange={(e) => setManualNonce(e.target.value)}
-                  placeholder="0x..."
-                  className="w-full min-w-0 sm:flex-1 rounded-lg bg-[#0D0F12] border border-white/[0.08] px-3 py-2 text-xs tabular-mono text-[#F2F4F7] placeholder:text-[#4B5563]"
-                />
-                <button
-                  type="button"
-                  disabled={
-                    isOffline ||
-                    routerMissing ||
-                    !/^0x[0-9a-fA-F]{64}$/.test(manualNonce.trim()) ||
-                    busyId === manualNonce.trim()
-                  }
-                  onClick={() => handleCancel(manualNonce.trim() as Hex, pocketAddress)}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#7F1D1D]/40 hover:bg-[#7F1D1D]/60 disabled:opacity-40 border border-[#EF4444]/40 px-4 py-2 text-xs font-medium text-[#FECACA] cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <Prohibit size={14} />
-                  <span>Cancel Nonce</span>
-                </button>
-              </div>
+          <div className="border-t border-black/[0.06] pt-3.5 flex flex-col gap-2.5">
+            <div className="text-xs font-medium text-[#52525B]">
+              Signed Glyphs on This Device ({signedOutbox.length})
             </div>
-
-            <div className="border-t border-white/[0.06] pt-3 flex flex-col gap-2.5">
-              <div className="text-xs font-medium text-[#9AA4B2]">
-                Signed Glyphs on This Device ({signedOutbox.length})
+            {signedOutbox.length === 0 ? (
+              <div className="text-xs text-[#71717A]">
+                Glyphs signed in the Pay Tab appear here for one-click emergency cancellation.
               </div>
-              {signedOutbox.length === 0 ? (
-                <div className="text-xs text-[#6B7685]">
-                  Glyphs signed in the Pay Tab appear here for one-click emergency cancellation.
-                </div>
-              ) : (
-                <div className="flex flex-col gap-2 max-h-96 overflow-y-auto pr-1">
-                  {signedOutbox.map((item) => {
-                    const isSettled = settledNonces.has(item.commitmentNonce.toLowerCase());
-                    const signedByCurrentPocket =
-                      item.payload.from.toLowerCase() === pocketAddress.toLowerCase();
+            ) : (
+              <div className="flex flex-col gap-2 max-h-96 overflow-y-auto pr-1">
+                {signedOutbox.map((item) => {
+                  const isSettled = settledNonces.has(item.commitmentNonce.toLowerCase());
+                  const signedByCurrentPocket =
+                    item.payload.from.toLowerCase() === pocketAddress.toLowerCase();
 
-                    return (
-                      <div
-                        key={item.commitmentNonce}
-                        className="rounded-xl bg-[#0D0F12] border border-white/[0.06] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
-                      >
-                        <div className="min-w-0">
-                          <div className="text-xs font-semibold tabular-mono text-[#F2F4F7]">
-                            {formatTokenAmount(BigInt(item.payload.amount), chainCache.decimals)}{' '}
-                            {chainCache.symbol}
-                          </div>
-                          <div className="text-[11px] tabular-mono text-[#6B7685] truncate">
-                            {item.memo || 'No memo'} / {shortHex(item.commitmentNonce, 5, 4)}
-                          </div>
+                  return (
+                    <div
+                      key={item.commitmentNonce}
+                      className="rounded-2xl bg-[#F5F6F7] border border-black/[0.05] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold tabular-sans text-black">
+                          {formatTokenAmount(BigInt(item.payload.amount), chainCache.decimals)}{' '}
+                          {chainCache.symbol}
                         </div>
-
-                        {item.cancelled ? (
-                          <span className="text-[10px] font-semibold uppercase tabular-mono px-2 py-0.5 rounded bg-[#7F1D1D]/30 text-[#FCA5A5] border border-[#EF4444]/35">
-                            CANCELLED
-                          </span>
-                        ) : isSettled ? (
-                          <span className="text-[10px] font-semibold uppercase tabular-mono px-2 py-0.5 rounded bg-[#0f766e]/25 text-[#5EEAD4] border border-[#14b8a6]/40">
-                            SETTLED
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={
-                              isOffline ||
-                              routerMissing ||
-                              busyId === item.commitmentNonce ||
-                              !signedByCurrentPocket
-                            }
-                            title={
-                              signedByCurrentPocket
-                                ? 'Sign 0-gas EIP-3009 cancelAuthorization with Pocket Key'
-                                : `Signed by rotated key ${shortHex(item.payload.from, 5, 4)}`
-                            }
-                            onClick={() =>
-                              handleCancel(item.commitmentNonce, item.payload.from)
-                            }
-                            className="inline-flex items-center gap-1 rounded-full bg-[#1C2128] hover:bg-[#7F1D1D]/40 disabled:opacity-40 border border-white/[0.08] px-3 py-1.5 text-[11px] font-medium text-[#FCA5A5] cursor-pointer whitespace-nowrap"
-                          >
-                            <Prohibit size={13} />
-                            <span>
-                              {busyId === item.commitmentNonce
-                                ? 'Cancelling...'
-                                : signedByCurrentPocket
-                                  ? 'Cancel Unused Glyph'
-                                  : 'Old Pocket Key'}
-                            </span>
-                          </button>
-                        )}
+                        <div className="text-[11px] tabular-mono text-[#71717A] truncate">
+                          {item.memo || 'No memo'} · {shortHex(item.commitmentNonce, 5, 4)}
+                        </div>
                       </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+
+                      {item.cancelled ? (
+                        <span className="text-[10px] font-semibold uppercase tabular-mono px-2.5 py-0.5 rounded-full bg-[#FEE2E2] text-[#991B1B] border border-[#EF4444]/35">
+                          CANCELLED
+                        </span>
+                      ) : isSettled ? (
+                        <span className="text-[10px] font-semibold uppercase tabular-mono px-2.5 py-0.5 rounded-full bg-[#00E013]/20 text-[#006B0A] border border-[#00E013]/50">
+                          SETTLED
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={
+                            isOffline ||
+                            routerMissing ||
+                            busyId === item.commitmentNonce ||
+                            !signedByCurrentPocket
+                          }
+                          title={
+                            signedByCurrentPocket
+                              ? 'Sign 0-gas EIP-3009 cancelAuthorization with Pocket Key'
+                              : `Signed by rotated key ${shortHex(item.payload.from, 5, 4)}`
+                          }
+                          onClick={() => handleCancel(item.commitmentNonce, item.payload.from)}
+                          className="inline-flex items-center gap-1 rounded-full bg-white hover:bg-[#FEE2E2] disabled:opacity-40 border border-black/15 hover:border-[#EF4444]/40 px-3 py-1.5 text-[11px] font-medium text-[#991B1B] cursor-pointer whitespace-nowrap transition-colors"
+                        >
+                          <Prohibit size={13} />
+                          <span>
+                            {busyId === item.commitmentNonce
+                              ? 'Cancelling...'
+                              : signedByCurrentPocket
+                                ? 'Cancel Unused'
+                                : 'Old Pocket Key'}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       </section>

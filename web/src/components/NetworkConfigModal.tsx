@@ -105,15 +105,15 @@ export function NetworkConfigModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#090A0C]/85 backdrop-blur-md p-4">
-      <div className="w-full max-w-lg hardware-bezel max-h-[90dvh] overflow-y-auto">
-        <div className="hardware-core p-5 sm:p-6 flex flex-col gap-5">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+      <div className="w-full max-w-lg rounded-[28px] bg-white text-black max-h-[90dvh] overflow-y-auto shadow-[0_24px_64px_rgba(0,0,0,0.35)]">
+        <div className="p-5 sm:p-6 flex flex-col gap-5">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h3 className="text-base font-semibold text-[#F2F4F7]">
-                Chain & EIP-712 Domain Cache
+              <h3 className="text-lg font-medium tracking-tight text-black">
+                Chain &amp; EIP-712 Domain Cache
               </h3>
-              <p className="text-xs text-[#8C96A5] mt-0.5">
+              <p className="text-xs text-[#52525B] mt-0.5">
                 Sync once while online so offline signing requires zero RPC lookups.
               </p>
             </div>
@@ -121,14 +121,14 @@ export function NetworkConfigModal({
               type="button"
               onClick={onClose}
               aria-label="Close network modal"
-              className="w-8 h-8 rounded-full bg-[#1C2128] hover:bg-[#262C36] border border-white/[0.08] flex items-center justify-center text-[#9AA4B2] hover:text-[#F2F4F7] cursor-pointer"
+              className="w-8 h-8 rounded-full bg-[#F2F3F4] hover:bg-[#E5E7EB] flex items-center justify-center text-black cursor-pointer"
             >
-              <X size={15} />
+              <X size={15} weight="bold" />
             </button>
           </div>
 
           {/* Network preset switcher */}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             {(Object.values(NETWORK_PRESETS) as NetworkProfile[]).map((preset) => {
               const active = preset.key === networkKey;
               return (
@@ -136,15 +136,19 @@ export function NetworkConfigModal({
                   key={preset.key}
                   type="button"
                   onClick={() => onSelectNetwork(preset.key)}
-                  className={`rounded-xl px-3.5 py-2.5 text-left border transition-all cursor-pointer ${
+                  className={`rounded-2xl px-4 py-3 text-left border transition-all cursor-pointer ${
                     active
-                      ? 'bg-[#0f766e]/25 border-[#14b8a6]/60 text-[#F0FDFA]'
-                      : 'bg-[#0D0F12] border-white/[0.06] text-[#9AA4B2] hover:text-[#F2F4F7]'
+                      ? 'bg-black border-black text-white'
+                      : 'bg-[#F5F6F7] border-black/[0.06] text-black hover:border-black/30'
                   }`}
                 >
                   <div className="text-xs font-semibold">{preset.name}</div>
-                  <div className="text-[11px] tabular-mono text-[#8C96A5] mt-0.5">
-                    Chain ID {preset.chainId} / {preset.nativeSymbol}
+                  <div
+                    className={`text-[11px] tabular-mono mt-0.5 ${
+                      active ? 'text-[#00E013]' : 'text-[#52525B]'
+                    }`}
+                  >
+                    Chain {preset.chainId} · {preset.nativeSymbol}
                   </div>
                 </button>
               );
@@ -152,31 +156,31 @@ export function NetworkConfigModal({
           </div>
 
           {/* Cached EIP-712 domain readout */}
-          <div className="rounded-xl bg-[#0D0F12] border border-white/[0.06] p-3.5 flex flex-col gap-2 text-xs">
+          <div className="rounded-2xl bg-[#F5F6F7] border border-black/[0.05] p-4 flex flex-col gap-2 text-xs">
             <div className="flex items-center justify-between">
-              <span className="text-[#8C96A5]">Cached EIP-712 Domain</span>
-              <span className="tabular-mono text-[#14b8a6]">
+              <span className="font-medium text-black">Cached EIP-712 Domain</span>
+              <span className="tabular-mono text-[#008A0C] font-medium">
                 {chainCache.syncedAt > 0
                   ? `Synced ${formatTimestamp(Math.floor(chainCache.syncedAt / 1000))}`
-                  : 'Pre-seeded Offline Profile'}
+                  : 'Pre-seeded Profile'}
               </span>
             </div>
             <div className="grid grid-cols-2 gap-2 pt-1 tabular-mono text-[11px]">
               <div>
-                <span className="text-[#6B7685]">name:</span>{' '}
-                <span className="text-[#E8ECF2]">{chainCache.domain.name}</span>
+                <span className="text-[#71717A]">name:</span>{' '}
+                <span className="text-black font-medium">{chainCache.domain.name}</span>
               </div>
               <div>
-                <span className="text-[#6B7685]">version:</span>{' '}
-                <span className="text-[#E8ECF2]">{chainCache.domain.version}</span>
+                <span className="text-[#71717A]">version:</span>{' '}
+                <span className="text-black font-medium">{chainCache.domain.version}</span>
               </div>
               <div>
-                <span className="text-[#6B7685]">decimals:</span>{' '}
-                <span className="text-[#E8ECF2]">{chainCache.decimals}</span>
+                <span className="text-[#71717A]">decimals:</span>{' '}
+                <span className="text-black font-medium">{chainCache.decimals}</span>
               </div>
               <div>
-                <span className="text-[#6B7685]">chainId:</span>{' '}
-                <span className="text-[#E8ECF2]">{chainCache.domain.chainId}</span>
+                <span className="text-[#71717A]">chainId:</span>{' '}
+                <span className="text-black font-medium">{chainCache.domain.chainId}</span>
               </div>
             </div>
           </div>
@@ -184,7 +188,7 @@ export function NetworkConfigModal({
           {/* Contract addresses form */}
           <form onSubmit={handleSave} className="flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="cfg-rpc" className="text-xs font-medium text-[#CBD5E1]">
+              <label htmlFor="cfg-rpc" className="text-xs font-medium text-black">
                 RPC Endpoint
               </label>
               <input
@@ -192,12 +196,12 @@ export function NetworkConfigModal({
                 type="text"
                 value={rpcInput}
                 onChange={(e) => setRpcInput(e.target.value)}
-                className="w-full rounded-lg bg-[#0D0F12] border border-white/[0.08] px-3 py-2 text-xs tabular-mono text-[#F2F4F7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14b8a6]/60"
+                className="cash-input text-xs tabular-mono"
               />
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="cfg-token" className="text-xs font-medium text-[#CBD5E1]">
+              <label htmlFor="cfg-token" className="text-xs font-medium text-black">
                 tUSD8 Token Address (EIP-3009)
               </label>
               <input
@@ -205,12 +209,12 @@ export function NetworkConfigModal({
                 type="text"
                 value={tokenInput}
                 onChange={(e) => setTokenInput(e.target.value)}
-                className="w-full rounded-lg bg-[#0D0F12] border border-white/[0.08] px-3 py-2 text-xs tabular-mono text-[#F2F4F7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14b8a6]/60"
+                className="cash-input text-xs tabular-mono"
               />
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="cfg-router" className="text-xs font-medium text-[#CBD5E1]">
+              <label htmlFor="cfg-router" className="text-xs font-medium text-black">
                 GlyphRouter Contract Address
               </label>
               <input
@@ -218,18 +222,18 @@ export function NetworkConfigModal({
                 type="text"
                 value={routerInput}
                 onChange={(e) => setRouterInput(e.target.value)}
-                className="w-full rounded-lg bg-[#0D0F12] border border-white/[0.08] px-3 py-2 text-xs tabular-mono text-[#F2F4F7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14b8a6]/60"
+                className="cash-input text-xs tabular-mono"
               />
-              <span className="text-[11px] text-[#6B7685]">
-                Deploy via contracts/script/DeployGlyphRouter.s.sol and paste the deployed address here.
+              <span className="text-[11px] text-[#71717A]">
+                Live verified QDay Aevum router is pre-configured out of the box.
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 pt-1">
+            <div className="flex flex-wrap items-center gap-2 pt-2">
               <button
                 type="submit"
                 disabled={busy}
-                className="rounded-full bg-[#14b8a6] hover:bg-[#0d9488] active:scale-[0.98] px-4 py-2 text-xs font-semibold text-[#041B19] transition-all cursor-pointer"
+                className="rounded-full bg-black hover:bg-[#1C1C1C] active:scale-[0.98] px-5 py-2.5 text-xs font-medium text-white transition-all cursor-pointer"
               >
                 Save Config
               </button>
@@ -238,7 +242,7 @@ export function NetworkConfigModal({
                 type="button"
                 disabled={busy || airGapLocked}
                 onClick={handleSync}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#1C2128] hover:bg-[#232A33] disabled:opacity-40 border border-white/[0.08] px-4 py-2 text-xs font-medium text-[#E8ECF2] cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-black/20 hover:border-black disabled:opacity-40 px-4 py-2.5 text-xs font-medium text-black cursor-pointer"
               >
                 <ArrowsClockwise size={14} />
                 <span>Sync tUSD8 Domain</span>
@@ -248,23 +252,23 @@ export function NetworkConfigModal({
                 type="button"
                 disabled={busy || airGapLocked}
                 onClick={handleConnect}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#1C2128] hover:bg-[#232A33] disabled:opacity-40 border border-white/[0.08] px-4 py-2 text-xs font-medium text-[#E8ECF2] cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#00E013] hover:bg-[#00C811] disabled:opacity-40 px-4 py-2.5 text-xs font-semibold text-black cursor-pointer"
               >
-                <PlugsConnected size={14} />
+                <PlugsConnected size={14} weight="bold" />
                 <span>{walletAddress ? shortHex(walletAddress) : 'Connect Wallet'}</span>
               </button>
             </div>
           </form>
 
           {statusMsg && (
-            <div className="flex items-center gap-2 rounded-lg bg-[#0f766e]/20 border border-[#14b8a6]/35 px-3 py-2 text-xs text-[#99F6E4]">
-              <CheckCircle size={15} className="shrink-0" />
+            <div className="flex items-center gap-2 rounded-2xl bg-[#00E013]/15 border border-[#00E013]/40 px-3.5 py-2.5 text-xs text-black font-medium">
+              <CheckCircle size={15} weight="fill" className="text-[#00A30E] shrink-0" />
               <span>{statusMsg}</span>
             </div>
           )}
 
           {errorMsg && (
-            <div className="flex items-center gap-2 rounded-lg bg-[#7F1D1D]/25 border border-[#EF4444]/35 px-3 py-2 text-xs text-[#FCA5A5]">
+            <div className="flex items-center gap-2 rounded-2xl bg-[#FEE2E2] border border-[#EF4444]/35 px-3.5 py-2.5 text-xs text-[#991B1B]">
               <WarningCircle size={15} className="shrink-0" />
               <span>{errorMsg}</span>
             </div>

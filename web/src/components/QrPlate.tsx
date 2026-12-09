@@ -37,7 +37,7 @@ export function QrPlate({
       margin: 2,
       width: size * 2,
       color: {
-        dark: '#090A0C',
+        dark: '#000000',
         light: '#FFFFFF',
       },
     })
@@ -80,122 +80,121 @@ export function QrPlate({
   };
 
   return (
-    <div className="hardware-bezel">
-      <div className="hardware-core p-4 sm:p-5 flex flex-col gap-4">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <div className="text-xs font-medium tracking-wider uppercase text-[#9AA4B2]">
-              {label}
-            </div>
-            {sublabel && (
-              <div className="text-xs text-[#6B7685] mt-0.5 tabular-mono">{sublabel}</div>
-            )}
-          </div>
-          <div className="flex items-center gap-1.5 tabular-mono text-[11px] px-2 py-1 rounded-md bg-[#0D0F12] border border-white/[0.06] text-[#14b8a6]">
-            {byteLength !== undefined ? <span>{byteLength} B /</span> : null}
-            <span>{value.length} chars</span>
-          </div>
-        </div>
-
-        {/* High-contrast white-bordered optical QR plate for reliable webcam/mobile scanning */}
-        <div className="mx-auto bg-white p-3.5 rounded-xl shadow-[0_0_0_1px_rgba(255,255,255,0.12)]">
-          {dataUrl ? (
-            <img
-              src={dataUrl}
-              alt={label}
-              width={size}
-              height={size}
-              className="block rounded-sm"
-              style={{ width: size, height: size, imageRendering: 'pixelated' }}
-            />
-          ) : (
-            <div
-              className="flex items-center justify-center bg-[#F1F5F9] text-[#475569] text-xs font-mono"
-              style={{ width: size, height: size }}
-            >
-              Generating optical matrix...
-            </div>
+    <div className="cash-card-dark p-5 sm:p-6 flex flex-col gap-4 shadow-[0_20px_50px_rgba(0,0,0,0.12)]">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="text-xs font-medium tracking-wide text-white">{label}</div>
+          {sublabel && (
+            <div className="text-[11px] text-white/55 mt-0.5 tabular-mono">{sublabel}</div>
           )}
         </div>
-
-        {/* Raw code preview */}
-        <div className="rounded-lg bg-[#0D0F12] border border-white/[0.06] px-3 py-2 text-[11px] tabular-mono text-[#9AA4B2] break-all max-h-20 overflow-y-auto leading-relaxed">
-          {value}
+        <div className="flex items-center gap-1.5 tabular-mono text-[11px] px-2.5 py-1 rounded-full bg-[#00E013]/15 border border-[#00E013]/40 text-[#00E013]">
+          {byteLength !== undefined ? <span>{byteLength} B ·</span> : null}
+          <span>{value.length} chars</span>
         </div>
+      </div>
 
-        {/* Action row */}
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-2 rounded-full bg-[#1C2128] hover:bg-[#232A33] active:scale-[0.98] border border-white/[0.08] px-4 py-2 text-xs font-medium text-[#E8ECF2] transition-all duration-200 cursor-pointer"
+      {/* High-contrast pure-white optical QR plate inside pitch-black card */}
+      <div className="mx-auto bg-white p-4 rounded-2xl">
+        {dataUrl ? (
+          <img
+            src={dataUrl}
+            alt={label}
+            width={size}
+            height={size}
+            className="block rounded-sm"
+            style={{ width: size, height: size, imageRendering: 'pixelated' }}
+          />
+        ) : (
+          <div
+            className="flex items-center justify-center bg-[#F5F6F7] text-black/50 text-xs font-mono rounded"
+            style={{ width: size, height: size }}
           >
-            {copied ? (
-              <>
-                <Check size={15} className="text-[#14b8a6]" />
-                <span>Copied Code</span>
-              </>
-            ) : (
-              <>
-                <Copy size={15} />
-                <span>Copy Glyph Code</span>
-              </>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleDownload}
-            disabled={!dataUrl}
-            className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#1C2128] hover:bg-[#232A33] active:scale-[0.98] disabled:opacity-40 border border-white/[0.08] px-3.5 py-2 text-xs font-medium text-[#CBD5E1] transition-all duration-200 cursor-pointer"
-          >
-            <DownloadSimple size={15} />
-            <span>PNG</span>
-          </button>
-
-          {actionSlot}
-        </div>
-
-        {showPacketInspector && slices.length > 0 && (
-          <div className="border-t border-white/[0.06] pt-3">
-            <button
-              type="button"
-              onClick={() => setInspectorOpen((v) => !v)}
-              className="w-full flex items-center justify-between text-xs text-[#9AA4B2] hover:text-[#F2F4F7] transition-colors cursor-pointer"
-            >
-              <span className="tabular-mono">186-Byte Binary Packet Layout (EC Level M)</span>
-              {inspectorOpen ? <CaretUp size={14} /> : <CaretDown size={14} />}
-            </button>
-
-            {inspectorOpen && (
-              <div className="mt-2.5 overflow-x-auto rounded-lg border border-white/[0.06] bg-[#0D0F12]">
-                <table className="w-full text-left text-[11px] tabular-mono">
-                  <thead>
-                    <tr className="border-b border-white/[0.06] text-[#6B7685]">
-                      <th className="px-2.5 py-1.5 font-medium">Offset</th>
-                      <th className="px-2.5 py-1.5 font-medium">Field</th>
-                      <th className="px-2.5 py-1.5 font-medium">Bytes</th>
-                      <th className="px-2.5 py-1.5 font-medium">Value</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/[0.04]">
-                    {slices.map((s) => (
-                      <tr key={s.offset} className="text-[#CBD5E1]">
-                        <td className="px-2.5 py-1.5 text-[#14b8a6] whitespace-nowrap">{s.offset}</td>
-                        <td className="px-2.5 py-1.5 whitespace-nowrap">{s.field}</td>
-                        <td className="px-2.5 py-1.5 text-[#6B7685]">{s.size}</td>
-                        <td className="px-2.5 py-1.5 text-[#9AA4B2] max-w-[160px] truncate" title={s.hex}>
-                          {s.summary}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+            Generating optical matrix...
           </div>
         )}
       </div>
+
+      {/* Raw code preview */}
+      <div className="rounded-2xl bg-white/[0.06] border border-white/10 px-3.5 py-2.5 text-[11px] tabular-mono text-white/75 break-all max-h-20 overflow-y-auto leading-relaxed">
+        {value}
+      </div>
+
+      {/* Action row */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="flex-1 min-w-[130px] inline-flex items-center justify-center gap-1.5 rounded-full bg-white/10 hover:bg-white/20 active:scale-[0.98] border border-white/15 px-4 py-2 text-xs font-medium text-white transition-all cursor-pointer"
+        >
+          {copied ? (
+            <>
+              <Check size={14} weight="bold" className="text-[#00E013]" />
+              <span>Copied</span>
+            </>
+          ) : (
+            <>
+              <Copy size={14} />
+              <span>Copy Code</span>
+            </>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={handleDownload}
+          disabled={!dataUrl}
+          className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white/10 hover:bg-white/20 active:scale-[0.98] disabled:opacity-40 border border-white/15 px-3.5 py-2 text-xs font-medium text-white transition-all cursor-pointer"
+        >
+          <DownloadSimple size={14} />
+          <span>PNG</span>
+        </button>
+
+        {actionSlot}
+      </div>
+
+      {showPacketInspector && slices.length > 0 && (
+        <div className="border-t border-white/10 pt-3">
+          <button
+            type="button"
+            onClick={() => setInspectorOpen((v) => !v)}
+            className="w-full flex items-center justify-between text-xs text-white/70 hover:text-white transition-colors cursor-pointer"
+          >
+            <span className="tabular-mono">186-Byte Binary Packet Layout (EC Level M)</span>
+            {inspectorOpen ? <CaretUp size={14} /> : <CaretDown size={14} />}
+          </button>
+
+          {inspectorOpen && (
+            <div className="mt-2.5 overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.04]">
+              <table className="w-full text-left text-[11px] tabular-mono">
+                <thead>
+                  <tr className="border-b border-white/10 text-white/45">
+                    <th className="px-2.5 py-1.5 font-medium">Offset</th>
+                    <th className="px-2.5 py-1.5 font-medium">Field</th>
+                    <th className="px-2.5 py-1.5 font-medium">Bytes</th>
+                    <th className="px-2.5 py-1.5 font-medium">Value</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.06]">
+                  {slices.map((s) => (
+                    <tr key={s.offset} className="text-white/85">
+                      <td className="px-2.5 py-1.5 text-[#00E013] whitespace-nowrap">{s.offset}</td>
+                      <td className="px-2.5 py-1.5 whitespace-nowrap">{s.field}</td>
+                      <td className="px-2.5 py-1.5 text-white/45">{s.size}</td>
+                      <td
+                        className="px-2.5 py-1.5 text-white/70 max-w-[160px] truncate"
+                        title={s.hex}
+                      >
+                        {s.summary}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

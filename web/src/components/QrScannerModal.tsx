@@ -136,69 +136,67 @@ export function QrScannerModal({ open, title, hint, onScan, onClose }: QrScanner
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#090A0C]/85 backdrop-blur-md p-4">
-      <div className="w-full max-w-md hardware-bezel">
-        <div className="hardware-core p-5 flex flex-col gap-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[#14b8a6]/15 border border-[#14b8a6]/30 flex items-center justify-center text-[#14b8a6]">
-                <Camera size={17} />
-              </div>
-              <div>
-                <h3 className="text-sm font-semibold text-[#F2F4F7]">{title}</h3>
-                <p className="text-xs text-[#8C96A5]">{hint}</p>
-              </div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+      <div className="w-full max-w-md rounded-[28px] bg-white text-black p-5 sm:p-6 shadow-[0_24px_60px_rgba(0,0,0,0.35)] flex flex-col gap-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-[#00E013] text-black flex items-center justify-center shrink-0">
+              <Camera size={18} weight="bold" />
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close QR scanner"
-              className="w-8 h-8 rounded-full bg-[#1C2128] hover:bg-[#262C36] border border-white/[0.08] flex items-center justify-center text-[#9AA4B2] hover:text-[#F2F4F7] transition-colors cursor-pointer"
-            >
-              <X size={15} />
-            </button>
+            <div>
+              <h3 className="text-sm font-semibold text-black">{title}</h3>
+              <p className="text-xs text-[#52525B]">{hint}</p>
+            </div>
           </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close QR scanner"
+            className="w-8 h-8 rounded-full bg-[#F2F3F4] hover:bg-[#E5E7EB] flex items-center justify-center text-black transition-colors cursor-pointer"
+          >
+            <X size={15} weight="bold" />
+          </button>
+        </div>
 
-          <div className="rounded-xl overflow-hidden border border-white/[0.08] bg-[#090A0C] min-h-[260px] flex flex-col items-center justify-center relative">
-            <div id={regionId} className="w-full" />
-            {!cameraActive && !cameraError && (
-              <div className="p-6 text-xs tabular-mono text-[#8C96A5]">
-                Initializing local optical sensor...
-              </div>
-            )}
-          </div>
-
-          {cameraError && (
-            <div className="flex items-start gap-2 rounded-lg bg-[#7F1D1D]/25 border border-[#EF4444]/35 px-3 py-2.5 text-xs text-[#FCA5A5]">
-              <WarningCircle size={16} className="shrink-0 mt-0.5" />
-              <span>{cameraError}</span>
+        <div className="rounded-2xl overflow-hidden border border-black/10 bg-black min-h-[260px] flex flex-col items-center justify-center relative">
+          <div id={regionId} className="w-full" />
+          {!cameraActive && !cameraError && (
+            <div className="p-6 text-xs tabular-mono text-white/70">
+              Initializing local optical sensor...
             </div>
           )}
+        </div>
 
-          <div className="flex items-center gap-2">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleFileUpload}
-              className="hidden"
-            />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-[#1C2128] hover:bg-[#232A33] active:scale-[0.98] border border-white/[0.08] px-4 py-2.5 text-xs font-medium text-[#E8ECF2] transition-all cursor-pointer"
-            >
-              <Image size={16} />
-              <span>Decode from QR Image File</span>
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-full bg-[#14181D] hover:bg-[#1C2128] border border-white/[0.08] px-4 py-2.5 text-xs font-medium text-[#9AA4B2] cursor-pointer"
-            >
-              Cancel
-            </button>
+        {cameraError && (
+          <div className="flex items-start gap-2 rounded-2xl bg-[#FEE2E2] border border-[#EF4444]/30 px-3.5 py-2.5 text-xs text-[#991B1B]">
+            <WarningCircle size={16} className="shrink-0 mt-0.5" />
+            <span>{cameraError}</span>
           </div>
+        )}
+
+        <div className="flex items-center gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleFileUpload}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-black hover:bg-[#1C1C1C] active:scale-[0.98] px-4 py-2.5 text-xs font-medium text-white transition-all cursor-pointer"
+          >
+            <Image size={16} />
+            <span>Decode from QR Image File</span>
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-full border border-black/15 hover:border-black px-4 py-2.5 text-xs font-medium text-black cursor-pointer"
+          >
+            Cancel
+          </button>
         </div>
       </div>
     </div>

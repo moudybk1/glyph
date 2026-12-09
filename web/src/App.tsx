@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Address, Hex } from 'viem';
 import { MotionConfig } from 'motion/react';
-import { HeaderBar, type TabId } from './components/HeaderBar';
+import {
+  HeaderBar,
+  type HeaderSurfaceTone,
+  type TabId,
+  type ViewMode,
+} from './components/HeaderBar';
+import { LandingPage } from './components/LandingPage';
+import { NavigationOverlay } from './components/NavigationOverlay';
 import { NetworkConfigModal } from './components/NetworkConfigModal';
 import { PayTab } from './components/PayTab';
 import { PosTab } from './components/PosTab';
@@ -58,8 +65,26 @@ import {
   type OnChainReceiptItem,
 } from './lib/settlement';
 
+function parseHashRoute(): { viewMode: ViewMode; tab: TabId } {
+  if (typeof window === 'undefined') return { viewMode: 'landing', tab: 'pay' };
+  const hash = window.location.hash.replace(/^#/, '').toLowerCase();
+  if (hash.startsWith('/app')) {
+    const seg = hash.split('/')[2];
+    if (seg === 'pos' || seg === 'queue' || seg === 'receipts' || seg === 'pay') {
+      return { viewMode: 'app', tab: seg };
+    }
+    return { viewMode: 'app', tab: 'pay' };
+  }
+  return { viewMode: 'landing', tab: 'pay' };
+}
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState<TabId>('pay');
+  const initialRoute = useMemo(() => parseHashRoute(), []);
+  const [viewMode, setViewMode] = useState<ViewMode>(initialRoute.viewMode);
+  const [activeTab, setActiveTab] = useState<TabId>(initialRoute.tab);
+  const [surfaceTone, setSurfaceTone] = useState<HeaderSurfaceTone>('green');
+  const [menuOpen, setMenuOpen] = useState(false);
+
   const [browserOnline, setBrowserOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
@@ -102,6 +127,41 @@ export default function App() {
   const [networkModalOpen, setNetworkModalOpen] = useState(false);
   const [pendingPosRequestUri, setPendingPosRequestUri] = useState<string | null>(null);
   const [incomingGlyphFromPay, setIncomingGlyphFromPay] = useState<string | null>(null);
+
+  // Sync URL hash <-> viewMode/activeTab for seamless Back/Forward & Airplane Mode refresh
+  useEffect(() => {
+    const onHashChange = () => {
+      const parsed = parseHashRoute();
+      setViewMode(parsed.viewMode);
+      setActiveTab(parsed.tab);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const navigateToApp = useCallback((tab: TabId = 'pay') => {
+    setActiveTab(tab);
+    setViewMode('app');
+    const targetHash = `#/app/${tab}`;
+    if (window.location.hash !== targetHash) {
+      window.location.hash = targetHash;
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, []);
+
+  const navigateToLanding = useCallback((sectionId?: string) => {
+    setViewMode('landing');
+    if (window.location.hash !== '' && window.location.hash !== '#/') {
+      window.location.hash = '#/';
+    }
+    if (sectionId) {
+      window.setTimeout(() => {
+        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+      }, 60);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
 
   // Track OS Airplane Mode / network status
   useEffect(() => {
@@ -197,7 +257,7 @@ export default function App() {
       }
       if (chainCache.networkKey === 'qday_aevum') {
         throw new Error(
-          'Connect your browser wallet (MetaMask) in Network Setup to submit transactions on QDay Aevum Testnet.'
+          'Connect your browser wallet (MetaMask) to submit transactions on QDay Aevum Testnet.'
         );
       }
       return { mode: 'local_key', privateKey: pocket.privateKey };
@@ -463,7 +523,6 @@ export default function App() {
       airGapLocked,
     });
 
-    // Immediately reflect refund in local IndexedDB record as well
     const localMatch = queuedItems.find(
       (q) => q.receiptId.toLowerCase() === receiptId.toLowerCase()
     );
@@ -486,7 +545,6 @@ export default function App() {
 
     let txHash: Hex;
     if (isPocketAuthorizer) {
-      // 0-gas EIP-3009 cancelAuthorization: signed by Pocket Key, submitted by gas-funded wallet/relayer
       txHash = await cancelAuthorizationGaslessOnChain({
         cache: chainCache,
         relayerSigner: getExecutionSigner('relayer'),
@@ -520,10 +578,19 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-[100dvh] bg-[#090A0C] text-[#F2F4F7] flex flex-col">
+      <div
+        className={`min-h-[100dvh] flex flex-col ${
+          viewMode === 'landing' ? 'bg-white text-black' : 'bg-[#F5F6F7] text-black'
+        }`}
+      >
         <HeaderBar
+          viewMode={viewMode}
+          surfaceTone={surfaceTone}
           activeTab={activeTab}
-          onSelectTab={setActiveTab}
+          onSelectTab={(tab) => navigateToApp(tab)}
+          onGoLanding={() => navigateToLanding()}
+          onGoApp={(tab) => navigateToApp(tab ?? 'pay')}
+          onOpenMenu={() => setMenuOpen(true)}
           queuedCount={queuedCount}
           browserOnline={browserOnline}
           airGapLocked={airGapLocked}
@@ -535,83 +602,102 @@ export default function App() {
           onOpenNetworkModal={() => setNetworkModalOpen(true)}
         />
 
-        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-24 md:pb-12">
-          {activeTab === 'pay' && (
-            <PayTab
-              pocketAddress={pocket.address}
-              pocketPrivateKey={pocket.privateKey}
-              posMerchantAddress={posMerchantAddress}
-              cachedBalance={balanceState.cached}
-              offlineSpent={balanceState.offlineSpent}
-              chainCache={chainCache}
-              isOffline={isOffline}
-              walletAddress={walletAddress}
-              pendingPosRequestUri={pendingPosRequestUri}
-              onRefreshBalance={handleRefreshBalance}
-              onConnectWallet={handleConnectWallet}
-              onFaucetMint={handleFaucetMint}
-              onTopUpPocket={handleTopUpPocket}
-              onWithdrawFromPocket={handleWithdrawFromPocket}
-              onImportPocketKey={(pk) => {
-                setPocket(setPocketPrivateKey(pk));
-              }}
-              onRotatePocketKey={() => {
-                setPocket(rotatePocketKey());
-              }}
-              onSignedGlyph={handleSignedGlyph}
-              onPassToPos={(glyphStr) => {
-                setIncomingGlyphFromPay(glyphStr);
-                setActiveTab('pos');
-              }}
-              onOpenNetworkModal={() => setNetworkModalOpen(true)}
+        {viewMode === 'landing' ? (
+          <main className="flex-1">
+            <LandingPage
+              onOpenApp={(tab) => navigateToApp(tab ?? 'pay')}
+              onSurfaceToneChange={setSurfaceTone}
             />
-          )}
+          </main>
+        ) : (
+          <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-24 md:pb-14">
+            {activeTab === 'pay' && (
+              <PayTab
+                pocketAddress={pocket.address}
+                pocketPrivateKey={pocket.privateKey}
+                posMerchantAddress={posMerchantAddress}
+                cachedBalance={balanceState.cached}
+                offlineSpent={balanceState.offlineSpent}
+                chainCache={chainCache}
+                isOffline={isOffline}
+                walletAddress={walletAddress}
+                pendingPosRequestUri={pendingPosRequestUri}
+                onRefreshBalance={handleRefreshBalance}
+                onConnectWallet={handleConnectWallet}
+                onFaucetMint={handleFaucetMint}
+                onTopUpPocket={handleTopUpPocket}
+                onWithdrawFromPocket={handleWithdrawFromPocket}
+                onImportPocketKey={(pk) => {
+                  setPocket(setPocketPrivateKey(pk));
+                }}
+                onRotatePocketKey={() => {
+                  setPocket(rotatePocketKey());
+                }}
+                onSignedGlyph={handleSignedGlyph}
+                onPassToPos={(glyphStr) => {
+                  setIncomingGlyphFromPay(glyphStr);
+                  navigateToApp('pos');
+                }}
+                onOpenNetworkModal={() => setNetworkModalOpen(true)}
+              />
+            )}
 
-          {activeTab === 'pos' && (
-            <PosTab
-              posMerchantAddress={posMerchantAddress}
-              walletAddress={walletAddress}
-              onChangePosMerchant={(addr) => {
-                setPosMerchantAddress(chainCache.networkKey, addr);
-                setPosMerchantState(addr);
-              }}
-              chainCache={chainCache}
-              isOffline={isOffline}
-              existingNonces={existingNonces}
-              incomingGlyphFromPay={incomingGlyphFromPay}
-              onConsumeIncomingGlyph={() => setIncomingGlyphFromPay(null)}
-              onPublishRequestUri={(uri) => setPendingPosRequestUri(uri)}
-              onQueueForBatch={handleQueueForBatch}
-              onSettleNow={handleSettleNow}
-            />
-          )}
+            {activeTab === 'pos' && (
+              <PosTab
+                posMerchantAddress={posMerchantAddress}
+                walletAddress={walletAddress}
+                onChangePosMerchant={(addr) => {
+                  setPosMerchantAddress(chainCache.networkKey, addr);
+                  setPosMerchantState(addr);
+                }}
+                chainCache={chainCache}
+                isOffline={isOffline}
+                existingNonces={existingNonces}
+                incomingGlyphFromPay={incomingGlyphFromPay}
+                onConsumeIncomingGlyph={() => setIncomingGlyphFromPay(null)}
+                onPublishRequestUri={(uri) => setPendingPosRequestUri(uri)}
+                onQueueForBatch={handleQueueForBatch}
+                onSettleNow={handleSettleNow}
+              />
+            )}
 
-          {activeTab === 'queue' && (
-            <QueueTab
-              items={queuedItems}
-              chainCache={chainCache}
-              isOffline={isOffline}
-              onSettleBatch={handleSettleBatch}
-              onSettleSingle={handleSettleSingleQueued}
-              onRemoveItem={handleRemoveQueued}
-            />
-          )}
+            {activeTab === 'queue' && (
+              <QueueTab
+                items={queuedItems}
+                chainCache={chainCache}
+                isOffline={isOffline}
+                onSettleBatch={handleSettleBatch}
+                onSettleSingle={handleSettleSingleQueued}
+                onRemoveItem={handleRemoveQueued}
+              />
+            )}
 
-          {activeTab === 'receipts' && (
-            <ReceiptsTab
-              chainCache={chainCache}
-              isOffline={isOffline}
-              pocketAddress={pocket.address}
-              walletAddress={walletAddress}
-              onChainReceipts={onChainReceipts}
-              localSettled={localSettled}
-              signedOutbox={signedOutbox}
-              onRefreshReceipts={handleRefreshReceipts}
-              onRefundReceipt={handleRefundReceipt}
-              onCancelNonce={handleCancelNonce}
-            />
-          )}
-        </main>
+            {activeTab === 'receipts' && (
+              <ReceiptsTab
+                chainCache={chainCache}
+                isOffline={isOffline}
+                pocketAddress={pocket.address}
+                walletAddress={walletAddress}
+                onChainReceipts={onChainReceipts}
+                localSettled={localSettled}
+                signedOutbox={signedOutbox}
+                onRefreshReceipts={handleRefreshReceipts}
+                onRefundReceipt={handleRefundReceipt}
+                onCancelNonce={handleCancelNonce}
+              />
+            )}
+          </main>
+        )}
+
+        <NavigationOverlay
+          open={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          onGoLanding={(sectionId) => navigateToLanding(sectionId)}
+          onGoAppTab={(tab) => navigateToApp(tab)}
+          onOpenNetworkModal={() => setNetworkModalOpen(true)}
+          onToggleAirGapLock={handleToggleAirGapLock}
+          isOffline={isOffline}
+        />
 
         <NetworkConfigModal
           open={networkModalOpen}

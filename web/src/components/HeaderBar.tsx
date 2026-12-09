@@ -1,23 +1,33 @@
+import { useEffect, useState } from 'react';
 import type { Address } from 'viem';
 import {
   AirplaneTilt,
+  ArrowRight,
   CellSignalFull,
   GearSix,
+  List,
   PlugsConnected,
   QrCode,
-  Storefront,
-  Stack,
   Receipt,
+  Stack,
+  Storefront,
 } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
 import type { ChainCacheRecord } from '../lib/pocketKey';
 import { shortHex } from '../lib/format';
 
 export type TabId = 'pay' | 'pos' | 'queue' | 'receipts';
+export type ViewMode = 'landing' | 'app';
+export type HeaderSurfaceTone = 'green' | 'light' | 'dark';
 
 interface HeaderBarProps {
+  viewMode: ViewMode;
+  surfaceTone?: HeaderSurfaceTone;
   activeTab: TabId;
   onSelectTab: (tab: TabId) => void;
+  onGoLanding: () => void;
+  onGoApp: (tab?: TabId) => void;
+  onOpenMenu: () => void;
   queuedCount: number;
   browserOnline: boolean;
   airGapLocked: boolean;
@@ -37,8 +47,13 @@ const TABS: Array<{ id: TabId; label: string; icon: typeof QrCode }> = [
 ];
 
 export function HeaderBar({
+  viewMode,
+  surfaceTone = 'green',
   activeTab,
   onSelectTab,
+  onGoLanding,
+  onGoApp,
+  onOpenMenu,
   queuedCount,
   browserOnline,
   airGapLocked,
@@ -50,39 +65,147 @@ export function HeaderBar({
   onOpenNetworkModal,
 }: HeaderBarProps) {
   const isOffline = !browserOnline || airGapLocked;
+  const [landingScrolled, setLandingScrolled] = useState(false);
 
+  useEffect(() => {
+    if (viewMode !== 'landing') {
+      setLandingScrolled(false);
+      return;
+    }
+    const onScroll = () => setLandingScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [viewMode]);
+
+  // Cash App signature floating minimal header on the Landing Page
+  if (viewMode === 'landing') {
+    const onGreen = surfaceTone === 'green';
+    const onDark = surfaceTone === 'dark';
+    const showBackdrop = landingScrolled || !onGreen;
+
+    const headerBackdropClass = !showBackdrop
+      ? 'bg-transparent border-b border-transparent'
+      : onDark
+        ? 'bg-black/88 backdrop-blur-md border-b border-white/[0.08]'
+        : onGreen
+          ? 'bg-[#00E013]/90 backdrop-blur-md border-b border-black/[0.06]'
+          : 'bg-white/92 backdrop-blur-md border-b border-black/[0.07]';
+
+    return (
+      <header className={`fixed top-0 inset-x-0 z-40 transition-colors duration-200 ${headerBackdropClass}`}>
+        <div
+          className={`max-w-[1400px] mx-auto px-5 sm:px-8 flex items-center justify-between transition-[height] duration-200 ${
+            showBackdrop ? 'h-16' : 'h-[72px]'
+          }`}
+        >
+          {/* Polarity-adaptive Brand Tile */}
+          <button
+            type="button"
+            onClick={onGoLanding}
+            aria-label="Glyph Home"
+            className="inline-flex items-center gap-2.5 cursor-pointer group"
+          >
+            {onGreen ? (
+              <span className="w-9 h-9 rounded-[10px] bg-black flex items-center justify-center transition-transform group-hover:scale-105">
+                <QrCode size={20} weight="bold" className="text-[#00E013]" />
+              </span>
+            ) : (
+              <img
+                src={`${import.meta.env.BASE_URL}icons/icon.svg`}
+                alt="Glyph"
+                className="w-9 h-9 rounded-[10px] transition-transform group-hover:scale-105"
+              />
+            )}
+            <span
+              className={`hidden sm:inline text-sm font-medium tracking-tight transition-colors ${
+                onDark ? 'text-white' : 'text-black'
+              }`}
+            >
+              Glyph
+            </span>
+          </button>
+
+          {/* Compact Cash-style Pill Cluster */}
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => onGoApp('pay')}
+              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium transition-all active:scale-[0.98] cursor-pointer whitespace-nowrap ${
+                onGreen
+                  ? 'bg-white hover:bg-white/90 text-black'
+                  : 'bg-[#00E013] hover:bg-[#00C811] text-black'
+              }`}
+            >
+              <span>Open App</span>
+              <ArrowRight size={13} weight="bold" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onGoApp('pos')}
+              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium transition-all active:scale-[0.98] cursor-pointer whitespace-nowrap ${
+                onDark
+                  ? 'bg-[#121212] hover:bg-[#1E1E1E] text-white border border-white/20'
+                  : 'bg-black hover:bg-[#1C1C1C] text-white'
+              }`}
+            >
+              <span>POS</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenMenu}
+              aria-label="Open navigation menu"
+              className={`w-9 h-9 rounded-full flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
+                onDark
+                  ? 'bg-[#121212] hover:bg-[#1E1E1E] text-white border border-white/20'
+                  : 'bg-black hover:bg-[#1C1C1C] text-white'
+              }`}
+            >
+              <List size={17} weight="bold" />
+            </button>
+          </div>
+        </div>
+      </header>
+    );
+  }
+
+  // Interactive Terminal App Header (crisp Cash-App white/black/green fintech shell)
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#090A0C]/90 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          {/* Brand */}
-          <div className="flex items-center gap-3 shrink-0">
+      <header className="sticky top-0 z-40 border-b border-black/[0.07] bg-white/90 backdrop-blur-md">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+          {/* Brand -> returns to Landing */}
+          <button
+            type="button"
+            onClick={onGoLanding}
+            title="Back to Glyph Landing Page"
+            className="flex items-center gap-2.5 shrink-0 cursor-pointer group"
+          >
             <img
               src={`${import.meta.env.BASE_URL}icons/icon.svg`}
               alt="Glyph"
-              className="w-8 h-8 rounded-lg border border-white/10"
+              className="w-8 h-8 rounded-[9px] transition-transform group-hover:scale-105"
             />
             <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold tracking-tight text-[#F2F4F7]">GLYPH</span>
-              <span className="hidden xl:inline text-[11px] tabular-mono text-[#6B7685] border border-white/[0.07] rounded px-1.5 py-0.5 bg-[#0D0F12]">
-                EIP-3009
-              </span>
+              <span className="text-sm font-semibold tracking-tight text-black">Glyph</span>
               {swReady && (
                 <span
                   title="Service Worker active: PWA assets cached for Airplane Mode"
-                  className="hidden xl:inline-flex items-center gap-1 text-[10px] tabular-mono text-[#5EEAD4] border border-[#14b8a6]/30 rounded px-1.5 py-0.5 bg-[#0f766e]/15"
+                  className="hidden xl:inline-flex items-center gap-1 text-[10px] tabular-mono text-black bg-[#00E013]/20 border border-[#00E013]/50 rounded-full px-2 py-0.5 font-medium"
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#14b8a6]" />
-                  PWA CACHED
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#00C811]" />
+                  OFFLINE READY
                 </span>
               )}
             </div>
-          </div>
+          </button>
 
-          {/* Desktop 4-tab rail */}
+          {/* Desktop 4-Tab Capsule Rail */}
           <nav
-            aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-1 rounded-full bg-[#0D0F12] border border-white/[0.06] p-1"
+            aria-label="Primary terminal navigation"
+            className="hidden md:flex items-center gap-1 rounded-full bg-[#F2F3F4] border border-black/[0.05] p-1"
           >
             {TABS.map((tab) => {
               const Icon = tab.icon;
@@ -92,15 +215,15 @@ export function HeaderBar({
                   key={tab.id}
                   type="button"
                   onClick={() => onSelectTab(tab.id)}
-                  className={`relative inline-flex items-center gap-2 rounded-full px-3 lg:px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                    active ? 'text-[#041B19]' : 'text-[#9AA4B2] hover:text-[#F2F4F7]'
+                  className={`relative inline-flex items-center gap-1.5 rounded-full px-3 lg:px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                    active ? 'text-white' : 'text-[#52525B] hover:text-black'
                   }`}
                 >
                   {active && (
                     <motion.span
-                      layoutId="glyph-desktop-tab-pill"
-                      transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                      className="absolute inset-0 rounded-full bg-[#14b8a6]"
+                      layoutId="glyph-cash-tab-pill"
+                      transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                      className="absolute inset-0 rounded-full bg-black"
                     />
                   )}
                   <span className="relative z-10 inline-flex items-center gap-1.5">
@@ -108,10 +231,8 @@ export function HeaderBar({
                     <span>{tab.label}</span>
                     {tab.id === 'queue' && queuedCount > 0 && (
                       <span
-                        className={`tabular-mono text-[10px] px-1.5 py-0.2 rounded-full ${
-                          active
-                            ? 'bg-[#041B19]/20 text-[#041B19]'
-                            : 'bg-[#14b8a6]/15 text-[#14b8a6]'
+                        className={`tabular-mono text-[10px] font-semibold px-1.5 py-0.2 rounded-full ${
+                          active ? 'bg-[#00E013] text-black' : 'bg-black text-white'
                         }`}
                       >
                         {queuedCount}
@@ -123,8 +244,8 @@ export function HeaderBar({
             })}
           </nav>
 
-          {/* Connectivity + Network */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Right Action Cluster */}
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={onToggleAirGapLock}
@@ -135,27 +256,24 @@ export function HeaderBar({
                     ? 'Click to disengage Air-Gap Lock'
                     : 'Click to engage Air-Gap Lock (blocks all RPC calls)'
               }
-              className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[11px] font-medium border transition-all active:scale-[0.98] cursor-pointer whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium transition-all active:scale-[0.98] cursor-pointer whitespace-nowrap ${
                 isOffline
-                  ? 'bg-[#0f766e]/25 border-[#14b8a6]/60 text-[#5EEAD4]'
-                  : 'bg-[#14181D] border-white/[0.08] text-[#CBD5E1] hover:border-white/20'
+                  ? 'bg-[#00E013] text-black font-semibold'
+                  : 'bg-[#F2F3F4] hover:bg-[#E7E9EB] text-black border border-black/[0.07]'
               }`}
             >
               {isOffline ? (
                 <>
-                  <AirplaneTilt size={14} weight="fill" className="text-[#14b8a6]" />
+                  <AirplaneTilt size={14} weight="fill" />
                   <span className="tabular-mono">OFFLINE</span>
-                  <span className="hidden sm:inline text-[#99F6E4]/80 border-l border-[#14b8a6]/30 pl-2">
+                  <span className="hidden xl:inline border-l border-black/25 pl-1.5">
                     AIR-GAPPED READY
                   </span>
                 </>
               ) : (
                 <>
-                  <CellSignalFull size={14} className="text-[#14b8a6]" />
+                  <CellSignalFull size={14} className="text-[#00B810]" />
                   <span className="tabular-mono">ONLINE</span>
-                  <span className="hidden lg:inline text-[#6B7685] border-l border-white/10 pl-2">
-                    LOCK AIR-GAP
-                  </span>
                 </>
               )}
             </button>
@@ -167,9 +285,9 @@ export function HeaderBar({
                   onConnectWallet().catch(() => onOpenNetworkModal());
                 }}
                 title="Connect Browser Wallet (MetaMask)"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#0f766e]/25 hover:bg-[#0f766e]/40 border border-[#14b8a6]/45 px-2.5 lg:px-3 py-1.5 text-[11px] font-medium text-[#5EEAD4] transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#00E013] hover:bg-[#00C811] text-black px-3 py-1.5 text-[11px] font-medium transition-all active:scale-[0.98] cursor-pointer whitespace-nowrap"
               >
-                <PlugsConnected size={14} className="text-[#14b8a6]" />
+                <PlugsConnected size={14} weight="bold" />
                 <span className="hidden lg:inline">Connect Wallet</span>
                 <span className="hidden sm:inline lg:hidden">Connect</span>
               </button>
@@ -179,9 +297,9 @@ export function HeaderBar({
               type="button"
               onClick={onOpenNetworkModal}
               title="Network & EIP-712 Domain Settings"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#14181D] hover:bg-[#1C2128] border border-white/[0.08] px-2.5 lg:px-3 py-1.5 text-[11px] tabular-mono text-[#CBD5E1] transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-full bg-black hover:bg-[#1C1C1C] text-white px-3 py-1.5 text-[11px] tabular-mono transition-colors cursor-pointer whitespace-nowrap"
             >
-              <GearSix size={14} className="text-[#14b8a6]" />
+              <GearSix size={13} className="text-[#00E013]" />
               <span className="hidden xl:inline">
                 {chainCache.networkKey === 'qday_aevum' ? 'QDay 44005' : 'Anvil 31337'}
               </span>
@@ -189,19 +307,28 @@ export function HeaderBar({
                 {chainCache.networkKey === 'qday_aevum' ? 'QDay' : 'Anvil'}
               </span>
               {walletAddress && (
-                <span className="hidden md:inline text-[#6B7685] border-l border-white/10 pl-1.5">
+                <span className="hidden md:inline text-white/70 border-l border-white/20 pl-1.5">
                   {shortHex(walletAddress, 4, 3)}
                 </span>
               )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenMenu}
+              aria-label="Open navigation menu"
+              className="w-8 h-8 rounded-full bg-[#F2F3F4] hover:bg-[#E5E7EB] border border-black/[0.07] text-black flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <List size={15} weight="bold" />
             </button>
           </div>
         </div>
       </header>
 
-      {/* Mobile bottom hardware dock */}
+      {/* Mobile bottom Cash-App navigation dock */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/[0.08] bg-[#0D0F12]/95 backdrop-blur-md px-2 pb-[env(safe-area-inset-bottom)]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-black/[0.08] bg-white/95 backdrop-blur-md px-2 pb-[env(safe-area-inset-bottom)]"
       >
         <div className="grid grid-cols-4 gap-1 py-1.5">
           {TABS.map((tab) => {
@@ -212,14 +339,14 @@ export function HeaderBar({
                 key={tab.id}
                 type="button"
                 onClick={() => onSelectTab(tab.id)}
-                className={`relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-2 text-[11px] font-medium transition-colors cursor-pointer ${
-                  active ? 'text-[#14b8a6] bg-[#14b8a6]/10' : 'text-[#8C96A5]'
+                className={`relative flex flex-col items-center justify-center gap-0.5 rounded-2xl py-2 text-[11px] font-medium transition-colors cursor-pointer ${
+                  active ? 'text-black bg-[#00E013]/20 font-semibold' : 'text-[#71717A]'
                 }`}
               >
                 <div className="relative">
                   <Icon size={19} weight={active ? 'fill' : 'regular'} />
                   {tab.id === 'queue' && queuedCount > 0 && (
-                    <span className="absolute -top-1 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#14b8a6] text-[#041B19] text-[10px] font-bold tabular-mono flex items-center justify-center">
+                    <span className="absolute -top-1 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-black text-[#00E013] text-[10px] font-bold tabular-mono flex items-center justify-center">
                       {queuedCount}
                     </span>
                   )}
