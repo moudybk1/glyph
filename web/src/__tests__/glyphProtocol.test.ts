@@ -29,11 +29,20 @@ import {
   verifyGlyphOffline,
 } from '../lib/eip3009';
 import {
+  assertReceiptSucceeded,
   buildLogBlockRanges,
+  chunkBatchItems,
   decodeBatchFailureReason,
   fetchSettledReceiptsFromRpc,
+  MAX_BATCH_SETTLE_SIZE,
+  settleBatchOnChain,
 } from '../lib/settlement';
-import { ERC3009_ABI, GLYPH_ROUTER_ABI, LOCAL_ANVIL_NETWORK } from '../lib/networks';
+import {
+  ERC3009_ABI,
+  GLYPH_ROUTER_ABI,
+  LOCAL_ANVIL_NETWORK,
+  ZERO_ADDRESS,
+} from '../lib/networks';
 
 const BUYER_PK =
   '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80' as Hex; // Anvil #0
@@ -171,6 +180,120 @@ describe('Glyph 186-byte binary codec & local EIP-3009 cryptography', () => {
 
     const stdMsg = `0x08c379a0${encodeAbiParameters([{ type: 'string' }], ['Authorization expired']).slice(2)}` as Hex;
     expect(decodeBatchFailureReason(stdMsg)).toBe('Authorization expired');
+  });
+
+  it('rejects reverted on-chain transaction receipts (Issue #1 regression)', () => {
+    const sampleHash = (`0x${'ab'.repeat(32)}`) as Hex;
+    expect(() =>
+      assertReceiptSucceeded({ status: 'success' }, sampleHash, 'Single glyph settlement')
+    ).not.toThrow();
+    expect(() =>
+      assertReceiptSucceeded({ status: 'reverted' }, sampleHash, 'Single glyph settlement')
+    ).toThrow(/reverted on-chain/i);
+  });
+
+  it('rejects ZERO_ADDRESS merchant, fee >= amount, and unset POS merchant lock (Issue #2 regression)', async () => {
+    const domain = {
+      name: 'tUSD8',
+      version: '2',
+      chainId: 44005,
+      verifyingContract: '0x456569838f1d43009A91ebA4263147Afd7233483' as Address,
+    };
+    const routerAddress = '0x7cf98d82532e3124c89DFc18eBED7a901D4c98d6' as Address;
+    const nowSec = 1_790_000_000;
+
+    // 1. Valid glyph must fail when POS requires merchant address but none is configured
+    const validGlyph = await signOfflineGlyph({
+      pocketPrivateKey: BUYER_PK,
+      merchant: MERCHANT_ADDR,
+      amount: 1_000_000n,
+      maxRelayerFee: 0n,
+      memo: 'Require Merchant Lock',
+      ttlSeconds: 3600,
+      nowSec,
+      routerAddress,
+      domain,
+    });
+    const unsetMerchantRes = await verifyGlyphOffline({
+      glyphString: validGlyph.glyphString,
+      expectedMerchant: undefined,
+      requireMerchant: true,
+      routerAddress,
+      domain,
+      existingNonces: new Set(),
+      nowSec,
+    });
+    expect(unsetMerchantRes.valid).toBe(false);
+    expect(unsetMerchantRes.checks.merchantMatch).toBe(false);
+
+    // 2. Crafted valid EIP-712 signature committing to ZERO_ADDRESS merchant and maxRelayerFee == amount
+    const account = privateKeyToAccount(BUYER_PK);
+    const badAmount = 1_000_000n;
+    const badFee = 1_000_000n;
+    const salt = '0x00112233445566778899aabbccddeeff' as Hex;
+    const memoHash = keccak256(toBytes('evil'));
+    const badNonce = computeCommitmentNonce({
+      merchant: ZERO_ADDRESS,
+      maxRelayerFee: badFee,
+      memoHash,
+      salt,
+    });
+    const sig = await account.signTypedData({
+      domain,
+      types: {
+        ReceiveWithAuthorization: [
+          { name: 'from', type: 'address' },
+          { name: 'to', type: 'address' },
+          { name: 'value', type: 'uint256' },
+          { name: 'validAfter', type: 'uint256' },
+          { name: 'validBefore', type: 'uint256' },
+          { name: 'nonce', type: 'bytes32' },
+        ],
+      },
+      primaryType: 'ReceiveWithAuthorization',
+      message: {
+        from: account.address,
+        to: routerAddress,
+        value: badAmount,
+        validAfter: BigInt(nowSec - 300),
+        validBefore: BigInt(nowSec + 3600),
+        nonce: badNonce,
+      },
+    });
+    const badEncoded = encodeGlyph({
+      version: 1,
+      from: account.address,
+      merchant: ZERO_ADDRESS,
+      amount: badAmount,
+      maxRelayerFee: badFee,
+      validAfter: BigInt(nowSec - 300),
+      validBefore: BigInt(nowSec + 3600),
+      memoHash,
+      salt,
+      v: parseInt(sig.slice(130, 132), 16),
+      r: `0x${sig.slice(2, 66)}` as Hex,
+      s: `0x${sig.slice(66, 130)}` as Hex,
+    });
+    const badVerify = await verifyGlyphOffline({
+      glyphString: badEncoded,
+      routerAddress,
+      domain,
+      existingNonces: new Set(),
+      nowSec,
+    });
+    expect(badVerify.valid).toBe(false);
+    expect(badVerify.checks.formatValid).toBe(false);
+    expect(badVerify.failureReasons.some((r) => /zero address/i.test(r))).toBe(true);
+    expect(badVerify.failureReasons.some((r) => /maxRelayerFee/i.test(r))).toBe(true);
+  });
+
+  it('splits large settleBatch queues into gas-safe chunks (Issue #3 regression)', () => {
+    const items = Array.from({ length: 75 }, (_, i) => i);
+    const chunks = chunkBatchItems(items);
+    expect(MAX_BATCH_SETTLE_SIZE).toBe(30);
+    expect(chunks.map((c) => c.length)).toEqual([30, 30, 15]);
+    expect(chunks.flat()).toEqual(items);
+    expect(() => chunkBatchItems(items, 0)).toThrow();
   });
 
   it('verifies end-to-end TypeScript -> 186B QR -> Solidity GlyphRouter on live Anvil EVM', async () => {
@@ -426,7 +549,51 @@ describe('Glyph 186-byte binary codec & local EIP-3009 cryptography', () => {
     });
     expect(receiptOnChain[6]).toBe(true); // refunded == true
 
-    // 5. Verify chunked fetchSettledReceiptsFromRpc returns all 3 settled receipts cleanly
+    // 5. Verify chunked settleBatchOnChain executes multiple sequential txs cleanly on live Anvil
+    const chunkedGlyphs = await Promise.all(
+      [1, 2, 3, 4, 5].map((n) =>
+        signOfflineGlyph({
+          pocketPrivateKey: BUYER_PK,
+          merchant: MERCHANT_ADDR,
+          amount: 1_0000_0000n,
+          maxRelayerFee: 0n,
+          memo: `Chunked #${n}`,
+          nowSec,
+          routerAddress,
+          domain,
+        })
+      )
+    );
+    const chunkProgressLog: number[] = [];
+    const chunkedBatchRes = await settleBatchOnChain({
+      cache: {
+        networkKey: 'local_anvil',
+        chainId,
+        rpcUrl,
+        explorerUrl: '',
+        tokenAddress,
+        routerAddress,
+        deployBlock: 0,
+        domain,
+        decimals: LOCAL_ANVIL_NETWORK.defaultDecimals,
+        symbol: 'tUSD8',
+        syncedAt: Date.now(),
+      },
+      signer: { mode: 'local_key', privateKey: RELAYER_PK },
+      items: chunkedGlyphs.map((g) => ({ glyph: g.glyph, actualRelayerFee: 0n })),
+      airGapLocked: false,
+      maxBatchSize: 2,
+      onChunkSettled: (p) => {
+        chunkProgressLog.push(p.succeededNonces.length);
+      },
+    });
+    expect(chunkedBatchRes.chunkCount).toBe(3);
+    expect(chunkedBatchRes.txHashes.length).toBe(3);
+    expect(chunkedBatchRes.succeededNonces.length).toBe(5);
+    expect(chunkedBatchRes.failedItems.length).toBe(0);
+    expect(chunkProgressLog).toEqual([2, 2, 1]);
+
+    // 6. Verify chunked fetchSettledReceiptsFromRpc returns all 8 settled receipts cleanly
     const fetchedReceipts = await fetchSettledReceiptsFromRpc(
       {
         networkKey: 'local_anvil',
@@ -443,7 +610,7 @@ describe('Glyph 186-byte binary codec & local EIP-3009 cryptography', () => {
       },
       false
     );
-    expect(fetchedReceipts.length).toBe(3);
+    expect(fetchedReceipts.length).toBe(8);
     const refundedRec = fetchedReceipts.find(
       (r) => r.receiptId.toLowerCase() === single.receiptId.toLowerCase()
     );

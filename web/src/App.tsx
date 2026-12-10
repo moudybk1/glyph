@@ -453,47 +453,59 @@ export default function App() {
     return txHash;
   };
 
-  const handleSettleBatch = async (items: QueuedGlyphRecord[]) => {
+  const handleSettleBatch = async (
+    items: QueuedGlyphRecord[],
+    onProgress?: (progress: { chunkIndex: number; totalChunks: number }) => void
+  ) => {
     const batchInputs = items.map((item) => ({
       glyph: deserializeGlyphPayload(item.payload),
       actualRelayerFee: BigInt(item.actualRelayerFee),
     }));
+    const itemByNonce = new Map(
+      items.map((item) => [item.commitmentNonce.toLowerCase(), item])
+    );
 
     const result = await settleBatchOnChain({
       cache: chainCache,
       signer: getExecutionSigner('relayer'),
       items: batchInputs,
       airGapLocked,
+      onChunkSettled: async (chunk) => {
+        onProgress?.({ chunkIndex: chunk.chunkIndex + 1, totalChunks: chunk.totalChunks });
+
+        for (const nonce of chunk.succeededNonces) {
+          const matched = itemByNonce.get(nonce.toLowerCase());
+          if (matched) {
+            await upsertQueuedGlyph({
+              ...matched,
+              status: 'SETTLED',
+              settledAt: Date.now(),
+              txHash: chunk.txHash,
+              errorReason: undefined,
+            });
+          }
+        }
+        for (const failed of chunk.failedItems) {
+          const matched = itemByNonce.get(failed.nonce.toLowerCase());
+          if (matched) {
+            await upsertQueuedGlyph({
+              ...matched,
+              status: 'FAILED',
+              txHash: chunk.txHash,
+              errorReason: failed.reason,
+            });
+          }
+        }
+
+        // Persist and refresh UI immediately after every chunk so partial multi-tx batches never lose state
+        setQueuedItems(await listQueuedGlyphs(chainCache.networkKey));
+      },
     });
 
-    const succeededSet = new Set(result.succeededNonces.map((n) => n.toLowerCase()));
-    const failedMap = new Map(
-      result.failedItems.map((f) => [f.nonce.toLowerCase(), f.reason])
-    );
-
-    for (const item of items) {
-      const key = item.commitmentNonce.toLowerCase();
-      if (succeededSet.has(key)) {
-        await upsertQueuedGlyph({
-          ...item,
-          status: 'SETTLED',
-          settledAt: Date.now(),
-          txHash: result.txHash,
-          errorReason: undefined,
-        });
-      } else if (failedMap.has(key)) {
-        await upsertQueuedGlyph({
-          ...item,
-          status: 'FAILED',
-          txHash: result.txHash,
-          errorReason: failedMap.get(key),
-        });
-      }
-    }
-
-    setQueuedItems(await listQueuedGlyphs(chainCache.networkKey));
     return {
       txHash: result.txHash,
+      txHashes: result.txHashes,
+      chunkCount: result.chunkCount,
       succeeded: result.succeededNonces.length,
       failed: result.failedItems.length,
     };

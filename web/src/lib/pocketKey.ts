@@ -203,7 +203,11 @@ export function getPosMerchantAddress(networkKey: NetworkProfile['key']): Addres
   return '';
 }
 
-export function setPosMerchantAddress(networkKey: NetworkProfile['key'], addr: Address) {
+export function setPosMerchantAddress(networkKey: NetworkProfile['key'], addr: Address | '') {
+  if (!addr) {
+    localStorage.removeItem(merchantStorageKey(networkKey));
+    return;
+  }
   localStorage.setItem(merchantStorageKey(networkKey), addr);
 }
 

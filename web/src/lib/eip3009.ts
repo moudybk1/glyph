@@ -12,7 +12,7 @@ import {
 } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { decodeGlyph, encodeGlyph, GLYPH_VERSION, type SignedGlyph } from './glyphCodec';
-import type { Eip712DomainCache } from './networks';
+import { ZERO_ADDRESS, type Eip712DomainCache } from './networks';
 
 export const GLYPH_TAG = keccak256(toHex('GLYPH_EIP3009_V1'));
 export const CLOCK_SKEW_GRACE_SECONDS = 300; // 5-minute buffer per Section 8
@@ -211,6 +211,7 @@ export interface OfflineVerificationResult {
 export async function verifyGlyphOffline(params: {
   glyphString: string;
   expectedMerchant?: Address;
+  requireMerchant?: boolean;
   routerAddress: Address;
   domain: Eip712DomainCache;
   existingNonces: Set<string>;
@@ -231,6 +232,15 @@ export async function verifyGlyphOffline(params: {
   const signatureBytes = (`0x${glyph.r.slice(2)}${glyph.s.slice(2)}${glyph.v
     .toString(16)
     .padStart(2, '0')}`) as Hex;
+
+  // Enforce the exact protocol invariants that GlyphRouter._settle enforces on-chain
+  const fromNonZero = getAddress(glyph.from) !== ZERO_ADDRESS;
+  const merchantNonZero = getAddress(glyph.merchant) !== ZERO_ADDRESS;
+  const amountPositive = glyph.amount > 0n;
+  const feeWithinAmount = glyph.maxRelayerFee >= 0n && glyph.maxRelayerFee < glyph.amount;
+  const windowOrdered = glyph.validAfter < glyph.validBefore;
+  const formatValid =
+    fromNonZero && merchantNonZero && amountPositive && feeWithinAmount && windowOrdered;
 
   let signatureValid = false;
   try {
@@ -260,20 +270,41 @@ export async function verifyGlyphOffline(params: {
 
   const merchantMatch = params.expectedMerchant
     ? getAddress(glyph.merchant) === getAddress(params.expectedMerchant)
-    : true;
+    : !params.requireMerchant;
   const timeValid = glyph.validAfter < nowSec && nowSec < glyph.validBefore;
   const nonceUnique = !params.existingNonces.has(commitmentNonce.toLowerCase());
 
   const failureReasons: string[] = [];
+  if (!fromNonZero) {
+    failureReasons.push('Buyer address (from) cannot be the zero address.');
+  }
+  if (!merchantNonZero) {
+    failureReasons.push('Merchant address cannot be the zero address.');
+  }
+  if (!amountPositive) {
+    failureReasons.push('Payment amount must be greater than zero.');
+  }
+  if (!feeWithinAmount) {
+    failureReasons.push('maxRelayerFee must be strictly less than payment amount.');
+  }
+  if (!windowOrdered) {
+    failureReasons.push('Invalid validity window (validAfter >= validBefore).');
+  }
   if (!signatureValid) {
     failureReasons.push(
       'EIP-712 signature failed ecrecover against cached tUSD8 domain and GlyphRouter.'
     );
   }
   if (!merchantMatch) {
-    failureReasons.push(
-      `Merchant mismatch: glyph commits to ${glyph.merchant}, expected ${params.expectedMerchant}.`
-    );
+    if (!params.expectedMerchant && params.requireMerchant) {
+      failureReasons.push(
+        'POS Receiving Merchant Address is not configured. Set your merchant address before accepting payments.'
+      );
+    } else {
+      failureReasons.push(
+        `Merchant mismatch: glyph commits to ${glyph.merchant}, expected ${params.expectedMerchant}.`
+      );
+    }
   }
   if (!timeValid) {
     if (nowSec <= glyph.validAfter) {
@@ -286,7 +317,7 @@ export async function verifyGlyphOffline(params: {
     failureReasons.push('Duplicate commitmentNonce detected in local IndexedDB queue.');
   }
 
-  const valid = signatureValid && merchantMatch && timeValid && nonceUnique;
+  const valid = formatValid && signatureValid && merchantMatch && timeValid && nonceUnique;
   const verifiedLatencyMs = Math.max(0.1, Number((performance.now() - start).toFixed(2)));
 
   return {
@@ -295,7 +326,7 @@ export async function verifyGlyphOffline(params: {
     commitmentNonce,
     receiptId,
     checks: {
-      formatValid: true,
+      formatValid,
       signatureValid,
       merchantMatch,
       timeValid,

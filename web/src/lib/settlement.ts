@@ -282,6 +282,47 @@ function assertRouterConfigured(routerAddress: Address) {
   }
 }
 
+/**
+ * Safe per-transaction batch limit calibrated to QDay Aevum's 30,000,000 block gas limit.
+ * At ~188k-220k gas per settled glyph, 30 items consume ~6.0M-6.6M gas (~22% of block cap),
+ * eliminating out-of-gas reverts on large dual-offline POS queues.
+ */
+export const MAX_BATCH_SETTLE_SIZE = 30;
+
+export function chunkBatchItems<T>(items: readonly T[], maxBatchSize = MAX_BATCH_SETTLE_SIZE): T[][] {
+  if (maxBatchSize <= 0 || !Number.isFinite(maxBatchSize)) {
+    throw new Error('maxBatchSize must be a positive integer');
+  }
+  const size = Math.floor(maxBatchSize);
+  const chunks: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    chunks.push(items.slice(i, i + size));
+  }
+  return chunks;
+}
+
+export function assertReceiptSucceeded(
+  receipt: { status: string },
+  hash: Hex,
+  action: string
+): void {
+  if (receipt.status !== 'success') {
+    throw new Error(
+      `${action} transaction reverted on-chain (tx: ${hash}). Local state was not updated.`
+    );
+  }
+}
+
+async function waitForSuccessfulReceipt(
+  publicClient: ReturnType<typeof createPublicClient>,
+  hash: Hex,
+  action: string
+) {
+  const receipt = await publicClient.waitForTransactionReceipt({ hash });
+  assertReceiptSucceeded(receipt, hash, action);
+  return receipt;
+}
+
 export function toContractPayload(g: SignedGlyph, actualRelayerFee: bigint) {
   return {
     from: getAddress(g.from),
@@ -322,7 +363,7 @@ export async function mintDemoTokensOnAnvil(params: {
       to: pocket,
       value: 100_000_000_000_000_000n,
     });
-    await publicClient.waitForTransactionReceipt({ hash: gasHash });
+    await waitForSuccessfulReceipt(publicClient, gasHash, 'Demo gas funding');
   }
 
   const mintHash = await walletClient.writeContract({
@@ -331,7 +372,7 @@ export async function mintDemoTokensOnAnvil(params: {
     functionName: 'mint',
     args: [pocket, params.amount],
   });
-  await publicClient.waitForTransactionReceipt({ hash: mintHash });
+  await waitForSuccessfulReceipt(publicClient, mintHash, 'Demo faucet mint');
   return mintHash;
 }
 
@@ -353,7 +394,7 @@ export async function topUpPocketKey(params: {
     functionName: 'transfer',
     args: [getAddress(params.pocketAddress), params.amount],
   });
-  await publicClient.waitForTransactionReceipt({ hash });
+  await waitForSuccessfulReceipt(publicClient, hash, 'Pocket Key top-up');
   return hash;
 }
 
@@ -398,7 +439,7 @@ export async function withdrawPocketGaslessOnChain(params: {
       auth.s,
     ],
   });
-  await publicClient.waitForTransactionReceipt({ hash });
+  await waitForSuccessfulReceipt(publicClient, hash, '0-gas Pocket Key sweep');
   return hash;
 }
 
@@ -421,7 +462,7 @@ export async function settleSingleOnChain(params: {
     functionName: 'settleGlyph',
     args: [toContractPayload(params.glyph, params.actualRelayerFee)],
   });
-  const receipt = await publicClient.waitForTransactionReceipt({ hash });
+  const receipt = await waitForSuccessfulReceipt(publicClient, hash, 'Single glyph settlement');
 
   let receiptId: Hex | undefined;
   for (const log of receipt.logs) {
@@ -441,8 +482,18 @@ export async function settleSingleOnChain(params: {
   return { txHash: hash, receiptId };
 }
 
+export interface BatchChunkProgress {
+  chunkIndex: number;
+  totalChunks: number;
+  txHash: Hex;
+  succeededNonces: Hex[];
+  failedItems: Array<{ nonce: Hex; reason: string }>;
+}
+
 export interface BatchSettlementResult {
   txHash: Hex;
+  txHashes: Hex[];
+  chunkCount: number;
   succeededNonces: Hex[];
   failedItems: Array<{ nonce: Hex; reason: string }>;
 }
@@ -483,48 +534,88 @@ export async function settleBatchOnChain(params: {
   signer: ExecutionSigner;
   items: Array<{ glyph: SignedGlyph; actualRelayerFee: bigint }>;
   airGapLocked: boolean;
+  maxBatchSize?: number;
+  onChunkSettled?: (progress: BatchChunkProgress) => Promise<void> | void;
 }): Promise<BatchSettlementResult> {
   assertRouterConfigured(params.cache.routerAddress);
+  if (params.items.length === 0) {
+    throw new Error('Cannot execute settleBatch with an empty queue.');
+  }
+
   const { publicClient, walletClient } = await getWalletExecutionContext(
     params.cache,
     params.signer,
     params.airGapLocked
   );
-  const payloads = params.items.map((item) =>
-    toContractPayload(item.glyph, item.actualRelayerFee)
-  );
-  const hash = await walletClient.writeContract({
-    address: getAddress(params.cache.routerAddress),
-    abi: GLYPH_ROUTER_ABI,
-    functionName: 'settleBatch',
-    args: [payloads],
-  });
-  const receipt = await publicClient.waitForTransactionReceipt({ hash });
 
+  const chunks = chunkBatchItems(params.items, params.maxBatchSize ?? MAX_BATCH_SETTLE_SIZE);
+  const txHashes: Hex[] = [];
   const succeededNonces: Hex[] = [];
   const failedItems: Array<{ nonce: Hex; reason: string }> = [];
 
-  for (const log of receipt.logs) {
-    try {
-      const decoded = decodeEventLog({
-        abi: GLYPH_ROUTER_ABI,
-        data: log.data,
-        topics: log.topics,
-      });
-      if (decoded.eventName === 'GlyphSettled') {
-        succeededNonces.push(decoded.args.nonce);
-      } else if (decoded.eventName === 'GlyphBatchItemFailed') {
-        failedItems.push({
-          nonce: decoded.args.nonce,
-          reason: decodeBatchFailureReason(decoded.args.reason),
+  for (let chunkIndex = 0; chunkIndex < chunks.length; chunkIndex++) {
+    const chunk = chunks[chunkIndex];
+    const payloads = chunk.map((item) =>
+      toContractPayload(item.glyph, item.actualRelayerFee)
+    );
+    const hash = await walletClient.writeContract({
+      address: getAddress(params.cache.routerAddress),
+      abi: GLYPH_ROUTER_ABI,
+      functionName: 'settleBatch',
+      args: [payloads],
+    });
+    const receipt = await waitForSuccessfulReceipt(
+      publicClient,
+      hash,
+      `Batch settlement (${chunkIndex + 1}/${chunks.length})`
+    );
+
+    const chunkSucceeded: Hex[] = [];
+    const chunkFailed: Array<{ nonce: Hex; reason: string }> = [];
+
+    for (const log of receipt.logs) {
+      try {
+        const decoded = decodeEventLog({
+          abi: GLYPH_ROUTER_ABI,
+          data: log.data,
+          topics: log.topics,
         });
+        if (decoded.eventName === 'GlyphSettled') {
+          chunkSucceeded.push(decoded.args.nonce);
+          succeededNonces.push(decoded.args.nonce);
+        } else if (decoded.eventName === 'GlyphBatchItemFailed') {
+          const failure = {
+            nonce: decoded.args.nonce,
+            reason: decodeBatchFailureReason(decoded.args.reason),
+          };
+          chunkFailed.push(failure);
+          failedItems.push(failure);
+        }
+      } catch {
+        // Ignore unrelated token Transfer / AuthorizationUsed logs
       }
-    } catch {
-      // Ignore unrelated token Transfer / AuthorizationUsed logs
+    }
+
+    txHashes.push(hash);
+
+    if (params.onChunkSettled) {
+      await params.onChunkSettled({
+        chunkIndex,
+        totalChunks: chunks.length,
+        txHash: hash,
+        succeededNonces: chunkSucceeded,
+        failedItems: chunkFailed,
+      });
     }
   }
 
-  return { txHash: hash, succeededNonces, failedItems };
+  return {
+    txHash: txHashes[txHashes.length - 1],
+    txHashes,
+    chunkCount: chunks.length,
+    succeededNonces,
+    failedItems,
+  };
 }
 
 /**
@@ -548,7 +639,7 @@ export async function cancelGlyphOnChain(params: {
     functionName: 'cancelGlyph',
     args: [params.nonce],
   });
-  await publicClient.waitForTransactionReceipt({ hash });
+  await waitForSuccessfulReceipt(publicClient, hash, 'Glyph cancellation');
   return hash;
 }
 
@@ -582,7 +673,7 @@ export async function cancelAuthorizationGaslessOnChain(params: {
     functionName: 'cancelAuthorization',
     args: [signed.authorizer, signed.nonce, signed.v, signed.r, signed.s],
   });
-  await publicClient.waitForTransactionReceipt({ hash });
+  await waitForSuccessfulReceipt(publicClient, hash, '0-gas EIP-3009 cancellation');
   return hash;
 }
 
@@ -617,7 +708,7 @@ export async function refundGlyphOnChain(params: {
       functionName: 'approve',
       args: [routerAddr, params.amount],
     });
-    await publicClient.waitForTransactionReceipt({ hash: approveHash });
+    await waitForSuccessfulReceipt(publicClient, approveHash, 'Refund token approval');
   }
 
   const refundHash = await walletClient.writeContract({
@@ -626,7 +717,7 @@ export async function refundGlyphOnChain(params: {
     functionName: 'refundGlyph',
     args: [params.receiptId],
   });
-  await publicClient.waitForTransactionReceipt({ hash: refundHash });
+  await waitForSuccessfulReceipt(publicClient, refundHash, 'Merchant refund');
   return refundHash;
 }
 

@@ -17,6 +17,7 @@ import {
   shortHex,
 } from '../lib/format';
 import { explorerTxUrl, ZERO_ADDRESS } from '../lib/networks';
+import { MAX_BATCH_SETTLE_SIZE } from '../lib/settlement';
 import {
   AnimatedAlert,
   AppCard,
@@ -30,8 +31,13 @@ interface QueueTabProps {
   items: QueuedGlyphRecord[];
   chainCache: ChainCacheRecord;
   isOffline: boolean;
-  onSettleBatch: (items: QueuedGlyphRecord[]) => Promise<{
+  onSettleBatch: (
+    items: QueuedGlyphRecord[],
+    onProgress?: (progress: { chunkIndex: number; totalChunks: number }) => void
+  ) => Promise<{
     txHash: Hex;
+    txHashes: Hex[];
+    chunkCount: number;
     succeeded: number;
     failed: number;
   }>;
@@ -50,8 +56,14 @@ export function QueueTab({
   const reduceMotion = useReducedMotion();
   const [nowSec, setNowSec] = useState<number>(() => Math.floor(Date.now() / 1000));
   const [busy, setBusy] = useState(false);
+  const [chunkProgress, setChunkProgress] = useState<{
+    chunkIndex: number;
+    totalChunks: number;
+  } | null>(null);
   const [batchSummary, setBatchSummary] = useState<{
     txHash: Hex;
+    txHashes: Hex[];
+    chunkCount: number;
     succeeded: number;
     failed: number;
   } | null>(null);
@@ -63,6 +75,7 @@ export function QueueTab({
   }, []);
 
   const pendingItems = items.filter((item) => item.status === 'QUEUED');
+  const estimatedTxCount = Math.max(1, Math.ceil(pendingItems.length / MAX_BATCH_SETTLE_SIZE));
   const totalQueuedAmount = pendingItems.reduce(
     (acc, item) => acc + BigInt(item.payload.amount),
     0n
@@ -75,13 +88,17 @@ export function QueueTab({
     setBusy(true);
     setErrorMsg('');
     setBatchSummary(null);
+    setChunkProgress(
+      estimatedTxCount > 1 ? { chunkIndex: 0, totalChunks: estimatedTxCount } : null
+    );
     try {
-      const res = await onSettleBatch(pendingItems);
+      const res = await onSettleBatch(pendingItems, (p) => setChunkProgress(p));
       setBatchSummary(res);
     } catch (err) {
       setErrorMsg(extractErrorMessage(err));
     } finally {
       setBusy(false);
+      setChunkProgress(null);
     }
   };
 
@@ -139,7 +156,13 @@ export function QueueTab({
           >
             <PaperPlaneTilt size={16} weight="fill" />
             <span>
-              {busy ? 'Executing settleBatch...' : `Settle All in 1 Tx (${pendingItems.length})`}
+              {busy
+                ? chunkProgress && chunkProgress.totalChunks > 1
+                  ? `Settling batch ${Math.min(chunkProgress.chunkIndex + 1, chunkProgress.totalChunks)}/${chunkProgress.totalChunks}...`
+                  : 'Executing settleBatch...'
+                : estimatedTxCount > 1
+                  ? `Settle All in ${estimatedTxCount} Txs (${pendingItems.length})`
+                  : `Settle All in 1 Tx (${pendingItems.length})`}
             </span>
           </GlyphButton>
         </div>
@@ -152,22 +175,32 @@ export function QueueTab({
               <div className="flex items-center gap-2.5 font-medium">
                 <CheckCircle size={18} weight="fill" className="text-[#00A30E] shrink-0" />
                 <span>
-                  Fault-isolated settleBatch complete:{' '}
+                  Fault-isolated settleBatch complete
+                  {batchSummary.chunkCount > 1 ? ` across ${batchSummary.chunkCount} txs` : ''}:{' '}
                   <strong className="tabular-mono">{batchSummary.succeeded}</strong> succeeded,{' '}
                   <strong className="tabular-mono">{batchSummary.failed}</strong> failed safely
                   without reverting valid items.
                 </span>
               </div>
               {chainCache.explorerUrl && (
-                <a
-                  href={explorerTxUrl(chainCache.explorerUrl, batchSummary.txHash)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 tabular-mono font-semibold text-black underline"
-                >
-                  <span>{shortHex(batchSummary.txHash, 8, 6)}</span>
-                  <ArrowSquareOut size={13} />
-                </a>
+                <div className="flex flex-wrap items-center gap-2">
+                  {batchSummary.txHashes.map((hash, i) => (
+                    <a
+                      key={hash}
+                      href={explorerTxUrl(chainCache.explorerUrl, hash)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 tabular-mono font-semibold text-black underline"
+                    >
+                      <span>
+                        {batchSummary.txHashes.length > 1
+                          ? `#${i + 1} ${shortHex(hash, 6, 4)}`
+                          : shortHex(hash, 8, 6)}
+                      </span>
+                      <ArrowSquareOut size={13} />
+                    </a>
+                  ))}
+                </div>
               )}
             </div>
           </AnimatedAlert>

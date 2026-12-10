@@ -41,7 +41,7 @@ const QrScannerModal = lazy(() => import('./QrScannerModal'));
 interface PosTabProps {
   posMerchantAddress: Address | '';
   walletAddress: Address | null;
-  onChangePosMerchant: (addr: Address) => void;
+  onChangePosMerchant: (addr: Address | '') => void;
   chainCache: ChainCacheRecord;
   isOffline: boolean;
   existingNonces: Set<string>;
@@ -128,6 +128,7 @@ export function PosTab({
       const res = await verifyGlyphOffline({
         glyphString: trimmed,
         expectedMerchant,
+        requireMerchant: true,
         routerAddress: chainCache.routerAddress,
         domain: chainCache.domain,
         existingNonces,
@@ -223,6 +224,7 @@ export function PosTab({
     return '';
   };
 
+  const merchantConfigured = Boolean(posMerchantAddress && isAddress(posMerchantAddress));
   const countdown = verification
     ? formatCountdown(verification.glyph.validBefore, nowSec)
     : null;
@@ -230,8 +232,47 @@ export function PosTab({
     ? existingNonces.has(verification.commitmentNonce.toLowerCase())
     : false;
   const liveTimeValid = Boolean(verification?.checks.timeValid && !countdown?.expired);
-  const liveValid = Boolean(verification?.valid && liveTimeValid);
+  const liveMerchantMatch = Boolean(
+    verification &&
+      merchantConfigured &&
+      getAddress(verification.glyph.merchant) === getAddress(posMerchantAddress as Address)
+  );
+  const liveValid = Boolean(
+    verification &&
+      verification.checks.formatValid &&
+      verification.checks.signatureValid &&
+      liveMerchantMatch &&
+      liveTimeValid &&
+      verification.checks.nonceUnique
+  );
   const canExecuteVerification = Boolean(liveValid && !alreadyRecorded);
+
+  const liveFailureReasons: string[] = [];
+  if (verification) {
+    for (const r of verification.failureReasons) {
+      // Skip stale merchant-mismatch/unset message if merchant address was updated live
+      if (liveMerchantMatch && (r.startsWith('Merchant mismatch:') || r.startsWith('POS Receiving Merchant'))) {
+        continue;
+      }
+      liveFailureReasons.push(r);
+    }
+    if (!merchantConfigured && !liveFailureReasons.some((r) => r.startsWith('POS Receiving Merchant'))) {
+      liveFailureReasons.push(
+        'POS Receiving Merchant Address is not configured. Set your merchant address on the left before accepting payments.'
+      );
+    } else if (
+      merchantConfigured &&
+      !liveMerchantMatch &&
+      !liveFailureReasons.some((r) => r.startsWith('Merchant mismatch:'))
+    ) {
+      liveFailureReasons.push(
+        `Merchant mismatch: glyph commits to ${verification.glyph.merchant}, expected ${getAddress(posMerchantAddress as Address)}.`
+      );
+    }
+    if (countdown?.expired && verification.checks.timeValid) {
+      liveFailureReasons.push('Authorization TTL has elapsed (validBefore <= current time).');
+    }
+  }
 
   const handleQueue = async () => {
     if (!verification || !canExecuteVerification) return;
@@ -329,10 +370,25 @@ export function PosTab({
                 id="pos-merchant"
                 type="text"
                 value={merchantDraft}
-                onChange={(e) => setMerchantDraft(e.target.value)}
-                placeholder="0x... merchant receiving address"
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setMerchantDraft(next);
+                  const trimmed = next.trim();
+                  if (!trimmed) {
+                    onChangePosMerchant('');
+                  } else if (isAddress(trimmed) && getAddress(trimmed) !== ZERO_ADDRESS) {
+                    onChangePosMerchant(getAddress(trimmed));
+                  }
+                }}
+                placeholder="0x... merchant receiving address (required to accept QR)"
                 className="cash-input text-xs tabular-mono"
               />
+              {!merchantConfigured && (
+                <span className="text-[11px] text-[#92400E]">
+                  Set your receiving merchant address before accepting payments so buyer QRs cannot
+                  redirect funds to another address.
+                </span>
+              )}
               {isAnvilMerchantOnQday && (
                 <span className="text-[11px] text-[#92400E]">
                   Warning: Avoid using Anvil&apos;s public test account #1 on QDay Aevum Testnet.
@@ -494,15 +550,18 @@ export function PosTab({
               <div className="rounded-2xl bg-[#FEE2E2] border border-[#EF4444]/40 px-4 py-3.5 flex flex-col gap-1.5">
                 <div className="flex items-center gap-2 text-xs font-bold text-[#991B1B]">
                   <ShieldWarning size={19} weight="fill" className="shrink-0" />
-                  <span>{countdown?.expired && verification.valid ? 'AUTHORIZATION EXPIRED' : 'VERIFICATION REJECTED'}</span>
+                  <span>
+                    {!merchantConfigured
+                      ? 'MERCHANT ADDRESS REQUIRED'
+                      : countdown?.expired && verification.checks.timeValid
+                        ? 'AUTHORIZATION EXPIRED'
+                        : 'VERIFICATION REJECTED'}
+                  </span>
                 </div>
                 <ul className="text-[11px] text-[#991B1B] space-y-1 pl-5 list-disc">
-                  {verification.failureReasons.map((r) => (
+                  {liveFailureReasons.map((r) => (
                     <li key={r}>{r}</li>
                   ))}
-                  {countdown?.expired && verification.valid && (
-                    <li>Authorization TTL has elapsed (validBefore &lt;= current time).</li>
-                  )}
                 </ul>
               </div>
             )}
@@ -510,10 +569,13 @@ export function PosTab({
             {/* 4 Cryptographic Check Pills with Spring Cascade */}
             <div className="grid grid-cols-2 gap-2 text-[11px] tabular-mono">
               {[
-                { label: 'ecrecover == from', ok: verification.checks.signatureValid },
                 {
-                  label: posMerchantAddress ? 'Merchant Match' : 'Merchant (Any)',
-                  ok: verification.checks.merchantMatch,
+                  label: 'ecrecover + Bounds',
+                  ok: verification.checks.signatureValid && verification.checks.formatValid,
+                },
+                {
+                  label: merchantConfigured ? 'Merchant Match' : 'POS Merchant Unset',
+                  ok: liveMerchantMatch,
                 },
                 { label: 'TTL Window', ok: liveTimeValid },
                 {
