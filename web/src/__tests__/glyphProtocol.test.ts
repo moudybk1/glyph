@@ -21,6 +21,7 @@ import {
   GLYPH_BYTE_LENGTH,
   inspectGlyphBytes,
 } from '../lib/glyphCodec';
+import { formatTokenAmount } from '../lib/format';
 import {
   computeCommitmentNonce,
   signCancelAuthorizationOffline,
@@ -294,6 +295,15 @@ describe('Glyph 186-byte binary codec & local EIP-3009 cryptography', () => {
     expect(chunks.map((c) => c.length)).toEqual([30, 30, 15]);
     expect(chunks.flat()).toEqual(items);
     expect(() => chunkBatchItems(items, 0)).toThrow();
+  });
+
+  it('preserves non-zero micro-amounts in formatTokenAmount without rounding to 0', () => {
+    expect(formatTokenAmount(1n, 6)).toBe('0.000001');
+    expect(formatTokenAmount(10_006_740_001n, 6)).toBe('10006.740001');
+    expect(formatTokenAmount(1n, 8)).toBe('0.00000001');
+    expect(formatTokenAmount(2_000_000n, 6)).toBe('2');
+    expect(formatTokenAmount(1_250_000n, 6)).toBe('1.25');
+    expect(formatTokenAmount(0n, 6)).toBe('0');
   });
 
   it('verifies end-to-end TypeScript -> 186B QR -> Solidity GlyphRouter on live Anvil EVM', async () => {

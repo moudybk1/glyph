@@ -1,11 +1,17 @@
 import { formatUnits, parseUnits } from 'viem';
 
-export function formatTokenAmount(raw: bigint, decimals: number, maxFraction = 4): string {
+export function formatTokenAmount(raw: bigint, decimals: number, maxFraction = 6): string {
   const formatted = formatUnits(raw, decimals);
   const [whole, frac = ''] = formatted.split('.');
   if (!frac) return whole;
-  const trimmed = frac.slice(0, maxFraction).replace(/0+$/, '');
-  return trimmed ? `${whole}.${trimmed}` : whole;
+  const fullTrimmed = frac.replace(/0+$/, '');
+  if (!fullTrimmed) return whole;
+  const sliced = frac.slice(0, maxFraction).replace(/0+$/, '');
+  // Never falsely display a non-zero micro-amount (e.g. 1 wei on 8-dec tokens) as "0"
+  if (!sliced && whole === '0' && raw !== 0n) {
+    return `0.${fullTrimmed}`;
+  }
+  return sliced ? `${whole}.${sliced}` : whole;
 }
 
 export function tryParseTokenAmount(input: string, decimals: number): bigint | null {
