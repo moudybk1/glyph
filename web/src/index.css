@@ -21,20 +21,16 @@
   --font-display: "Space Grotesk Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
-  --color-obsidian: #090d16;
-  --color-slate-elevated: #111827;
-  --color-slate-border: #1e293b;
-  --color-platinum: #cbd5e1;
-  --color-slate-muted: #64748b;
-  --color-teal-pulse: #14b8a6;
-  --color-teal-deep: #0f766e;
-  --color-emerald-verified: #10b981;
+  --color-cash: #14b8a6;
+  --color-cash-hover: #0f766e;
+  --color-cash-soft: #ccfbf1;
+  --color-canvas: #f5f6f7;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
-    color-scheme: dark;
+    color-scheme: light;
   }
 
   html,
@@ -42,8 +38,8 @@
     font-family: var(--font-sans);
     min-height: 100dvh;
     overflow-x: hidden;
-    background-color: var(--glyph-bg-obsidian);
-    color: var(--glyph-text-primary);
+    background-color: #ffffff;
+    color: #090d16;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -53,10 +49,10 @@
   font-family: var(--font-display);
 }
 
-/* Display typography: Space Grotesk SemiBold/Bold, tight architectural tracking */
+/* Editorial geometric display typography: Space Grotesk medium weight, tight architectural tracking */
 .cash-display {
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: -0.03em;
   line-height: 1.06;
   text-wrap: balance;
@@ -72,55 +68,54 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Machined Obsidian & Elevated Slate squircle surface system */
+/* Machined squircle porcelain surface system (preserved light-editorial style) */
 .cash-card {
-  background-color: var(--glyph-surface-elevated);
-  color: var(--glyph-text-primary);
-  border: 1px solid var(--glyph-border-subtle);
+  background-color: #ffffff;
+  border: 1px solid rgba(9, 13, 22, 0.075);
   border-radius: 1.75rem;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 1px 2px rgba(0, 0, 0, 0.35),
-    0 14px 36px -16px rgba(0, 0, 0, 0.65);
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 2px rgba(9, 13, 22, 0.035),
+    0 10px 28px -14px rgba(9, 13, 22, 0.08);
   transition:
     border-color 280ms cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 340ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .cash-card:hover {
-  border-color: rgba(203, 213, 225, 0.2);
+  border-color: rgba(9, 13, 22, 0.12);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 2px 6px rgba(0, 0, 0, 0.4),
-    0 18px 42px -18px rgba(0, 0, 0, 0.78);
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 2px 4px rgba(9, 13, 22, 0.045),
+    0 16px 36px -16px rgba(9, 13, 22, 0.12);
 }
 
 .cash-card-muted {
-  background-color: rgba(9, 13, 22, 0.65);
-  border: 1px solid var(--glyph-border-subtle);
+  background-color: #f5f6f7;
+  border: 1px solid rgba(9, 13, 22, 0.055);
   border-radius: 1.5rem;
 }
 
 .cash-card-dark {
-  background: linear-gradient(180deg, #0e1424 0%, #090d16 100%);
+  background: linear-gradient(180deg, #111827 0%, #090d16 100%);
   color: #ffffff;
-  border: 1px solid var(--glyph-border-subtle);
+  border: 1px solid rgba(203, 213, 225, 0.12);
   border-radius: 1.75rem;
   box-shadow:
-    inset 0 1px 0 rgba(203, 213, 225, 0.08),
-    0 20px 48px -18px rgba(0, 0, 0, 0.72);
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 20px 48px -18px rgba(9, 13, 22, 0.48);
 }
 
 .cash-input {
   width: 100%;
   min-height: 2.75rem;
   border-radius: 0.9rem;
-  background-color: var(--glyph-bg-obsidian);
-  border: 1px solid var(--glyph-border-subtle);
+  background-color: #f5f6f7;
+  border: 1px solid rgba(9, 13, 22, 0.09);
   padding: 0.625rem 0.9rem;
-  color: #ffffff;
+  color: #090d16;
   line-height: 1.35;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 1px 2px rgba(9, 13, 22, 0.03);
   transition:
     border-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
     background-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -134,25 +129,25 @@ textarea.cash-input {
 }
 
 .cash-input::placeholder {
-  color: var(--glyph-text-muted);
+  color: #64748b;
 }
 
 .cash-input:hover:not(:focus) {
-  border-color: rgba(203, 213, 225, 0.25);
-  background-color: #0c1220;
+  border-color: rgba(9, 13, 22, 0.18);
+  background-color: #f8fafc;
 }
 
 .cash-input:focus {
   outline: none;
-  background-color: #0c1220;
-  border-color: var(--glyph-accent-primary);
+  background-color: #ffffff;
+  border-color: #090d16;
   box-shadow:
     0 0 0 3px rgba(20, 184, 166, 0.24),
-    0 2px 8px -2px rgba(0, 0, 0, 0.35);
+    0 2px 8px -2px rgba(9, 13, 22, 0.08);
 }
 
 /* ============================================================================
-   MACHINED LUXURY BUTTON SYSTEM — OBSIDIAN PLATINUM & PULSE TEAL
+   MACHINED LUXURY BUTTON SYSTEM (Multi-layer bevel, specular rim & hover sheen)
    ============================================================================ */
 .glyph-btn {
   position: relative;
@@ -181,41 +176,47 @@ textarea.cash-input {
 }
 
 .glyph-btn-primary:disabled {
-  background: #1e293b;
-  color: #64748b;
-  border-color: rgba(203, 213, 225, 0.08);
+  background: #e4e4e7;
+  color: #71717a;
+  border-color: rgba(0, 0, 0, 0.08);
 }
 
 .cash-card-dark .glyph-btn-primary:disabled {
-  background: rgba(30, 41, 59, 0.85);
-  color: #64748b;
-  border-color: rgba(203, 213, 225, 0.1);
+  background: rgba(255, 255, 255, 0.11);
+  color: rgba(255, 255, 255, 0.52);
+  border-color: rgba(255, 255, 255, 0.12);
 }
 
 .glyph-btn-obsidian:disabled {
-  background: #1a2234;
-  color: #64748b;
-  border-color: rgba(203, 213, 225, 0.08);
+  background: #e4e4e7;
+  color: #71717a;
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+.cash-card-dark .glyph-btn-obsidian:disabled {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.45);
+  border-color: rgba(255, 255, 255, 0.1);
 }
 
 .glyph-btn-surface:disabled,
 .glyph-btn-white:disabled {
-  background: #131b2c;
-  color: #64748b;
-  border-color: rgba(203, 213, 225, 0.08);
+  background: #f4f4f5;
+  color: #71717a;
+  border-color: rgba(0, 0, 0, 0.07);
 }
 
 .glyph-btn-dark-glass:disabled {
-  background: rgba(255, 255, 255, 0.05);
-  color: #64748b;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.4);
   border-color: rgba(255, 255, 255, 0.08);
 }
 
 .glyph-btn-danger:disabled,
 .glyph-btn-danger-soft:disabled {
-  background: #1a2234;
-  color: #64748b;
-  border-color: rgba(203, 213, 225, 0.08);
+  background: #f4f4f5;
+  color: #71717a;
+  border-color: rgba(0, 0, 0, 0.08);
 }
 
 .glyph-btn:focus-visible {
@@ -231,7 +232,7 @@ textarea.cash-input {
   background: linear-gradient(
     110deg,
     transparent 20%,
-    rgba(255, 255, 255, 0.28) 48%,
+    rgba(255, 255, 255, 0.38) 48%,
     transparent 76%
   );
   transform: translateX(-135%) skewX(-16deg);
@@ -245,164 +246,154 @@ textarea.cash-input {
 
 /* Pulse Teal Primary (#14B8A6 -> Deep Signal Teal #0F766E hover) */
 .glyph-btn-primary {
-  background: linear-gradient(180deg, #1bc5b2 0%, #14b8a6 55%, #11a393 100%);
+  background: linear-gradient(180deg, #1bc5b2 0%, #14b8a6 52%, #11a494 100%);
   color: #090d16;
   font-weight: 600;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(15, 118, 110, 0.25);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.38),
-    inset 0 -1px 0 rgba(9, 13, 22, 0.2),
-    0 1px 2px rgba(0, 0, 0, 0.28),
-    0 10px 24px -10px rgba(20, 184, 166, 0.55);
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(9, 13, 22, 0.16),
+    0 1px 2px rgba(9, 13, 22, 0.12),
+    0 10px 24px -8px rgba(20, 184, 166, 0.5);
 }
 
 .glyph-btn-primary:hover:not(:disabled) {
   background: linear-gradient(180deg, #128e84 0%, #0f766e 100%);
   color: #ffffff;
-  border-color: rgba(20, 184, 166, 0.5);
+  border-color: rgba(15, 118, 110, 0.45);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
-    0 4px 12px rgba(0, 0, 0, 0.35),
-    0 12px 28px -10px rgba(15, 118, 110, 0.65);
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(9, 13, 22, 0.25),
+    0 2px 4px rgba(9, 13, 22, 0.14),
+    0 14px 28px -8px rgba(15, 118, 110, 0.55);
 }
 
-/* Machined Obsidian Vault / Elevated Slate Secondary CTA */
+/* Machined Obsidian Vault (#090D16 / #111827) */
 .glyph-btn-obsidian {
-  background: linear-gradient(180deg, #1e293b 0%, #111827 55%, #0c1220 100%);
+  background: linear-gradient(180deg, #1e293b 0%, #111827 52%, #090d16 100%);
   color: #ffffff;
-  border: 1px solid rgba(203, 213, 225, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.55),
-    0 1px 2px rgba(0, 0, 0, 0.35),
-    0 10px 24px -12px rgba(0, 0, 0, 0.65);
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.65),
+    0 1px 2px rgba(9, 13, 22, 0.25),
+    0 10px 24px -10px rgba(9, 13, 22, 0.55);
 }
 
 .glyph-btn-obsidian:hover:not(:disabled) {
-  background: linear-gradient(180deg, #27354c 0%, #172033 100%);
-  border-color: rgba(20, 184, 166, 0.45);
+  background: linear-gradient(180deg, #273449 0%, #172033 52%, #0c1220 100%);
+  border-color: rgba(20, 184, 166, 0.35);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 4px 12px rgba(0, 0, 0, 0.4),
-    0 12px 26px -12px rgba(20, 184, 166, 0.3);
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.65),
+    0 3px 8px rgba(9, 13, 22, 0.24),
+    0 14px 28px -10px rgba(9, 13, 22, 0.62);
 }
 
 .glyph-btn-obsidian.glyph-btn-sheen::after {
   background: linear-gradient(
     110deg,
     transparent 20%,
-    rgba(20, 184, 166, 0.22) 48%,
+    rgba(255, 255, 255, 0.16) 48%,
     transparent 76%
   );
 }
 
-/* Elevated Slate Tactile Surface (default dark-theme secondary button) */
+/* Porcelain Tactile Surface */
 .glyph-btn-surface {
-  background: linear-gradient(180deg, #1b2436 0%, #131b2b 100%);
-  color: #ffffff;
-  border: 1px solid #28354d;
+  background: linear-gradient(180deg, #ffffff 0%, #f4f5f7 100%);
+  color: #090d16;
+  border: 1px solid rgba(9, 13, 22, 0.11);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 1px 2px rgba(0, 0, 0, 0.28);
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 1px 2px rgba(9, 13, 22, 0.05),
+    0 4px 12px -6px rgba(9, 13, 22, 0.12);
 }
 
 .glyph-btn-surface:hover:not(:disabled) {
-  background: linear-gradient(180deg, #232f46 0%, #192336 100%);
-  border-color: rgba(20, 184, 166, 0.42);
+  background: linear-gradient(180deg, #ffffff 0%, #eceef2 100%);
+  border-color: rgba(9, 13, 22, 0.22);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 6px 16px -8px rgba(0, 0, 0, 0.55);
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 2px 5px rgba(9, 13, 22, 0.07),
+    0 8px 18px -8px rgba(9, 13, 22, 0.15);
 }
 
-/* Light-Mode Porcelain Surface (specifically for white contrast sections on Landing Page) */
-.glyph-btn-light-surface {
-  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
-  color: #090d16;
-  border: 1px solid #cbd5e1;
-  box-shadow:
-    inset 0 1px 0 #ffffff,
-    0 2px 6px rgba(9, 13, 22, 0.06);
-}
-
-.glyph-btn-light-surface:hover:not(:disabled) {
-  background: #ffffff;
-  border-color: #0f766e;
-  color: #0f766e;
-  box-shadow: 0 8px 20px -10px rgba(15, 118, 110, 0.25);
-}
-
-/* Pure White High-Contrast Capsule (on Obsidian Vault / Teal surfaces) */
+/* Pure White Hero Capsule (for solid Pulse Teal hero canvas) */
 .glyph-btn-white {
-  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #f7f8fa 100%);
   color: #090d16;
-  font-weight: 600;
-  border: 1px solid rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(9, 13, 22, 0.08);
   box-shadow:
-    inset 0 1px 0 #ffffff,
-    0 2px 8px rgba(0, 0, 0, 0.24),
-    0 12px 28px -10px rgba(0, 0, 0, 0.45);
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 2px 6px rgba(9, 13, 22, 0.08),
+    0 12px 26px -10px rgba(9, 13, 22, 0.22);
 }
 
 .glyph-btn-white:hover:not(:disabled) {
   background: #ffffff;
   box-shadow:
-    inset 0 1px 0 #ffffff,
-    0 4px 12px rgba(0, 0, 0, 0.3),
-    0 16px 32px -10px rgba(20, 184, 166, 0.28);
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 4px 10px rgba(9, 13, 22, 0.1),
+    0 16px 32px -10px rgba(9, 13, 22, 0.26);
 }
 
-/* Dark Anodized Glass (for buttons inside deep Obsidian hardware panels) */
+/* Dark Anodized Glass (for buttons inside Obsidian hardware panels like QrPlate) */
 .glyph-btn-dark-glass {
-  background: linear-gradient(180deg, rgba(203, 213, 225, 0.12) 0%, rgba(203, 213, 225, 0.05) 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.05) 100%);
   color: #ffffff;
-  border: 1px solid rgba(203, 213, 225, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
     0 4px 14px -6px rgba(0, 0, 0, 0.65);
 }
 
 .glyph-btn-dark-glass:hover:not(:disabled) {
-  background: linear-gradient(180deg, rgba(20, 184, 166, 0.18) 0%, rgba(20, 184, 166, 0.08) 100%);
-  border-color: rgba(20, 184, 166, 0.5);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.09) 100%);
+  border-color: rgba(20, 184, 166, 0.52);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    0 8px 20px -8px rgba(20, 184, 166, 0.24);
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 8px 20px -8px rgba(20, 184, 166, 0.26);
 }
 
 /* Machined Crimson Destructive */
 .glyph-btn-danger {
-  background: linear-gradient(180deg, #dc2626 0%, #b91c1c 100%);
+  background: linear-gradient(180deg, #e12d2d 0%, #b91c1c 100%);
   color: #ffffff;
-  border: 1px solid rgba(248, 113, 113, 0.35);
+  border: 1px solid rgba(127, 29, 29, 0.35);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    0 1px 2px rgba(0, 0, 0, 0.3),
-    0 8px 20px -8px rgba(185, 28, 28, 0.5);
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 1px 2px rgba(0, 0, 0, 0.18),
+    0 8px 20px -8px rgba(185, 28, 28, 0.55);
 }
 
 .glyph-btn-danger:hover:not(:disabled) {
-  background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
+  background: linear-gradient(180deg, #ef3434 0%, #c81e1e 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    0 4px 10px rgba(0, 0, 0, 0.32),
-    0 12px 24px -8px rgba(220, 38, 38, 0.6);
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 2px 4px rgba(0, 0, 0, 0.2),
+    0 12px 24px -8px rgba(185, 28, 28, 0.68);
 }
 
-/* Tactile Dark-Mode Soft Rose Destructive */
+/* Tactile Soft Rose Destructive */
 .glyph-btn-danger-soft {
-  background: rgba(239, 68, 68, 0.12);
-  color: #fca5a5;
-  border: 1px solid rgba(239, 68, 68, 0.32);
+  background: linear-gradient(180deg, #ffffff 0%, #fff5f5 100%);
+  color: #b91c1c;
+  border: 1px solid rgba(220, 38, 38, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 1px 2px rgba(185, 28, 28, 0.06);
 }
 
 .glyph-btn-danger-soft:hover:not(:disabled) {
-  background: rgba(239, 68, 68, 0.22);
-  color: #ffffff;
-  border-color: rgba(248, 113, 113, 0.55);
+  background: linear-gradient(180deg, #fee2e2 0%, #fecaca 100%);
+  border-color: rgba(220, 38, 38, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 6px 14px -6px rgba(185, 28, 28, 0.24);
 }
 
-/* Subtle dark-calibrated custom scrollbar */
+/* Subtle custom scrollbar */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
@@ -411,9 +402,9 @@ textarea.cash-input {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.28);
+  background: rgba(0, 0, 0, 0.18);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(20, 184, 166, 0.55);
+  background: rgba(0, 0, 0, 0.32);
 }

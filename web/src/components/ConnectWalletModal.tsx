@@ -94,9 +94,9 @@ export function ConnectWalletModal({
     let active = true;
     QRCode.toDataURL(pocketAddress, {
       errorCorrectionLevel: 'M',
-      margin: 2,
+      margin: 1,
       width: 240,
-      color: { dark: '#000000', light: '#FFFFFF' },
+      color: { dark: '#090D16', light: '#FFFFFF' },
     })
       .then((url) => {
         if (active) setPocketQrUrl(url);
@@ -173,16 +173,16 @@ export function ConnectWalletModal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduceMotion ? undefined : { opacity: 0, y: 12, scale: 0.97 }}
             transition={HEAVY_SPRING}
-            className="w-full max-w-md rounded-[28px] bg-[#111827] border border-[#1E293B] text-white max-h-[90dvh] overflow-y-auto shadow-[0_28px_72px_rgba(0,0,0,0.68)]"
+            className="w-full max-w-md rounded-[28px] bg-white text-black max-h-[90dvh] overflow-y-auto shadow-[0_28px_72px_rgba(0,0,0,0.38)]"
           >
             <div className="p-5 sm:p-6 flex flex-col gap-5">
               {/* Header */}
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h3 className="font-display text-lg font-semibold tracking-tight text-white">
+                  <h3 className="text-lg font-medium tracking-tight text-black">
                     Connect Any EVM Wallet
                   </h3>
-                  <p className="text-xs text-[#CBD5E1]/75 mt-0.5">
+                  <p className="text-xs text-[#52525B] mt-0.5">
                     Works with Rabby, OKX, Trust, Coinbase, Phantom, Brave, MetaMask, or any
                     EIP-6963 wallet.
                   </p>
@@ -194,7 +194,7 @@ export function ConnectWalletModal({
                   transition={TACTILE_SPRING}
                   onClick={onClose}
                   aria-label="Close wallet modal"
-                  className="w-8 h-8 rounded-full glyph-btn-surface flex items-center justify-center text-[#CBD5E1] cursor-pointer shrink-0"
+                  className="w-8 h-8 rounded-full glyph-btn-surface flex items-center justify-center text-black cursor-pointer shrink-0"
                 >
                   <X size={15} weight="bold" />
                 </motion.button>
@@ -202,12 +202,12 @@ export function ConnectWalletModal({
 
               {/* Active Connected Wallet Pill */}
               {walletAddress && (
-                <div className="rounded-2xl bg-[#10B981]/14 border border-[#10B981]/40 p-3.5 flex items-center justify-between gap-3">
+                <div className="rounded-2xl bg-[#10B981]/14 border border-[#10B981]/45 p-3.5 flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="text-[11px] font-semibold text-[#10B981]">
+                    <div className="text-[11px] font-semibold text-[#0F766E]">
                       Connected via {walletLabel || 'Web3 Wallet'}
                     </div>
-                    <div className="text-xs tabular-mono font-medium text-white truncate mt-0.5">
+                    <div className="text-xs tabular-mono font-medium text-[#090D16] truncate mt-0.5">
                       {shortHex(walletAddress, 8, 6)} · Chain {chainCache.chainId}
                     </div>
                   </div>
@@ -227,7 +227,7 @@ export function ConnectWalletModal({
 
               {/* Detected EIP-6963 / Browser Wallets */}
               <div className="flex flex-col gap-2">
-                <div className="text-xs font-medium text-[#CBD5E1]">
+                <div className="text-xs font-medium text-[#52525B]">
                   Detected in This Browser ({wallets.length})
                 </div>
 
@@ -249,65 +249,65 @@ export function ConnectWalletModal({
                               className="w-7 h-7 rounded-lg object-contain shrink-0"
                             />
                           ) : (
-                            <div className="w-7 h-7 rounded-lg bg-[#090D16] border border-[#1E293B] text-[#14B8A6] flex items-center justify-center shrink-0">
+                            <div className="w-7 h-7 rounded-lg bg-[#090D16] text-[#14B8A6] flex items-center justify-center shrink-0">
                               <PlugsConnected size={15} weight="bold" />
                             </div>
                           )}
-                          <span className="text-xs font-semibold text-white truncate">
+                          <span className="text-xs font-semibold text-[#090D16] truncate">
                             {w.name}
                           </span>
                         </div>
-                        <span className="text-[11px] font-semibold text-[#14B8A6] shrink-0">
+                        <span className="text-[11px] font-semibold text-[#0F766E] shrink-0">
                           {busyId === w.id ? 'Connecting...' : 'Connect'}
                         </span>
                       </button>
                     ))}
                   </div>
                 ) : (
-                  <div className="rounded-2xl bg-[#090D16] border border-[#1E293B] p-4 flex flex-col gap-2.5">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-white">
-                      <DeviceMobile size={16} weight="bold" className="text-[#14B8A6]" />
+                  <div className="rounded-2xl bg-[#F5F6F7] border border-[#090D16]/[0.06] p-4 flex flex-col gap-2.5">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-[#090D16]">
+                      <DeviceMobile size={16} weight="bold" className="text-[#0F766E]" />
                       <span>No browser extension here? No problem.</span>
                     </div>
-                    <p className="text-[11px] text-[#CBD5E1]/80 leading-relaxed">
-                      <strong className="text-white">Paying offline?</strong> You don&apos;t need to
-                      connect any wallet on this phone — just transfer {chainCache.symbol} from any
-                      wallet app to your Pocket Key below, then turn on Airplane Mode.
+                    <p className="text-[11px] text-[#52525B] leading-relaxed">
+                      <strong>Paying offline?</strong> You don&apos;t need to connect any wallet on
+                      this phone — just transfer {chainCache.symbol} from any wallet app to your
+                      Pocket Key below, then turn on Airplane Mode.
                     </p>
                   </div>
                 )}
               </div>
 
               {/* Universal Zero-Wallet-Required Option: Pocket Deposit QR */}
-              <div className="rounded-2xl bg-[#090D16] border border-[#1E293B] p-4 flex flex-col gap-3">
+              <div className="rounded-2xl bg-[#F5F6F7] border border-[#090D16]/[0.06] p-4 flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <Wallet size={16} weight="bold" className="text-[#14B8A6] shrink-0" />
-                    <span className="text-xs font-semibold text-white truncate">
+                    <Wallet size={16} weight="bold" className="text-[#090D16] shrink-0" />
+                    <span className="text-xs font-semibold text-[#090D16] truncate">
                       Fund Pocket Key
                     </span>
                   </div>
                   <GlyphButton
-                    variant={showDepositQr ? 'primary' : 'surface'}
+                    variant={showDepositQr ? 'obsidian' : 'surface'}
                     size="xs"
                     className="shrink-0"
                     onClick={() => setShowDepositQr((v) => !v)}
                   >
-                    <QrCode size={13} />
+                    <QrCode size={13} className={showDepositQr ? 'text-[#14B8A6]' : ''} />
                     <span>{showDepositQr ? 'Hide QR' : 'Show QR'}</span>
                   </GlyphButton>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 rounded-xl bg-[#111827] border border-[#1E293B] px-3 py-2">
-                  <span className="text-[11px] tabular-mono text-[#CBD5E1] truncate">
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-white border border-[#090D16]/[0.07] px-3 py-2">
+                  <span className="text-[11px] tabular-mono text-[#090D16] truncate">
                     {pocketAddress}
                   </span>
                   <button
                     type="button"
                     onClick={() => handleCopy(pocketAddress, 'pocket')}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#14B8A6] hover:underline shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0F766E] hover:underline shrink-0 cursor-pointer"
                   >
-                    {copiedKey === 'pocket' ? <Check size={13} weight="bold" /> : <Copy size={13} />}
+                    {copiedKey === 'pocket' ? <Check size={13} weight="bold" className="text-[#10B981]" /> : <Copy size={13} />}
                     <span>{copiedKey === 'pocket' ? 'Copied' : 'Copy'}</span>
                   </button>
                 </div>
@@ -321,9 +321,8 @@ export function ConnectWalletModal({
                       transition={{ duration: 0.24, ease: CASH_EASE }}
                       className="overflow-hidden"
                     >
-                      <div className="pt-1 flex flex-col items-center gap-2.5">
-                        {/* Solid White Quiet Zone >= 16px (p-4) */}
-                        <div className="bg-white p-4 rounded-2xl">
+                      <div className="pt-1 flex flex-col items-center gap-2">
+                        <div className="bg-white p-4 rounded-2xl border border-[#090D16]/10">
                           {pocketQrUrl ? (
                             <img
                               src={pocketQrUrl}
@@ -334,14 +333,12 @@ export function ConnectWalletModal({
                               style={{ imageRendering: 'pixelated' }}
                             />
                           ) : (
-                            <div className="w-[168px] h-[168px] bg-[#F8FAFC] rounded" />
+                            <div className="w-[168px] h-[168px] bg-[#F5F6F7] rounded" />
                           )}
                         </div>
-                        <span className="text-[11px] text-[#CBD5E1]/75 text-center leading-relaxed">
+                        <span className="text-[11px] text-[#52525B] text-center">
                           Scan from OKX, Trust, Coinbase, Rabby, MetaMask, or any EVM wallet on{' '}
-                          <strong className="text-white">QDay Aevum (44005)</strong>. No gas (
-                          {chainCache.networkKey === 'qday_aevum' ? 'tQDAY' : 'ETH'}) needed in
-                          Pocket Key.
+                          <strong>QDay Aevum (44005)</strong>. No gas ({chainCache.networkKey === 'qday_aevum' ? 'tQDAY' : 'ETH'}) needed in Pocket Key.
                         </span>
                       </div>
                     </motion.div>
@@ -350,15 +347,15 @@ export function ConnectWalletModal({
               </div>
 
               {/* Open Inside Any Mobile Wallet dApp Browser (for Mobile Merchant Settlement) */}
-              <div className="border-t border-[#1E293B] pt-4 flex flex-col gap-2.5">
+              <div className="border-t border-[#090D16]/[0.07] pt-4 flex flex-col gap-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-[#CBD5E1] truncate">
+                  <span className="text-xs font-medium text-[#52525B] truncate">
                     Open in Mobile Wallet Browser
                   </span>
                   <button
                     type="button"
                     onClick={() => handleCopy(LIVE_DAPP_URL, 'url')}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#14B8A6] hover:text-white cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#090D16] hover:text-[#0F766E] cursor-pointer whitespace-nowrap shrink-0"
                   >
                     {copiedKey === 'url' ? <Check size={12} weight="bold" /> : <Copy size={12} />}
                     <span>{copiedKey === 'url' ? 'Copied URL' : 'Copy URL'}</span>
@@ -374,7 +371,7 @@ export function ConnectWalletModal({
                       className="glyph-btn glyph-btn-surface px-3 py-2 text-[11px] justify-between"
                     >
                       <span>{item.name}</span>
-                      <ArrowUpRight size={12} className="text-[#14B8A6]" />
+                      <ArrowUpRight size={12} className="text-black/50" />
                     </a>
                   ))}
                 </div>

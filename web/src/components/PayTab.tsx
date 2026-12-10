@@ -363,36 +363,34 @@ export function PayTab({
               <motion.div
                 whileHover={reduceMotion ? undefined : { rotate: -6, scale: 1.06 }}
                 transition={TACTILE_SPRING}
-                className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#14B8A6] text-[#090D16] flex items-center justify-center shrink-0 shadow-[0_8px_20px_-6px_rgba(20,184,166,0.5)]"
+                className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#14B8A6] text-[#090D16] flex items-center justify-center shrink-0 shadow-[0_8px_20px_-6px_rgba(20,184,166,0.55)]"
               >
                 <Wallet size={20} weight="bold" />
               </motion.div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-display text-xs font-semibold text-white">
-                    Offline Spending Pocket
-                  </span>
-                  <span className="text-[10px] tabular-mono px-2 py-0.5 rounded-full bg-[#090D16] border border-[#1E293B] text-[#CBD5E1] whitespace-nowrap">
+                  <span className="text-xs font-semibold text-[#090D16]">Offline Spending Pocket</span>
+                  <span className="text-[10px] tabular-mono px-2 py-0.5 rounded-full bg-[#F2F3F4] text-[#52525B] whitespace-nowrap">
                     0 gas needed
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={handleCopyAddress}
-                  className="inline-flex items-center gap-1.5 text-xs tabular-mono font-medium text-[#CBD5E1] hover:text-white transition-colors cursor-pointer mt-0.5"
+                  className="inline-flex items-center gap-1.5 text-xs tabular-mono font-medium text-[#52525B] hover:text-[#090D16] transition-colors cursor-pointer mt-0.5"
                 >
                   <span>{shortHex(pocketAddress, 7, 5)}</span>
                   {copiedAddr ? (
                     <Check size={13} weight="bold" className="text-[#10B981]" />
                   ) : (
-                    <Copy size={13} className="text-[#64748B]" />
+                    <Copy size={13} className="text-[#090D16]/45" />
                   )}
                 </button>
               </div>
             </div>
 
-            <div className="rounded-2xl bg-[#090D16] border border-[#1E293B] px-4 py-3 flex items-baseline justify-between gap-3 sm:bg-transparent sm:border-0 sm:p-0 sm:block sm:text-right shrink-0">
-              <div className="sm:hidden text-[11px] font-medium text-[#CBD5E1]">
+            <div className="rounded-2xl bg-[#F5F6F7] border border-[#090D16]/[0.05] px-4 py-3 flex items-baseline justify-between gap-3 sm:bg-transparent sm:border-0 sm:p-0 sm:block sm:text-right shrink-0">
+              <div className="sm:hidden text-[11px] font-medium text-[#52525B]">
                 <div>Pocket Balance</div>
                 <div className="text-[10px] tabular-mono text-[#64748B] mt-0.5">
                   {offlineSpent > 0n
@@ -406,10 +404,10 @@ export function PayTab({
                   initial={reduceMotion ? false : { scale: 0.96, opacity: 0.7 }}
                   animate={{ scale: 1, opacity: 1 }}
                   transition={TACTILE_SPRING}
-                  className="font-display text-2xl sm:text-4xl font-semibold tabular-sans tracking-tight text-white"
+                  className="font-display text-2xl sm:text-4xl font-semibold tabular-sans tracking-tight text-[#090D16]"
                 >
                   {formatTokenAmount(availableBalance, chainCache.decimals)}{' '}
-                  <span className="text-xs sm:text-sm font-medium text-[#CBD5E1]">
+                  <span className="text-xs sm:text-sm font-medium text-[#52525B]">
                     {chainCache.symbol}
                   </span>
                 </motion.div>
@@ -422,7 +420,7 @@ export function PayTab({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 pt-3 border-t border-[#1E293B]">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 pt-3 border-t border-[#090D16]/[0.06]">
             <GlyphButton
               variant={
                 activePocketDrawer === 'deposit'
@@ -486,7 +484,7 @@ export function PayTab({
               <button
                 type="button"
                 onClick={onOpenNetworkModal}
-                className="col-span-2 sm:col-span-1 sm:ml-auto inline-flex items-center justify-center gap-1.5 rounded-full bg-[#F59E0B]/14 border border-[#F59E0B]/40 px-3.5 py-2 text-[11px] font-medium text-[#FDE68A] cursor-pointer"
+                className="col-span-2 sm:col-span-1 sm:ml-auto inline-flex items-center justify-center gap-1.5 rounded-full bg-[#FEF3C7] border border-[#F59E0B]/40 px-3.5 py-2 text-[11px] font-medium text-[#92400E] cursor-pointer"
               >
                 <WarningCircle size={14} />
                 <span>Set GlyphRouter</span>
@@ -504,10 +502,10 @@ export function PayTab({
                 transition={{ duration: 0.28, ease: CASH_EASE }}
                 className="overflow-hidden"
               >
-                <div className="rounded-2xl bg-[#090D16] border border-[#1E293B] p-4 flex flex-col gap-4">
+                <div className="rounded-2xl bg-[#F5F6F7] border border-black/[0.06] p-4 flex flex-col gap-4">
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
                     <div className="sm:col-span-5 flex justify-center">
-                      <div className="bg-white p-4 rounded-2xl border border-[#CBD5E1]/20 shadow-sm">
+                      <div className="bg-white p-4 rounded-2xl border border-[#090D16]/10 shadow-sm">
                         {depositQrUrl ? (
                           <img
                             src={depositQrUrl}
@@ -518,32 +516,32 @@ export function PayTab({
                             style={{ imageRendering: 'pixelated' }}
                           />
                         ) : (
-                          <div className="w-[148px] h-[148px] bg-[#F1F5F9] rounded" />
+                          <div className="w-[148px] h-[148px] bg-[#F5F6F7] rounded" />
                         )}
                       </div>
                     </div>
 
                     <div className="sm:col-span-7 flex flex-col gap-2.5">
-                      <div className="font-display text-xs font-semibold text-white">
+                      <div className="text-xs font-semibold text-[#090D16]">
                         Send {chainCache.symbol} from any EVM wallet
                       </div>
-                      <p className="text-[11px] text-[#CBD5E1] leading-relaxed">
+                      <p className="text-[11px] text-[#52525B] leading-relaxed">
                         Scan this QR from OKX, Trust, Coinbase, Rabby, MetaMask, or another device on{' '}
-                        <strong className="text-white">
+                        <strong>
                           {chainCache.networkKey === 'qday_aevum'
                             ? 'QDay Aevum (44005)'
                             : `Chain ${chainCache.chainId}`}
                         </strong>
                         . Keep only small spending cash here — no native gas needed!
                       </p>
-                      <div className="flex items-center justify-between gap-2 rounded-xl bg-[#111827] border border-[#1E293B] px-3 py-2">
-                        <span className="text-[11px] tabular-mono text-white truncate">
+                      <div className="flex items-center justify-between gap-2 rounded-xl bg-white border border-[#090D16]/[0.08] px-3 py-2">
+                        <span className="text-[11px] tabular-mono text-[#090D16] truncate">
                           {pocketAddress}
                         </span>
                         <button
                           type="button"
                           onClick={handleCopyAddress}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#14B8A6] hover:text-white hover:underline shrink-0 cursor-pointer transition-colors"
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0F766E] hover:underline shrink-0 cursor-pointer"
                         >
                           {copiedAddr ? <Check size={12} weight="bold" className="text-[#10B981]" /> : <Copy size={12} />}
                           <span>{copiedAddr ? 'Copied' : 'Copy'}</span>
@@ -553,9 +551,9 @@ export function PayTab({
                   </div>
 
                   {/* Direct Transfer from Connected Browser Wallet */}
-                  <div className="flex flex-col sm:flex-row sm:items-end gap-2 border-t border-[#1E293B] pt-3.5">
+                  <div className="flex flex-col sm:flex-row sm:items-end gap-2 border-t border-black/[0.07] pt-3.5">
                     <div className="flex-1 flex flex-col gap-1.5">
-                      <label htmlFor="topup-amt" className="text-xs font-medium text-white">
+                      <label htmlFor="topup-amt" className="text-xs font-medium text-black">
                         Or Quick Top-Up from Connected Wallet ({chainCache.symbol})
                       </label>
                       <input
@@ -564,7 +562,7 @@ export function PayTab({
                         value={topUpInput}
                         onChange={(e) => setTopUpInput(e.target.value)}
                         placeholder="0.00"
-                        className="cash-input !bg-[#111827] text-xs tabular-mono"
+                        className="cash-input bg-white text-xs tabular-mono"
                       />
                     </div>
                     <GlyphButton
@@ -591,12 +589,12 @@ export function PayTab({
                 transition={{ duration: 0.28, ease: CASH_EASE }}
                 className="overflow-hidden"
               >
-                <div className="rounded-2xl bg-[#090D16] border border-[#1E293B] p-4 flex flex-col gap-4">
+                <div className="rounded-2xl bg-[#F5F6F7] border border-black/[0.06] p-4 flex flex-col gap-4">
                   {/* 0-Gas Sweep Back */}
                   <div className="flex flex-col sm:flex-row sm:items-end gap-2">
                     <div className="flex-1 flex flex-col gap-1.5">
                       <div className="flex items-center justify-between">
-                        <label htmlFor="withdraw-amt" className="text-xs font-medium text-white">
+                        <label htmlFor="withdraw-amt" className="text-xs font-medium text-black">
                           0-Gas Sweep Back to Wallet ({chainCache.symbol})
                         </label>
                         {availableBalance > 0n && (
@@ -611,7 +609,7 @@ export function PayTab({
                                 )
                               )
                             }
-                            className="text-[11px] tabular-mono font-semibold text-[#14B8A6] hover:text-white hover:underline cursor-pointer transition-colors"
+                            className="text-[11px] tabular-mono font-semibold text-[#0F766E] hover:underline cursor-pointer"
                           >
                             Max
                           </button>
@@ -623,7 +621,7 @@ export function PayTab({
                         value={withdrawInput}
                         onChange={(e) => setWithdrawInput(e.target.value)}
                         placeholder="0.00"
-                        className="cash-input !bg-[#111827] text-xs tabular-mono"
+                        className="cash-input bg-white text-xs tabular-mono"
                       />
                     </div>
                     <GlyphButton
@@ -638,14 +636,14 @@ export function PayTab({
                   </div>
 
                   {/* Key Management */}
-                  <div className="border-t border-[#1E293B] pt-3.5 flex flex-col gap-2">
+                  <div className="border-t border-black/[0.07] pt-3.5 flex flex-col gap-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-white">Local Signer Private Key</span>
+                      <span className="text-xs font-medium text-black">Local Signer Private Key</span>
                       <div className="flex items-center gap-3">
                         <button
                           type="button"
                           onClick={() => setRevealKey((v) => !v)}
-                          className="inline-flex items-center gap-1 text-[11px] text-[#CBD5E1] hover:text-white cursor-pointer transition-colors"
+                          className="inline-flex items-center gap-1 text-[11px] text-[#52525B] hover:text-black cursor-pointer"
                         >
                           {revealKey ? <EyeSlash size={13} /> : <Eye size={13} />}
                           <span>{revealKey ? 'Mask' : 'Reveal'}</span>
@@ -655,7 +653,7 @@ export function PayTab({
                           <button
                             type="button"
                             onClick={() => setConfirmRotate(true)}
-                            className="text-[11px] font-medium text-[#FCA5A5] hover:text-white hover:underline cursor-pointer transition-colors"
+                            className="text-[11px] font-medium text-[#B91C1C] hover:underline cursor-pointer"
                           >
                             Rotate Fresh Key
                           </button>
@@ -670,14 +668,14 @@ export function PayTab({
                                 setSignedResult(null);
                                 setStatusMsg('Generated fresh Air-Gapped Pocket Key.');
                               }}
-                              className="rounded-full bg-[#DC2626] hover:bg-[#B91C1C] px-2.5 py-0.5 text-[10px] font-semibold text-white cursor-pointer"
+                              className="rounded-full bg-[#B91C1C] hover:bg-[#991B1B] px-2.5 py-0.5 text-[10px] font-semibold text-white cursor-pointer"
                             >
                               Confirm Overwrite
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmRotate(false)}
-                              className="text-[11px] text-[#CBD5E1] hover:text-white cursor-pointer"
+                              className="text-[11px] text-[#52525B] hover:text-black cursor-pointer"
                             >
                               Cancel
                             </button>
@@ -687,13 +685,13 @@ export function PayTab({
                     </div>
 
                     {confirmRotate && (
-                      <div className="rounded-xl bg-[#F59E0B]/14 border border-[#F59E0B]/40 px-3 py-2 text-[11px] text-[#FDE68A]">
+                      <div className="rounded-xl bg-[#FEF3C7] border border-[#F59E0B]/40 px-3 py-2 text-[11px] text-[#92400E]">
                         Warning: Rotating permanently overwrites the stored Pocket Key in this
                         browser. Sweep remaining {chainCache.symbol} or back up the key first.
                       </div>
                     )}
 
-                    <div className="rounded-xl bg-[#111827] border border-[#1E293B] px-3 py-2 text-[11px] tabular-mono text-[#CBD5E1] break-all">
+                    <div className="rounded-xl bg-white border border-black/[0.07] px-3 py-2 text-[11px] tabular-mono text-[#52525B] break-all">
                       {revealKey
                         ? pocketPrivateKey
                         : '0x••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••'}
@@ -706,7 +704,7 @@ export function PayTab({
                         onChange={(e) => setImportKeyInput(e.target.value)}
                         placeholder="Import 0x... 32-byte private key"
                         aria-label="Import private key"
-                        className="cash-input !bg-[#111827] text-xs tabular-mono"
+                        className="cash-input bg-white text-xs tabular-mono"
                       />
                       <GlyphButton
                         variant="surface"
@@ -738,10 +736,10 @@ export function PayTab({
         <AppCard index={1} className="p-4 sm:p-6 flex flex-col gap-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="font-display text-base sm:text-lg font-semibold tracking-tight text-white">
+              <h2 className="text-base sm:text-lg font-medium tracking-tight text-black">
                 Send offline payment
               </h2>
-              <p className="text-xs text-[#CBD5E1]/80 mt-0.5">
+              <p className="text-xs text-[#52525B] mt-0.5">
                 Scan a merchant invoice QR or enter recipient &amp; amount to sign locally.
               </p>
             </div>
@@ -757,7 +755,7 @@ export function PayTab({
           </div>
 
           {routerMissing && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#F59E0B]/14 border border-[#F59E0B]/40 px-4 py-3 text-xs text-[#FDE68A]">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#FEF3C7] border border-[#F59E0B]/40 px-4 py-3 text-xs text-[#92400E]">
               <span>
                 GlyphRouter is not configured for{' '}
                 {chainCache.networkKey === 'qday_aevum' ? 'QDay Aevum' : 'this network'}. Configure
@@ -766,7 +764,7 @@ export function PayTab({
               <button
                 type="button"
                 onClick={onOpenNetworkModal}
-                className="font-semibold text-white underline cursor-pointer"
+                className="font-semibold underline cursor-pointer"
               >
                 Open Network Setup
               </button>
@@ -774,12 +772,12 @@ export function PayTab({
           )}
 
           {pendingPosRequestUri && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#14B8A6]/14 border border-[#14B8A6]/45 px-4 py-2.5 text-xs text-white">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#14B8A6]/14 border border-[#14B8A6]/45 px-4 py-2.5 text-xs text-[#090D16]">
               <span className="font-medium">Invoice QR from Merchant POS ready to pay.</span>
               <button
                 type="button"
                 onClick={() => handleLoadRequestUri(pendingPosRequestUri)}
-                className="inline-flex items-center gap-1 font-semibold text-[#14B8A6] hover:text-white hover:underline cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1 font-semibold text-[#0F766E] hover:underline cursor-pointer"
               >
                 <span>Fill Invoice Details</span>
                 <ArrowRight size={13} />
@@ -791,7 +789,7 @@ export function PayTab({
             {/* Core Field 1: Recipient / Merchant Address */}
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between gap-2">
-                <label htmlFor="pay-merchant" className="text-xs font-medium text-white">
+                <label htmlFor="pay-merchant" className="text-xs font-medium text-[#090D16]">
                   Pay To (Merchant Address)
                 </label>
                 {posMerchantAddress &&
@@ -799,7 +797,7 @@ export function PayTab({
                     <button
                       type="button"
                       onClick={() => setMerchantInput(posMerchantAddress)}
-                      className="text-[11px] font-medium text-[#14B8A6] hover:text-white hover:underline cursor-pointer transition-colors"
+                      className="text-[11px] font-medium text-[#0F766E] hover:underline cursor-pointer"
                     >
                       Use POS Address ({shortHex(posMerchantAddress, 5, 4)})
                     </button>
@@ -814,7 +812,7 @@ export function PayTab({
                 className="cash-input text-xs tabular-mono"
               />
               {isAnvilMerchantOnQday && (
-                <span className="text-[11px] text-[#FDE68A]">
+                <span className="text-[11px] text-[#92400E]">
                   Warning: This is Anvil&apos;s public test account #1. Replace it with your own
                   merchant address on QDay Aevum Testnet.
                 </span>
@@ -825,7 +823,7 @@ export function PayTab({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between min-h-[20px]">
-                  <label htmlFor="pay-amount" className="text-xs font-medium text-white">
+                  <label htmlFor="pay-amount" className="text-xs font-medium text-[#090D16]">
                     Amount ({chainCache.symbol})
                   </label>
                   {availableBalance > 0n && (
@@ -840,7 +838,7 @@ export function PayTab({
                           )
                         )
                       }
-                      className="text-[11px] tabular-mono font-semibold text-[#14B8A6] hover:text-white hover:underline cursor-pointer transition-colors"
+                      className="text-[11px] tabular-mono font-semibold text-[#0F766E] hover:underline cursor-pointer"
                     >
                       Max
                     </button>
@@ -858,8 +856,8 @@ export function PayTab({
 
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between min-h-[20px]">
-                  <label htmlFor="pay-memo" className="text-xs font-medium text-white">
-                    Note / Memo <span className="text-[#64748B] font-normal">(optional)</span>
+                  <label htmlFor="pay-memo" className="text-xs font-medium text-black">
+                    Note / Memo <span className="text-[#71717A] font-normal">(optional)</span>
                   </label>
                 </div>
                 <input
@@ -874,14 +872,14 @@ export function PayTab({
             </div>
 
             {/* Collapsible Advanced Options (Max Fee, Expiry, Paste glyphreq1 URI) */}
-            <div className="border-t border-[#1E293B] pt-2.5">
+            <div className="border-t border-black/[0.06] pt-2.5">
               <button
                 type="button"
                 onClick={() => setAdvancedOpen((v) => !v)}
-                className="w-full flex items-center justify-between text-xs text-[#CBD5E1] hover:text-white transition-colors cursor-pointer py-1"
+                className="w-full flex items-center justify-between text-xs text-[#52525B] hover:text-black transition-colors cursor-pointer py-1"
               >
                 <span className="inline-flex items-center gap-1.5 font-medium">
-                  <SlidersHorizontal size={14} className="text-[#14B8A6]" />
+                  <SlidersHorizontal size={14} />
                   <span>
                     Advanced &amp; Paste Invoice URI (Fee Cap: {maxFeeInput || '0'} · TTL:{' '}
                     {ttlSummary})
@@ -902,7 +900,7 @@ export function PayTab({
                     <div className="pt-3 flex flex-col gap-3">
                       <div className="flex flex-col sm:flex-row gap-2">
                         <div className="flex-1 flex flex-col gap-1.5">
-                          <label htmlFor="pay-req-uri" className="text-xs font-medium text-white">
+                          <label htmlFor="pay-req-uri" className="text-xs font-medium text-black">
                             Paste Merchant Invoice URI (glyphreq1:)
                           </label>
                           <input
@@ -927,7 +925,7 @@ export function PayTab({
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div className="flex flex-col gap-1.5">
-                          <label htmlFor="pay-maxfee" className="text-xs font-medium text-white">
+                          <label htmlFor="pay-maxfee" className="text-xs font-medium text-black">
                             Max Relayer Fee ({chainCache.symbol})
                           </label>
                           <input
@@ -941,7 +939,7 @@ export function PayTab({
                         </div>
 
                         <div className="flex flex-col gap-1.5">
-                          <label htmlFor="pay-ttl" className="text-xs font-medium text-white">
+                          <label htmlFor="pay-ttl" className="text-xs font-medium text-black">
                             Validity Window
                           </label>
                           <select
@@ -951,19 +949,11 @@ export function PayTab({
                             className="cash-input text-xs tabular-mono"
                           >
                             {isCustomTtl && (
-                              <option value={ttlSeconds} className="bg-[#090D16] text-white">
-                                Custom ({ttlSeconds}s)
-                              </option>
+                              <option value={ttlSeconds}>Custom ({ttlSeconds}s)</option>
                             )}
-                            <option value={900} className="bg-[#090D16] text-white">
-                              15 Minutes (900s)
-                            </option>
-                            <option value={3600} className="bg-[#090D16] text-white">
-                              1 Hour (3600s)
-                            </option>
-                            <option value={86400} className="bg-[#090D16] text-white">
-                              24 Hours (86400s)
-                            </option>
+                            <option value={900}>15 Minutes (900s)</option>
+                            <option value={3600}>1 Hour (3600s)</option>
+                            <option value={86400}>24 Hours (86400s)</option>
                           </select>
                         </div>
                       </div>
@@ -974,7 +964,7 @@ export function PayTab({
             </div>
 
             {exceedsLocalBalance && (
-              <div className="flex items-start gap-2 rounded-2xl bg-[#F59E0B]/14 border border-[#F59E0B]/40 px-3.5 py-2.5 text-[11px] text-[#FDE68A]">
+              <div className="flex items-start gap-2 rounded-2xl bg-[#FEF3C7] border border-[#F59E0B]/40 px-3.5 py-2.5 text-[11px] text-[#92400E]">
                 <WarningCircle size={15} className="shrink-0 mt-0.5" />
                 <span>
                   Amount exceeds locally cached Pocket balance (

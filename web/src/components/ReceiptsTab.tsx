@@ -158,10 +158,10 @@ export function ReceiptsTab({
           className="p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
           <div>
-            <h2 className="font-display text-base sm:text-lg font-semibold tracking-tight text-white">
+            <h2 className="text-base sm:text-lg font-medium tracking-tight text-black">
               On-chain receipt audit log
             </h2>
-            <p className="text-xs text-[#CBD5E1]/80 mt-0.5">
+            <p className="text-xs text-[#52525B] mt-0.5">
               Immutable GlyphSettled records with merchant refund capability.
             </p>
           </div>
@@ -201,14 +201,12 @@ export function ReceiptsTab({
             <motion.div
               animate={reduceMotion ? undefined : { y: [0, -3, 0] }}
               transition={{ duration: 3.6, repeat: Infinity, ease: 'easeInOut' }}
-              className="w-12 h-12 rounded-2xl bg-[#090D16] border border-[#1E293B] flex items-center justify-center text-[#64748B]"
+              className="w-12 h-12 rounded-2xl bg-[#F5F6F7] border border-black/[0.06] flex items-center justify-center text-black/45"
             >
               <ReceiptIcon size={24} />
             </motion.div>
-            <div className="font-display text-sm font-semibold text-white">
-              No settled receipts loaded
-            </div>
-            <p className="text-xs text-[#CBD5E1]/80 max-w-xs leading-relaxed">
+            <div className="text-sm font-medium text-black">No settled receipts loaded</div>
+            <p className="text-xs text-[#52525B] max-w-xs leading-relaxed">
               Settle a glyph from POS or Queue, or click Sync Logs to pull full on-chain history.
             </p>
           </AppCard>
@@ -236,15 +234,15 @@ export function ReceiptsTab({
                       <span
                         className={`text-[10px] font-semibold uppercase tracking-wider tabular-mono px-2.5 py-0.5 rounded-full border shrink-0 ${
                           rec.refunded
-                            ? 'bg-[#F59E0B]/14 text-[#FDE68A] border-[#F59E0B]/40'
-                            : 'bg-[#10B981]/14 text-[#10B981] border-[#10B981]/40'
+                            ? 'bg-[#FEF3C7] text-[#92400E] border-[#F59E0B]/40'
+                            : 'bg-[#10B981]/18 text-[#0F766E] border-[#10B981]/45'
                         }`}
                       >
                         {rec.refunded ? 'REFUNDED' : 'SETTLED'}
                       </span>
-                      <span className="font-display text-base font-semibold tabular-sans text-white truncate">
+                      <span className="text-base font-semibold tabular-sans text-black truncate">
                         {formatTokenAmount(rec.amount, chainCache.decimals)}{' '}
-                        <span className="text-xs font-medium text-[#CBD5E1]">
+                        <span className="text-xs font-medium text-[#52525B]">
                           {chainCache.symbol}
                         </span>
                       </span>
@@ -255,7 +253,7 @@ export function ReceiptsTab({
                         href={explorerTxUrl(chainCache.explorerUrl, rec.txHash)}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-[11px] tabular-mono font-medium text-[#14B8A6] hover:text-white underline shrink-0 transition-colors"
+                        className="inline-flex items-center gap-1 text-[11px] tabular-mono font-medium text-[#090D16] hover:text-[#0F766E] underline shrink-0"
                       >
                         <span>{shortHex(rec.txHash, 5, 4)}</span>
                         <ArrowSquareOut size={12} />
@@ -263,43 +261,43 @@ export function ReceiptsTab({
                     )}
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-2.5 pt-3 border-t border-[#1E293B]">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-2.5 pt-3 border-t border-black/[0.06]">
                     <div className="min-w-0">
-                      <div className="text-[10px] font-medium uppercase tracking-wider text-[#64748B]">
+                      <div className="text-[10px] font-medium uppercase tracking-wider text-[#71717A]">
                         Receipt
                       </div>
-                      <div className="text-[11px] tabular-mono text-white mt-0.5 truncate">
+                      <div className="text-[11px] tabular-mono text-black mt-0.5 truncate">
                         {shortHex(rec.receiptId, 5, 4)}
                       </div>
                     </div>
                     <div className="min-w-0">
-                      <div className="text-[10px] font-medium uppercase tracking-wider text-[#64748B]">
+                      <div className="text-[10px] font-medium uppercase tracking-wider text-[#71717A]">
                         From
                       </div>
-                      <div className="text-[11px] tabular-mono text-white mt-0.5 truncate">
+                      <div className="text-[11px] tabular-mono text-black mt-0.5 truncate">
                         {shortHex(rec.from, 5, 4)}
                       </div>
                     </div>
                     <div className="min-w-0">
-                      <div className="text-[10px] font-medium uppercase tracking-wider text-[#64748B]">
+                      <div className="text-[10px] font-medium uppercase tracking-wider text-[#71717A]">
                         Fee
                       </div>
-                      <div className="text-[11px] tabular-mono text-white mt-0.5 truncate">
+                      <div className="text-[11px] tabular-mono text-black mt-0.5 truncate">
                         {formatTokenAmount(rec.relayerFee, chainCache.decimals)} {chainCache.symbol}
                       </div>
                     </div>
                     <div className="min-w-0">
-                      <div className="text-[10px] font-medium uppercase tracking-wider text-[#64748B]">
+                      <div className="text-[10px] font-medium uppercase tracking-wider text-[#71717A]">
                         Time
                       </div>
-                      <div className="text-[11px] tabular-mono text-white mt-0.5 truncate">
+                      <div className="text-[11px] tabular-mono text-black mt-0.5 truncate">
                         {formatTimestamp(rec.settledAt)}
                       </div>
                     </div>
                   </div>
 
                   {!rec.refunded && (
-                    <div className="flex items-center justify-end pt-2.5 border-t border-[#1E293B]">
+                    <div className="flex items-center justify-end pt-2.5 border-t border-black/[0.05]">
                       <GlyphButton
                         variant="surface"
                         size="xs"
@@ -339,14 +337,12 @@ export function ReceiptsTab({
       <section className="lg:col-span-5 flex flex-col gap-4">
         <AppCard index={1} className="p-4 sm:p-6 flex flex-col gap-4">
           <div>
-            <h3 className="font-display text-base font-semibold text-white">
-              Cancel Unused Glyph
-            </h3>
-            <p className="text-xs text-[#CBD5E1]/80 mt-0.5 leading-relaxed">
+            <h3 className="font-display text-base font-medium text-[#090D16]">Cancel Unused Glyph</h3>
+            <p className="text-xs text-[#52525B] mt-0.5 leading-relaxed">
               Invalidate a lost or unused glyph1: QR on-chain before any relayer settles it. Pocket
               Key glyphs use 0-gas{' '}
               <span className="whitespace-nowrap">EIP-3009</span>{' '}
-              <code className="tabular-mono text-[#14B8A6] bg-[#090D16] border border-[#1E293B] px-1.5 py-0.5 rounded whitespace-nowrap">
+              <code className="tabular-mono text-black bg-[#F2F3F4] px-1 py-0.5 rounded whitespace-nowrap">
                 cancelAuthorization
               </code>
               .
@@ -354,7 +350,7 @@ export function ReceiptsTab({
           </div>
 
           <div className="flex flex-col gap-2">
-            <label htmlFor="cancel-nonce" className="text-xs font-medium text-white">
+            <label htmlFor="cancel-nonce" className="text-xs font-medium text-black">
               Commitment Nonce (bytes32)
             </label>
             <div className="flex flex-col sm:flex-row gap-2">
@@ -384,12 +380,12 @@ export function ReceiptsTab({
             </div>
           </div>
 
-          <div className="border-t border-[#1E293B] pt-3.5 flex flex-col gap-2.5">
-            <div className="text-xs font-medium text-[#CBD5E1]">
+          <div className="border-t border-black/[0.06] pt-3.5 flex flex-col gap-2.5">
+            <div className="text-xs font-medium text-[#52525B]">
               Signed Glyphs on This Device ({signedOutbox.length})
             </div>
             {signedOutbox.length === 0 ? (
-              <div className="text-xs text-[#64748B]">
+              <div className="text-xs text-[#71717A]">
                 Glyphs signed in the Pay Tab appear here for one-click emergency cancellation.
               </div>
             ) : (
@@ -403,37 +399,37 @@ export function ReceiptsTab({
                   return (
                     <div
                       key={item.commitmentNonce}
-                      className="rounded-2xl bg-[#090D16] border border-[#1E293B] p-3.5 flex flex-col gap-3"
+                      className="rounded-2xl bg-[#F5F6F7] border border-black/[0.05] p-3.5 flex flex-col gap-3"
                     >
                       {/* Row 1: Full-width summary & status pill (no crushed memo truncation) */}
                       <div className="flex items-start justify-between gap-2.5">
                         <div className="min-w-0 flex-1">
-                          <div className="font-display text-sm font-semibold tabular-sans text-white">
+                          <div className="text-sm font-semibold tabular-sans text-black">
                             {formatTokenAmount(BigInt(item.payload.amount), chainCache.decimals)}{' '}
-                            <span className="text-xs font-medium text-[#CBD5E1]">
+                            <span className="text-xs font-medium text-[#52525B]">
                               {chainCache.symbol}
                             </span>
                           </div>
-                          <div className="text-[11px] text-[#CBD5E1] mt-0.5 break-words">
-                            <span className="font-medium text-white/90">
+                          <div className="text-[11px] text-[#52525B] mt-0.5 break-words">
+                            <span className="font-medium text-black/80">
                               {item.memo || 'No memo'}
                             </span>{' '}
-                            <span className="tabular-mono text-[#64748B]">
+                            <span className="tabular-mono text-[#71717A]">
                               · {shortHex(item.commitmentNonce, 5, 4)}
                             </span>
                           </div>
                         </div>
 
                         {item.cancelled ? (
-                          <span className="text-[10px] font-semibold uppercase tabular-mono px-2.5 py-0.5 rounded-full bg-[#EF4444]/14 text-[#FCA5A5] border border-[#EF4444]/35 shrink-0">
+                          <span className="text-[10px] font-semibold uppercase tabular-mono px-2.5 py-0.5 rounded-full bg-[#FEE2E2] text-[#991B1B] border border-[#EF4444]/35 shrink-0">
                             CANCELLED
                           </span>
                         ) : isSettled ? (
-                          <span className="text-[10px] font-semibold uppercase tabular-mono px-2.5 py-0.5 rounded-full bg-[#10B981]/14 text-[#10B981] border border-[#10B981]/40 shrink-0">
+                          <span className="text-[10px] font-semibold uppercase tabular-mono px-2.5 py-0.5 rounded-full bg-[#10B981]/18 text-[#0F766E] border border-[#10B981]/45 shrink-0">
                             SETTLED
                           </span>
                         ) : (
-                          <span className="text-[10px] font-semibold uppercase tabular-mono px-2.5 py-0.5 rounded-full bg-[#14B8A6]/14 text-[#14B8A6] border border-[#14B8A6]/40 shrink-0">
+                          <span className="text-[10px] font-semibold uppercase tabular-mono px-2.5 py-0.5 rounded-full bg-white text-black border border-black/10 shrink-0">
                             ACTIVE QR
                           </span>
                         )}
@@ -441,7 +437,7 @@ export function ReceiptsTab({
 
                       {/* Row 2: Clean even action bar for active QRs */}
                       {!item.cancelled && !isSettled && (
-                        <div className="grid grid-cols-3 gap-1.5 pt-2.5 border-t border-[#1E293B]">
+                        <div className="grid grid-cols-3 gap-1.5 pt-2.5 border-t border-black/[0.06]">
                           <GlyphButton
                             variant={qrOpen ? 'obsidian' : 'surface'}
                             size="xs"

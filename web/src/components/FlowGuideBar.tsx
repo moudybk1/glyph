@@ -108,7 +108,7 @@ export function FlowGuideBar({
       initial={reduceMotion ? false : { opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: CASH_EASE }}
-      className="mb-4 sm:mb-5 rounded-[20px] sm:rounded-[22px] bg-[#111827] border border-[#1E293B] shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_10px_28px_-14px_rgba(0,0,0,0.65)] p-2.5 sm:p-3.5 flex flex-col gap-2.5"
+      className="mb-4 sm:mb-5 rounded-[20px] sm:rounded-[22px] bg-white border border-black/[0.075] shadow-[inset_0_1px_0_#fff,0_4px_16px_-10px_rgba(0,0,0,0.08)] p-2.5 sm:p-3.5 flex flex-col gap-2.5"
     >
       {/* Mobile (< md): Compact single-row 4-pill journey stepper */}
       <div className="grid grid-cols-4 gap-1 md:hidden">
@@ -121,19 +121,19 @@ export function FlowGuideBar({
               onClick={() => onSelectTab(step.tab)}
               className={`rounded-xl px-1.5 py-2 border transition-all cursor-pointer flex items-center justify-center gap-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6] ${
                 isCurrent
-                  ? 'bg-[#14B8A6] text-[#090D16] border-[#14B8A6]'
+                  ? 'bg-[#090D16] text-white border-[#090D16] shadow-[0_6px_14px_-8px_rgba(9,13,22,0.45)]'
                   : step.done
-                    ? 'bg-[#10B981]/12 text-[#D1FAE5] border-[#10B981]/35'
-                    : 'bg-[#090D16] text-[#CBD5E1] border-[#1E293B]'
+                    ? 'bg-[#10B981]/12 text-[#090D16] border-[#10B981]/35'
+                    : 'bg-[#F5F6F7] text-[#52525B] border-[#090D16]/[0.05]'
               }`}
             >
               <span
                 className={`w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-bold shrink-0 ${
                   isCurrent
-                    ? 'bg-[#090D16] text-[#14B8A6]'
+                    ? 'bg-[#14B8A6] text-[#090D16]'
                     : step.done
                       ? 'bg-[#10B981] text-[#090D16]'
-                      : 'bg-[#1E293B] text-[#CBD5E1]'
+                      : 'bg-white text-[#090D16] border border-[#090D16]/10'
                 }`}
               >
                 {step.done && !isCurrent ? <Check size={10} weight="bold" /> : step.num}
@@ -159,19 +159,19 @@ export function FlowGuideBar({
               onClick={() => onSelectTab(step.tab)}
               className={`text-left rounded-2xl px-3 py-2.5 border transition-all cursor-pointer flex items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6] ${
                 isCurrent
-                  ? 'bg-[#14B8A6] text-[#090D16] border-[#14B8A6] shadow-[0_8px_22px_-10px_rgba(20,184,166,0.55)]'
+                  ? 'bg-[#090D16] text-white border-[#090D16] shadow-[0_8px_20px_-10px_rgba(9,13,22,0.45)]'
                   : step.done
-                    ? 'bg-[#10B981]/10 text-white border-[#10B981]/30 hover:border-[#10B981]/60'
-                    : 'bg-[#090D16] text-[#CBD5E1] border-[#1E293B] hover:border-[#334155]'
+                    ? 'bg-[#10B981]/10 text-[#090D16] border-[#10B981]/35 hover:border-[#10B981]'
+                    : 'bg-[#F5F6F7] text-[#090D16] border-[#090D16]/[0.05] hover:border-[#090D16]/20'
               }`}
             >
               <span
                 className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
                   isCurrent
-                    ? 'bg-[#090D16] text-[#14B8A6]'
+                    ? 'bg-[#14B8A6] text-[#090D16]'
                     : step.done
                       ? 'bg-[#10B981] text-[#090D16]'
-                      : 'bg-[#1E293B] text-[#CBD5E1]'
+                      : 'bg-white text-[#090D16] border border-[#090D16]/10'
                 }`}
               >
                 {step.done && !isCurrent ? (
@@ -186,7 +186,7 @@ export function FlowGuideBar({
                 </div>
                 <div
                   className={`text-[10px] truncate mt-0.5 ${
-                    isCurrent ? 'text-[#090D16]/75 font-medium' : 'text-[#64748B]'
+                    isCurrent ? 'text-[#CBD5E1]/80' : 'text-[#52525B]'
                   }`}
                 >
                   {step.subtitle}
@@ -198,8 +198,8 @@ export function FlowGuideBar({
       </div>
 
       {/* Concise Context Hint for Active Role */}
-      <div className="flex items-center gap-2 text-[11px] sm:text-xs text-[#CBD5E1] px-1">
-        <span className="inline-flex items-center rounded-full bg-[#14B8A6]/15 border border-[#14B8A6]/35 text-[#14B8A6] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider shrink-0">
+      <div className="flex items-center gap-2 text-[11px] sm:text-xs text-[#52525B] px-1">
+        <span className="inline-flex items-center rounded-full bg-[#090D16] text-[#14B8A6] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider shrink-0">
           {roleHint[activeTab].role}
         </span>
         <span className="sm:hidden truncate leading-snug">{roleHint[activeTab].shortText}</span>

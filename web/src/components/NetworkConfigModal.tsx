@@ -148,15 +148,15 @@ export function NetworkConfigModal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduceMotion ? undefined : { opacity: 0, y: 12, scale: 0.97 }}
             transition={HEAVY_SPRING}
-            className="w-full max-w-lg rounded-[28px] bg-[#111827] border border-[#1E293B] text-white max-h-[90dvh] overflow-y-auto shadow-[0_28px_72px_rgba(0,0,0,0.68)]"
+            className="w-full max-w-lg rounded-[28px] bg-white text-black max-h-[90dvh] overflow-y-auto shadow-[0_28px_72px_rgba(0,0,0,0.38)]"
           >
         <div className="p-5 sm:p-6 flex flex-col gap-5">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h3 className="font-display text-lg font-semibold tracking-tight text-white">
+              <h3 className="text-lg font-medium tracking-tight text-black">
                 Chain &amp; EIP-712 Domain Cache
               </h3>
-              <p className="text-xs text-[#CBD5E1]/75 mt-0.5">
+              <p className="text-xs text-[#52525B] mt-0.5">
                 Sync once while online so offline signing requires zero RPC lookups.
               </p>
             </div>
@@ -167,7 +167,7 @@ export function NetworkConfigModal({
               transition={TACTILE_SPRING}
               onClick={onClose}
               aria-label="Close network modal"
-              className="w-8 h-8 rounded-full glyph-btn-surface flex items-center justify-center text-[#CBD5E1] cursor-pointer shrink-0"
+              className="w-8 h-8 rounded-full glyph-btn-surface flex items-center justify-center text-black cursor-pointer"
             >
               <X size={15} weight="bold" />
             </motion.button>
@@ -184,14 +184,14 @@ export function NetworkConfigModal({
                   onClick={() => onSelectNetwork(preset.key)}
                   className={`rounded-2xl px-4 py-3 text-left border transition-all cursor-pointer ${
                     active
-                      ? 'bg-[#14B8A6] border-[#14B8A6] text-[#090D16]'
-                      : 'bg-[#090D16] border-[#1E293B] text-white hover:border-[#14B8A6]/45'
+                      ? 'bg-[#090D16] border-[#090D16] text-white'
+                      : 'bg-[#F5F6F7] border-[#090D16]/[0.06] text-[#090D16] hover:border-[#090D16]/30'
                   }`}
                 >
                   <div className="text-xs font-semibold">{preset.name}</div>
                   <div
                     className={`text-[11px] tabular-mono mt-0.5 ${
-                      active ? 'text-[#090D16]/75 font-medium' : 'text-[#64748B]'
+                      active ? 'text-[#14B8A6]' : 'text-[#52525B]'
                     }`}
                   >
                     Chain {preset.chainId} · {preset.nativeSymbol}
@@ -202,10 +202,10 @@ export function NetworkConfigModal({
           </div>
 
           {/* Cached EIP-712 domain readout */}
-          <div className="rounded-2xl bg-[#090D16] border border-[#1E293B] p-4 flex flex-col gap-2 text-xs">
+          <div className="rounded-2xl bg-[#F5F6F7] border border-[#090D16]/[0.05] p-4 flex flex-col gap-2 text-xs">
             <div className="flex items-center justify-between">
-              <span className="font-medium text-white">Cached EIP-712 Domain</span>
-              <span className="tabular-mono text-[#10B981] font-medium">
+              <span className="font-medium text-[#090D16]">Cached EIP-712 Domain</span>
+              <span className="tabular-mono text-[#0F766E] font-medium">
                 {chainCache.syncedAt > 0
                   ? `Synced ${formatTimestamp(Math.floor(chainCache.syncedAt / 1000))}`
                   : 'Pre-seeded Profile'}
@@ -213,20 +213,20 @@ export function NetworkConfigModal({
             </div>
             <div className="grid grid-cols-2 gap-2 pt-1 tabular-mono text-[11px]">
               <div>
-                <span className="text-[#64748B]">name:</span>{' '}
-                <span className="text-white font-medium">{chainCache.domain.name}</span>
+                <span className="text-[#71717A]">name:</span>{' '}
+                <span className="text-black font-medium">{chainCache.domain.name}</span>
               </div>
               <div>
-                <span className="text-[#64748B]">version:</span>{' '}
-                <span className="text-white font-medium">{chainCache.domain.version}</span>
+                <span className="text-[#71717A]">version:</span>{' '}
+                <span className="text-black font-medium">{chainCache.domain.version}</span>
               </div>
               <div>
-                <span className="text-[#64748B]">decimals:</span>{' '}
-                <span className="text-white font-medium">{chainCache.decimals}</span>
+                <span className="text-[#71717A]">decimals:</span>{' '}
+                <span className="text-black font-medium">{chainCache.decimals}</span>
               </div>
               <div>
-                <span className="text-[#64748B]">chainId:</span>{' '}
-                <span className="text-white font-medium">{chainCache.domain.chainId}</span>
+                <span className="text-[#71717A]">chainId:</span>{' '}
+                <span className="text-black font-medium">{chainCache.domain.chainId}</span>
               </div>
             </div>
           </div>
@@ -234,7 +234,7 @@ export function NetworkConfigModal({
           {/* Contract addresses form */}
           <form onSubmit={handleSave} className="flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="cfg-rpc" className="text-xs font-medium text-[#CBD5E1]">
+              <label htmlFor="cfg-rpc" className="text-xs font-medium text-black">
                 RPC Endpoint
               </label>
               <input
@@ -247,7 +247,7 @@ export function NetworkConfigModal({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="cfg-token" className="text-xs font-medium text-[#CBD5E1]">
+              <label htmlFor="cfg-token" className="text-xs font-medium text-black">
                 tUSD8 Token Address (EIP-3009)
               </label>
               <input
@@ -260,7 +260,7 @@ export function NetworkConfigModal({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="cfg-router" className="text-xs font-medium text-[#CBD5E1]">
+              <label htmlFor="cfg-router" className="text-xs font-medium text-black">
                 GlyphRouter Contract Address
               </label>
               <input
@@ -270,7 +270,7 @@ export function NetworkConfigModal({
                 onChange={(e) => setRouterInput(e.target.value)}
                 className="cash-input text-xs tabular-mono"
               />
-              <span className="text-[11px] text-[#64748B]">
+              <span className="text-[11px] text-[#71717A]">
                 Live verified QDay Aevum router is pre-configured out of the box.
               </span>
             </div>

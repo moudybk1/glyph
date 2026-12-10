@@ -104,17 +104,17 @@ export function NavigationOverlay({
           aria-modal="true"
           aria-label="GLYPH navigation menu"
         >
-          {/* Overlay Top Bar */}
-          <div className="max-w-[1320px] mx-auto px-5 sm:px-8 h-20 flex items-center justify-between">
+          {/* Overlay Top Bar (mirrors Cash App fullscreen overlay) */}
+          <div className="max-w-[1400px] mx-auto px-5 sm:px-8 h-20 flex items-center justify-between">
             <motion.button
               type="button"
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.97 }}
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.96 }}
               transition={TACTILE_SPRING}
               onClick={() => jumpLanding()}
-              className="inline-flex items-center cursor-pointer"
+              className="inline-flex items-center cursor-pointer group"
             >
-              <GlyphLockup polarity="dark" iconSize={32} />
+              <GlyphLockup polarity="dark" iconSize={34} />
             </motion.button>
 
             <div className="flex items-center gap-2">
@@ -146,14 +146,14 @@ export function NavigationOverlay({
                 transition={TACTILE_SPRING}
                 onClick={onClose}
                 aria-label="Close navigation menu"
-                className="w-9 h-9 rounded-full bg-[#111827] hover:bg-[#1E293B] border border-[#1E293B] text-white flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 rounded-full glyph-btn-white text-[#090D16] flex items-center justify-center cursor-pointer"
               >
                 <X size={16} weight="bold" />
               </motion.button>
             </div>
           </div>
 
-          {/* 3-Zone Staggered Bento Menu */}
+          {/* 3-Zone Cash-Style Staggered Bento Menu */}
           <div className="max-w-[1320px] mx-auto px-5 sm:px-8 pt-6 pb-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             {/* Left 7 cols: 3x2 Expressive Bento Cards with Individual Cascade */}
             <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
@@ -162,9 +162,9 @@ export function NavigationOverlay({
                 type="button"
                 {...bentoCardProps(0)}
                 onClick={() => jumpApp('pay')}
-                className="group text-left rounded-[22px] bg-[#111827] hover:bg-[#162033] border border-[#1E293B] hover:border-[#14B8A6]/60 p-5 h-52 flex flex-col justify-between overflow-hidden transition-colors duration-300 cursor-pointer"
+                className="group text-left rounded-[22px] bg-[#111827] hover:bg-[#172033] border border-[#1E293B] hover:border-[#14B8A6]/55 p-5 h-52 flex flex-col justify-between overflow-hidden transition-colors duration-300 cursor-pointer"
               >
-                <div className="font-display text-[15px] font-semibold leading-snug text-white">
+                <div className="text-[15px] font-normal leading-snug text-white">
                   Pay offline
                   <br />
                   with zero gas
@@ -180,9 +180,9 @@ export function NavigationOverlay({
                 type="button"
                 {...bentoCardProps(1)}
                 onClick={() => jumpApp('pos')}
-                className="group text-left rounded-[22px] bg-[#111827] hover:bg-[#162033] border border-[#1E293B] hover:border-[#14B8A6]/60 p-5 h-52 flex flex-col justify-between overflow-hidden transition-colors duration-300 cursor-pointer"
+                className="group text-left rounded-[22px] bg-[#111827] hover:bg-[#172033] border border-[#1E293B] hover:border-[#14B8A6]/55 p-5 h-52 flex flex-col justify-between overflow-hidden transition-colors duration-300 cursor-pointer"
               >
-                <div className="font-display text-[15px] font-semibold leading-snug text-white">
+                <div className="text-[15px] font-normal leading-snug text-white">
                   Verify QR in
                   <br />
                   Merchant POS
@@ -191,7 +191,7 @@ export function NavigationOverlay({
                   <div className="w-11 h-11 rounded-xl bg-[#14B8A6] text-[#090D16] flex items-center justify-center transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-110 group-hover:-rotate-6">
                     <QrCode size={22} weight="bold" />
                   </div>
-                  <div className="text-[11px] tabular-mono text-[#CBD5E1] leading-tight">
+                  <div className="text-[11px] tabular-mono text-[#CBD5E1]/80 leading-tight">
                     <div>186 bytes</div>
                     <div className="text-[#14B8A6]">0 RPC calls</div>
                   </div>
@@ -203,9 +203,9 @@ export function NavigationOverlay({
                 type="button"
                 {...bentoCardProps(2)}
                 onClick={() => jumpApp('queue')}
-                className="group text-left rounded-[22px] bg-[#111827] hover:bg-[#162033] border border-[#1E293B] hover:border-[#14B8A6]/60 p-5 h-52 flex flex-col justify-between overflow-hidden transition-colors duration-300 cursor-pointer"
+                className="group text-left rounded-[22px] bg-[#111827] hover:bg-[#172033] border border-[#1E293B] hover:border-[#14B8A6]/55 p-5 h-52 flex flex-col justify-between overflow-hidden transition-colors duration-300 cursor-pointer"
               >
-                <div className="font-display text-[15px] font-semibold leading-snug text-white">
+                <div className="text-[15px] font-normal leading-snug text-white">
                   Settle batches
                   <br />
                   in 1 transaction
@@ -224,18 +224,18 @@ export function NavigationOverlay({
                 type="button"
                 {...bentoCardProps(3)}
                 onClick={() => jumpApp('receipts')}
-                className="group text-left rounded-[22px] bg-[#111827] hover:bg-[#162033] border border-[#1E293B] hover:border-[#10B981]/60 p-5 h-52 flex flex-col justify-between overflow-hidden transition-colors duration-300 cursor-pointer"
+                className="group text-left rounded-[22px] bg-[#111827] hover:bg-[#172033] border border-[#1E293B] hover:border-[#14B8A6]/55 p-5 h-52 flex flex-col justify-between overflow-hidden transition-colors duration-300 cursor-pointer"
               >
-                <div className="font-display text-[15px] font-semibold leading-snug text-white">
+                <div className="text-[15px] font-normal leading-snug text-white">
                   Audit on-chain
                   <br />
                   receipts &amp; refunds
                 </div>
-                <div className="w-28 h-16 rounded-t-2xl bg-[#090D16] text-white px-3 pt-2.5 self-center flex flex-col items-center justify-center border border-[#1E293B] border-t-4 border-t-[#10B981] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1.5">
-                  <span className="text-[11px] font-semibold tabular-mono text-[#10B981]">
+                <div className="w-28 h-16 rounded-t-2xl bg-white text-[#090D16] px-3 pt-2.5 self-center flex flex-col items-center justify-center border-t-4 border-[#10B981] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1.5">
+                  <span className="text-[11px] font-semibold tabular-mono">
                     {syncedReceiptCount > 0 ? `${syncedReceiptCount} live` : '13/13'}
                   </span>
-                  <span className="text-[9px] text-[#CBD5E1]/70">
+                  <span className="text-[9px] text-[#64748B]">
                     {syncedReceiptCount > 0 ? 'on-chain' : 'Foundry pass'}
                   </span>
                 </div>
@@ -249,17 +249,17 @@ export function NavigationOverlay({
                   onToggleAirGapLock();
                   onClose();
                 }}
-                className="group text-left rounded-[22px] bg-[#111827] hover:bg-[#162033] border border-[#1E293B] hover:border-[#14B8A6]/60 p-5 h-52 flex flex-col justify-between overflow-hidden transition-colors duration-300 cursor-pointer"
+                className="group text-left rounded-[22px] bg-[#111827] hover:bg-[#172033] border border-[#1E293B] hover:border-[#14B8A6]/55 p-5 h-52 flex flex-col justify-between overflow-hidden transition-colors duration-300 cursor-pointer"
               >
-                <div className="font-display text-[15px] font-semibold leading-snug text-white">
-                  {isOffline ? 'OFFLINE' : 'Test pure'}
+                <div className="text-[15px] font-normal leading-snug text-white">
+                  {isOffline ? 'Air-gap lock' : 'Test pure'}
                   <br />
-                  {isOffline ? 'AIR-GAPPED READY' : 'air-gap mode'}
+                  {isOffline ? 'is active' : 'air-gap mode'}
                 </div>
                 <div className="flex items-center">
                   <div
                     className={`w-16 h-9 rounded-full p-1 flex items-center transition-colors duration-300 ${
-                      isOffline ? 'bg-[#14B8A6] justify-end' : 'bg-[#1E293B] justify-start'
+                      isOffline ? 'bg-[#14B8A6] justify-end' : 'bg-white/20 justify-start'
                     }`}
                   >
                     <motion.div
@@ -278,22 +278,20 @@ export function NavigationOverlay({
                 type="button"
                 {...bentoCardProps(5)}
                 onClick={() => jumpLanding('protocol')}
-                className="group text-left rounded-[22px] bg-[#111827] hover:bg-[#162033] border border-[#1E293B] hover:border-[#14B8A6]/60 p-5 h-52 flex flex-col justify-between overflow-hidden transition-colors duration-300 cursor-pointer"
+                className="group text-left rounded-[22px] bg-[#111827] hover:bg-[#172033] border border-[#1E293B] hover:border-[#14B8A6]/55 p-5 h-52 flex flex-col justify-between overflow-hidden transition-colors duration-300 cursor-pointer"
               >
-                <div className="font-display text-[15px] font-semibold leading-snug text-white">
+                <div className="text-[15px] font-normal leading-snug text-white">
                   Deterministic
                   <br />
                   commitment nonce
                 </div>
                 <div className="flex items-center gap-2 text-sm tabular-mono">
-                  <span className="px-2 py-1 rounded-lg bg-[#090D16] border border-[#1E293B] text-[#CBD5E1]">
-                    Sign
-                  </span>
+                  <span className="px-2 py-1 rounded-lg bg-white/10 text-white">Sign</span>
                   <ArrowRight
                     size={14}
                     className="text-[#14B8A6] transition-transform duration-300 group-hover:translate-x-1"
                   />
-                  <span className="px-2 py-1 rounded-lg bg-[#14B8A6]/18 text-[#14B8A6]">Settle</span>
+                  <span className="px-2 py-1 rounded-lg bg-[#14B8A6]/20 text-[#14B8A6]">Settle</span>
                 </div>
               </motion.button>
             </div>
@@ -422,7 +420,7 @@ export function NavigationOverlay({
                     ? `Block ${chainCache.deployBlock}`
                     : 'Local Dev EVM'}
                 </span>
-                <span className="text-[11px] text-[#64748B] pt-1">
+                <span className="text-[11px] text-[#CBD5E1]/60 pt-1">
                   Zero Internet. Zero Gas. Zero Doubt.
                 </span>
               </div>

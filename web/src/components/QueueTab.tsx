@@ -116,33 +116,33 @@ export function QueueTab({
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Obsidian Machined Batch Telemetry Hardware Banner */}
+      {/* Pitch-Black Machined Batch Telemetry Hardware Banner */}
       <SpotlightHardwareCard index={0} className="p-5 sm:p-7">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 sm:gap-6">
           <div className="grid grid-cols-2 sm:flex sm:items-center gap-4 sm:gap-8">
             <div className="min-w-0">
-              <div className="text-xs text-[#CBD5E1]/75">Pending Queue</div>
+              <div className="text-xs text-white/55">Pending Queue</div>
               <motion.div
                 key={pendingItems.length}
                 initial={reduceMotion ? false : { scale: 0.9, opacity: 0.7 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={TACTILE_SPRING}
-                className="font-display text-3xl sm:text-4xl font-semibold tabular-sans tracking-tight text-white mt-0.5"
+                className="text-3xl sm:text-4xl font-semibold tabular-sans tracking-tight text-white mt-0.5"
               >
                 {pendingItems.length}
               </motion.div>
             </div>
-            <div className="border-l border-[#1E293B] pl-4 sm:pl-8 min-w-0">
-              <div className="text-xs text-[#CBD5E1]/75">Queued Volume</div>
+            <div className="border-l border-white/15 pl-4 sm:pl-8 min-w-0">
+              <div className="text-xs text-white/55">Queued Volume</div>
               <motion.div
                 key={totalQueuedAmount.toString()}
                 initial={reduceMotion ? false : { scale: 0.94, opacity: 0.7 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={TACTILE_SPRING}
-                className="font-display text-2xl sm:text-4xl font-semibold tabular-sans tracking-tight text-[#14B8A6] mt-0.5 truncate"
+                className="text-2xl sm:text-4xl font-semibold tabular-sans tracking-tight text-[#14B8A6] mt-0.5 truncate"
               >
                 {formatTokenAmount(totalQueuedAmount, chainCache.decimals)}{' '}
-                <span className="text-xs sm:text-sm font-medium text-[#CBD5E1]">
+                <span className="text-xs sm:text-sm font-medium text-white/65">
                   {chainCache.symbol}
                 </span>
               </motion.div>
@@ -180,8 +180,8 @@ export function QueueTab({
                 <span>
                   Fault-isolated settleBatch complete
                   {batchSummary.chunkCount > 1 ? ` across ${batchSummary.chunkCount} txs` : ''}:{' '}
-                  <strong className="tabular-mono text-white">{batchSummary.succeeded}</strong> succeeded,{' '}
-                  <strong className="tabular-mono text-white">{batchSummary.failed}</strong> failed safely
+                  <strong className="tabular-mono">{batchSummary.succeeded}</strong> succeeded,{' '}
+                  <strong className="tabular-mono">{batchSummary.failed}</strong> failed safely
                   without reverting valid items.
                 </span>
               </div>
@@ -193,7 +193,7 @@ export function QueueTab({
                       href={explorerTxUrl(chainCache.explorerUrl, hash)}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 tabular-mono font-semibold text-[#14B8A6] hover:text-white underline transition-colors"
+                      className="inline-flex items-center gap-1 tabular-mono font-semibold text-black underline"
                     >
                       <span>
                         {batchSummary.txHashes.length > 1
@@ -224,12 +224,12 @@ export function QueueTab({
           <motion.div
             animate={reduceMotion ? undefined : { y: [0, -3, 0] }}
             transition={{ duration: 3.6, repeat: Infinity, ease: 'easeInOut' }}
-            className="w-14 h-14 rounded-2xl bg-[#090D16] border border-[#1E293B] flex items-center justify-center text-[#64748B]"
+            className="w-14 h-14 rounded-2xl bg-[#F5F6F7] border border-black/[0.07] shadow-[inset_0_1px_0_#fff] flex items-center justify-center text-black/45"
           >
             <Stack size={26} />
           </motion.div>
-          <div className="font-display text-base font-semibold text-white">No queued offline glyphs</div>
-          <p className="text-xs text-[#CBD5E1]/80 max-w-sm leading-relaxed">
+          <div className="text-base font-medium text-black">No queued offline glyphs</div>
+          <p className="text-xs text-[#52525B] max-w-sm leading-relaxed">
             In Dual-Offline Mode, verify a buyer&apos;s glyph1: QR in the POS tab and click Queue
             for Batch to store it safely in IndexedDB until connectivity returns.
           </p>
@@ -241,12 +241,12 @@ export function QueueTab({
               const countdown = formatCountdown(BigInt(item.payload.validBefore), nowSec);
               const statusTone =
                 item.status === 'SETTLED'
-                  ? 'bg-[#10B981]/14 text-[#10B981] border-[#10B981]/40'
+                  ? 'bg-[#10B981]/18 text-[#0F766E] border-[#10B981]/45'
                   : item.status === 'FAILED' || item.status === 'CANCELLED'
-                    ? 'bg-[#EF4444]/14 text-[#FCA5A5] border-[#EF4444]/35'
+                    ? 'bg-[#FEE2E2] text-[#991B1B] border-[#EF4444]/35'
                     : countdown.expired
-                      ? 'bg-[#F59E0B]/14 text-[#FDE68A] border-[#F59E0B]/40'
-                      : 'bg-[#090D16] text-[#CBD5E1] border-[#1E293B]';
+                      ? 'bg-[#FEF3C7] text-[#92400E] border-[#F59E0B]/40'
+                      : 'bg-[#F2F3F4] text-[#090D16] border-[#090D16]/10';
 
               return (
                 <motion.div
@@ -265,28 +265,28 @@ export function QueueTab({
                     >
                       {item.status === 'QUEUED' && countdown.expired ? 'EXPIRED' : item.status}
                     </span>
-                    <span className="font-display text-base font-semibold tabular-sans text-white">
+                    <span className="text-base font-semibold tabular-sans text-black">
                       {formatTokenAmount(BigInt(item.payload.amount), chainCache.decimals)}{' '}
-                      <span className="text-xs font-medium text-[#CBD5E1]">{chainCache.symbol}</span>
+                      <span className="text-xs font-medium text-[#52525B]">{chainCache.symbol}</span>
                     </span>
                     {item.memo && (
-                      <span className="text-xs text-[#CBD5E1] truncate max-w-[200px]">
+                      <span className="text-xs text-[#52525B] truncate max-w-[200px]">
                         {item.memo}
                       </span>
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] tabular-mono text-[#64748B]">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] tabular-mono text-[#71717A]">
                     <span>From: {shortHex(item.payload.from, 6, 4)}</span>
                     <span>Nonce: {shortHex(item.commitmentNonce, 6, 4)}</span>
                     {item.status === 'QUEUED' && (
                       <span
                         className={`inline-flex items-center gap-1 font-medium ${
                           countdown.expired
-                            ? 'text-[#F87171]'
+                            ? 'text-[#B91C1C]'
                             : countdown.urgent
-                              ? 'text-[#FBBF24]'
-                              : 'text-[#10B981]'
+                              ? 'text-[#B45309]'
+                              : 'text-[#0F766E]'
                         }`}
                       >
                         <Clock size={12} />
@@ -296,13 +296,13 @@ export function QueueTab({
                   </div>
 
                   {item.errorReason && (
-                    <div className="text-[11px] text-[#FCA5A5] tabular-mono">
+                    <div className="text-[11px] text-[#991B1B] tabular-mono">
                       Fault isolated: {item.errorReason}
                     </div>
                   )}
                 </div>
 
-                <div className="flex items-center justify-end gap-2 shrink-0 pt-3 border-t border-[#1E293B] sm:pt-0 sm:border-t-0">
+                <div className="flex items-center justify-end gap-2 shrink-0 pt-3 border-t border-black/[0.06] sm:pt-0 sm:border-t-0">
                   {item.txHash && chainCache.explorerUrl && (
                     <a
                       href={explorerTxUrl(chainCache.explorerUrl, item.txHash)}

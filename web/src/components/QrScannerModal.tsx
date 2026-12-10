@@ -186,7 +186,7 @@ export function QrScannerModal({ open, title, hint, onScan, onClose }: QrScanner
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduceMotion ? undefined : { opacity: 0, y: 12, scale: 0.97 }}
             transition={HEAVY_SPRING}
-            className="w-full max-w-md rounded-[28px] bg-[#111827] border border-[#1E293B] text-white p-5 sm:p-6 shadow-[0_28px_72px_rgba(0,0,0,0.68)] flex flex-col gap-4"
+            className="w-full max-w-md rounded-[28px] bg-white text-black p-5 sm:p-6 shadow-[0_28px_72px_rgba(0,0,0,0.38)] flex flex-col gap-4"
           >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -194,8 +194,8 @@ export function QrScannerModal({ open, title, hint, onScan, onClose }: QrScanner
               <Camera size={18} weight="bold" />
             </div>
             <div>
-              <h3 className="font-display text-sm font-semibold text-white">{title}</h3>
-              <p className="text-xs text-[#CBD5E1]/75">{hint}</p>
+              <h3 className="font-display text-sm font-semibold text-[#090D16]">{title}</h3>
+              <p className="text-xs text-[#52525B]">{hint}</p>
             </div>
           </div>
           <motion.button
@@ -205,14 +205,13 @@ export function QrScannerModal({ open, title, hint, onScan, onClose }: QrScanner
             transition={TACTILE_SPRING}
             onClick={onClose}
             aria-label="Close QR scanner"
-            className="w-8 h-8 rounded-full glyph-btn-surface flex items-center justify-center text-[#CBD5E1] cursor-pointer shrink-0"
+            className="w-8 h-8 rounded-full glyph-btn-surface flex items-center justify-center text-[#090D16] cursor-pointer"
           >
             <X size={15} weight="bold" />
           </motion.button>
         </div>
 
-        {/* Camera scanner frame with official Pulse Teal corner brackets (Section 6.1) */}
-        <div className="rounded-2xl overflow-hidden border border-[#1E293B] bg-[#090D16] min-h-[260px] flex flex-col items-center justify-center relative">
+        <div className="rounded-2xl overflow-hidden border border-[#090D16]/15 bg-[#090D16] min-h-[260px] flex flex-col items-center justify-center relative">
           <span
             aria-hidden="true"
             className="pointer-events-none absolute top-3 left-3 z-20 w-4 h-4 border-t-2 border-l-2 border-[#14B8A6] rounded-tl"
@@ -231,7 +230,7 @@ export function QrScannerModal({ open, title, hint, onScan, onClose }: QrScanner
           />
           <div id={regionId} className="w-full" />
           {!cameraActive && !cameraError && (
-            <div className="p-6 text-xs tabular-mono text-[#CBD5E1]/75">
+            <div className="p-6 text-xs tabular-mono text-[#CBD5E1]">
               Initializing local optical sensor...
             </div>
           )}
@@ -254,12 +253,12 @@ export function QrScannerModal({ open, title, hint, onScan, onClose }: QrScanner
             className="hidden"
           />
           <GlyphButton
-            variant="primary"
+            variant="obsidian"
             size="md"
             onClick={() => fileInputRef.current?.click()}
             className="flex-1"
           >
-            <Image size={16} weight="bold" />
+            <Image size={16} className="text-[#14B8A6]" />
             <span>Decode from QR Image File</span>
           </GlyphButton>
           <GlyphButton variant="surface" size="md" onClick={onClose}>
