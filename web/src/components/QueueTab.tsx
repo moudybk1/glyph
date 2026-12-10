@@ -117,10 +117,10 @@ export function QueueTab({
   return (
     <div className="flex flex-col gap-5">
       {/* Pitch-Black Machined Batch Telemetry Hardware Banner */}
-      <SpotlightHardwareCard index={0} className="p-6 sm:p-7">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-          <div className="flex flex-wrap items-center gap-8">
-            <div>
+      <SpotlightHardwareCard index={0} className="p-5 sm:p-7">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 sm:gap-6">
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-4 sm:gap-8">
+            <div className="min-w-0">
               <div className="text-xs text-white/55">Pending Queue</div>
               <motion.div
                 key={pendingItems.length}
@@ -132,17 +132,19 @@ export function QueueTab({
                 {pendingItems.length}
               </motion.div>
             </div>
-            <div className="border-l border-white/15 pl-8">
+            <div className="border-l border-white/15 pl-4 sm:pl-8 min-w-0">
               <div className="text-xs text-white/55">Queued Volume</div>
               <motion.div
                 key={totalQueuedAmount.toString()}
                 initial={reduceMotion ? false : { scale: 0.94, opacity: 0.7 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={TACTILE_SPRING}
-                className="text-3xl sm:text-4xl font-semibold tabular-sans tracking-tight text-[#00E013] mt-0.5"
+                className="text-2xl sm:text-4xl font-semibold tabular-sans tracking-tight text-[#00E013] mt-0.5 truncate"
               >
                 {formatTokenAmount(totalQueuedAmount, chainCache.decimals)}{' '}
-                <span className="text-sm font-medium text-white/65">{chainCache.symbol}</span>
+                <span className="text-xs sm:text-sm font-medium text-white/65">
+                  {chainCache.symbol}
+                </span>
               </motion.div>
             </div>
           </div>
@@ -151,6 +153,7 @@ export function QueueTab({
             variant="primary"
             size="lg"
             trailingArrow
+            className="w-full sm:w-auto shrink-0"
             disabled={pendingItems.length === 0 || isOffline || busy || routerMissing}
             onClick={handleBatch}
           >
@@ -299,7 +302,7 @@ export function QueueTab({
                   )}
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center justify-end gap-2 shrink-0 pt-3 border-t border-black/[0.06] sm:pt-0 sm:border-t-0">
                   {item.txHash && chainCache.explorerUrl && (
                     <a
                       href={explorerTxUrl(chainCache.explorerUrl, item.txHash)}

@@ -23,6 +23,7 @@ import {
   Play,
   QrCode,
   ShieldCheck,
+  ShieldWarning,
   Stack,
 } from '@phosphor-icons/react';
 import type { HeaderSurfaceTone, TabId } from './HeaderBar';
@@ -285,20 +286,22 @@ export function LandingPage({
             domain: chainCache.domain,
             existingNonces: new Set<string>(),
           });
-          if (!active) return;
-          setLiveCrypto({
-            source: 'device',
-            glyphString: latestDeviceGlyph.rawGlyph,
-            amountFormatted: formatTokenAmount(
-              BigInt(latestDeviceGlyph.payload.amount),
-              chainCache.decimals
-            ),
-            symbol: chainCache.symbol,
-            commitmentNonce: latestDeviceGlyph.commitmentNonce,
-            signingLatencyMs: null,
-            verification,
-          });
-          return;
+          if (verification.valid) {
+            if (!active) return;
+            setLiveCrypto({
+              source: 'device',
+              glyphString: latestDeviceGlyph.rawGlyph,
+              amountFormatted: formatTokenAmount(
+                BigInt(latestDeviceGlyph.payload.amount),
+                chainCache.decimals
+              ),
+              symbol: chainCache.symbol,
+              commitmentNonce: latestDeviceGlyph.commitmentNonce,
+              signingLatencyMs: null,
+              verification,
+            });
+            return;
+          }
         }
 
         // Fresh device: run a real local EIP-712 sign + verify against QDay Aevum's live domain
@@ -401,19 +404,19 @@ export function LandingPage({
   const verifyPhoneScale = useTransform(smoothVerifyScroll, [0, 0.48, 1], [0.94, 1.02, 0.97]);
   const verifyHaloScale = useTransform(smoothVerifyScroll, [0, 0.5, 1], [0.85, 1.08, 0.92]);
 
-  // Scroll-scrubbed 3D protocol stack fan-out in Section 3 (replaces fake plastic card photo)
+  // Scroll-scrubbed 3D protocol stack fan-out in Section 3 (restrained offsets so every card stays readable)
   const { scrollYProgress: stackScroll } = useScroll({
     target: stackSectionRef,
     offset: ['start end', 'end start'],
   });
   const smoothStackScroll = useSpring(stackScroll, { stiffness: 105, damping: 24, mass: 0.4 });
-  const backCardRotate = useTransform(smoothStackScroll, [0, 0.5, 1], [-2, -8, -11]);
-  const backCardX = useTransform(smoothStackScroll, [0, 0.5, 1], [0, -18, -24]);
-  const backCardY = useTransform(smoothStackScroll, [0, 0.5, 1], [10, -22, -32]);
-  const midCardRotate = useTransform(smoothStackScroll, [0, 0.5, 1], [2, 6, 9]);
-  const midCardX = useTransform(smoothStackScroll, [0, 0.5, 1], [0, 16, 22]);
-  const midCardY = useTransform(smoothStackScroll, [0, 0.5, 1], [6, -10, -18]);
-  const frontCardY = useTransform(smoothStackScroll, [0, 0.5, 1], [24, 0, -16]);
+  const backCardRotate = useTransform(smoothStackScroll, [0, 0.5, 1], [-1, -2.5, -3.5]);
+  const backCardX = useTransform(smoothStackScroll, [0, 0.5, 1], [0, -6, -9]);
+  const backCardY = useTransform(smoothStackScroll, [0, 0.5, 1], [6, -4, -10]);
+  const midCardRotate = useTransform(smoothStackScroll, [0, 0.5, 1], [1, 2, 3]);
+  const midCardX = useTransform(smoothStackScroll, [0, 0.5, 1], [0, 6, 9]);
+  const midCardY = useTransform(smoothStackScroll, [0, 0.5, 1], [4, -2, -6]);
+  const frontCardY = useTransform(smoothStackScroll, [0, 0.5, 1], [12, 0, -8]);
 
   // Subtle ambient hero phone screen alternation (pausable via Cash App's || control)
   useEffect(() => {
@@ -814,7 +817,7 @@ export function LandingPage({
             initial={reduceMotion ? false : { opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.72, ease: CASH_EASE, delay: 0.18 }}
-            className="md:col-span-4 order-2 md:order-3 flex flex-col items-start gap-5 max-w-[320px] md:justify-self-end will-change-transform"
+            className="md:col-span-4 order-2 md:order-3 flex flex-col items-start gap-5 md:max-w-[320px] md:justify-self-end will-change-transform"
           >
             <p className="text-[15px] leading-relaxed text-black/85">
               Sign tUSD8 payments in full Airplane Mode with zero gas and zero approve, then settle
@@ -833,7 +836,7 @@ export function LandingPage({
       <section
         id="protocol"
         ref={registerSection(1, 'light', verifySectionRef)}
-        className="relative min-h-[88dvh] scroll-mt-16 bg-white text-black py-24 md:py-32 px-5 sm:px-8 flex flex-col justify-center"
+        className="relative min-h-[82dvh] scroll-mt-16 bg-white text-black py-16 md:py-28 px-5 sm:px-8 flex flex-col justify-center"
       >
         <div className="w-full max-w-[1320px] mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
           {/* Left Masked Display Headline */}
@@ -909,22 +912,30 @@ export function LandingPage({
                     <motion.div
                       initial={reduceMotion ? false : { scale: 0.92, opacity: 0 }}
                       whileInView={{ scale: 1, opacity: 1 }}
-                      viewport={{ once: true, amount: 0.25 }}
+                      viewport={{ once: true, amount: 'some' }}
                       transition={HEAVY_SPRING}
-                      className="relative overflow-hidden rounded-2xl bg-[#00E013]/15 border border-[#00E013]/45 px-3.5 py-2.5 flex items-center gap-2 text-xs font-semibold text-black"
+                      className={`relative overflow-hidden rounded-2xl border px-3.5 py-2.5 flex items-center gap-2 text-xs font-semibold ${
+                        liveCrypto?.verification.valid === false
+                          ? 'bg-[#FEE2E2] border-[#EF4444]/40 text-[#991B1B]'
+                          : 'bg-[#00E013]/15 border-[#00E013]/45 text-black'
+                      }`}
                     >
-                      <ShieldCheck size={17} weight="fill" className="text-[#00B810] shrink-0" />
+                      {liveCrypto?.verification.valid === false ? (
+                        <ShieldWarning size={17} weight="fill" className="text-[#DC2626] shrink-0" />
+                      ) : (
+                        <ShieldCheck size={17} weight="fill" className="text-[#00B810] shrink-0" />
+                      )}
                       <span>
                         {liveCrypto?.verification.valid === false
                           ? 'VERIFICATION FAILED'
                           : 'CRYPTOGRAPHICALLY VERIFIED'}
                       </span>
-                      {!reduceMotion && (
+                      {!reduceMotion && liveCrypto?.verification.valid !== false && (
                         <motion.span
                           aria-hidden="true"
                           initial={{ x: '-120%' }}
                           whileInView={{ x: '220%' }}
-                          viewport={{ once: true, amount: 0.3 }}
+                          viewport={{ once: true, amount: 'some' }}
                           transition={{ duration: 1.1, ease: CASH_EASE, delay: 0.35 }}
                           className="pointer-events-none absolute inset-y-0 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/70 to-transparent"
                         />
@@ -954,12 +965,12 @@ export function LandingPage({
                           key={chk.label}
                           initial={reduceMotion ? false : { opacity: 0, y: 10, scale: 0.92 }}
                           whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                          viewport={{ once: true, amount: 0.2 }}
+                          viewport={{ once: true, amount: 'some' }}
                           transition={{
                             type: 'spring',
                             stiffness: 360,
                             damping: 24,
-                            delay: 0.14 + idx * 0.075,
+                            delay: 0.12 + idx * 0.06,
                           }}
                           className="rounded-xl bg-[#F5F6F7] px-2.5 py-2 flex items-center gap-1.5"
                         >
@@ -982,9 +993,9 @@ export function LandingPage({
           <motion.div
             initial={reduceMotion ? false : { opacity: 0, y: 18 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.15 }}
+            viewport={{ once: true, amount: 'some' }}
             transition={{ duration: 0.65, ease: CASH_EASE, delay: 0.1 }}
-            className="md:col-span-4 relative z-10 flex flex-col items-start gap-5 max-w-[330px] md:justify-self-end"
+            className="md:col-span-4 relative z-10 flex flex-col items-start gap-5 md:max-w-[330px] md:justify-self-end"
           >
             <p className="text-[15px] leading-relaxed text-[#4B5563]">
               Every payment binds merchant address, relayer fee ceiling, memo hash, and 128-bit salt
@@ -996,7 +1007,7 @@ export function LandingPage({
           </motion.div>
         </div>
 
-        <div className="w-full max-w-[1320px] mx-auto mt-14">
+        <div className="w-full max-w-[1320px] mx-auto mt-10 md:mt-14">
           <a
             href={explorerAddressUrl(
               QDAY_AEVUM_TESTNET.explorerUrl,
@@ -1004,7 +1015,7 @@ export function LandingPage({
             )}
             target="_blank"
             rel="noreferrer"
-            className="text-[11px] tabular-mono text-black/45 hover:text-black underline underline-offset-2 transition-colors"
+            className="text-[11px] tabular-mono text-black/50 hover:text-black underline underline-offset-2 transition-colors leading-relaxed inline-block"
           >
             *GlyphRouter {shortHex(QDAY_AEVUM_TESTNET.routerAddress, 6, 4)} · Verified on QDay Aevum
             Block {QDAY_AEVUM_TESTNET.deployBlock}
@@ -1017,7 +1028,7 @@ export function LandingPage({
          ========================================================================= */}
       <section
         ref={registerSection(2, 'dark', stackSectionRef)}
-        className="relative min-h-[88dvh] bg-black text-white py-24 md:py-32 px-5 sm:px-8 flex items-center"
+        className="relative min-h-[82dvh] bg-black text-white py-16 md:py-28 px-5 sm:px-8 flex items-center"
       >
         <div className="w-full max-w-[1320px] mx-auto grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-8 items-center">
           {/* Left Masked Display Headline */}
@@ -1029,9 +1040,9 @@ export function LandingPage({
             />
           </div>
 
-          {/* Center Scroll-Scrubbed 3D Fanned Stack of Real Protocol Layers */}
-          <div className="md:col-span-4 flex justify-center py-6">
-            <div className="relative w-full max-w-[320px] min-h-[348px] flex items-center justify-center">
+          {/* Center Scroll-Scrubbed Layered Protocol Stack (Every layer header 100% readable) */}
+          <div className="md:col-span-4 flex justify-center py-2">
+            <div className="relative w-full max-w-[330px] pt-[148px]">
               {/* Back Layer: Real tUSD8 Proxy Contract */}
               <motion.a
                 href={explorerAddressUrl(
@@ -1045,17 +1056,17 @@ export function LandingPage({
                     ? undefined
                     : { rotate: backCardRotate, x: backCardX, y: backCardY }
                 }
-                className="absolute inset-x-3 top-2 rounded-[26px] bg-[#00E013] text-black p-4 shadow-[0_20px_50px_rgba(0,224,19,0.2)] flex items-center justify-between will-change-transform"
+                className="absolute inset-x-3 top-0 z-0 rounded-[24px] bg-[#00E013] text-black px-4 py-3.5 pb-6 shadow-[0_18px_42px_rgba(0,224,19,0.22)] flex items-center justify-between gap-2 will-change-transform"
               >
-                <div>
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-black/65">
+                <div className="min-w-0">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-black/70">
                     EIP-3009 FiatTokenV2
                   </div>
-                  <div className="text-xs font-semibold tabular-mono mt-0.5">
+                  <div className="text-xs font-semibold tabular-mono mt-0.5 truncate">
                     tUSD8 · {shortHex(QDAY_AEVUM_TESTNET.tokenAddress, 6, 4)}
                   </div>
                 </div>
-                <span className="text-[10px] tabular-mono font-bold px-2 py-0.5 rounded-full bg-black text-[#00E013]">
+                <span className="text-[10px] tabular-mono font-bold px-2.5 py-0.5 rounded-full bg-black text-[#00E013] shrink-0">
                   v2 · 6 dec
                 </span>
               </motion.a>
@@ -1073,17 +1084,17 @@ export function LandingPage({
                     ? undefined
                     : { rotate: midCardRotate, x: midCardX, y: midCardY }
                 }
-                className="absolute inset-x-2 top-11 rounded-[26px] bg-white text-black p-4 shadow-[0_20px_50px_rgba(0,0,0,0.45)] flex items-center justify-between will-change-transform"
+                className="absolute inset-x-1.5 top-[72px] z-[5] rounded-[24px] bg-white text-black px-4 py-3.5 pb-6 shadow-[0_18px_42px_rgba(0,0,0,0.45)] flex items-center justify-between gap-2 will-change-transform"
               >
-                <div>
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-black/50">
+                <div className="min-w-0">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-black/55">
                     GlyphRouter.sol · Solc 0.8.24
                   </div>
-                  <div className="text-xs font-semibold tabular-mono mt-0.5">
+                  <div className="text-xs font-semibold tabular-mono mt-0.5 truncate">
                     {shortHex(QDAY_AEVUM_TESTNET.routerAddress, 6, 4)} · 4,899 B
                   </div>
                 </div>
-                <span className="text-[10px] tabular-mono font-semibold px-2 py-0.5 rounded-full bg-[#00E013]/20 text-[#007A0B]">
+                <span className="text-[10px] tabular-mono font-semibold px-2.5 py-0.5 rounded-full bg-[#00E013]/20 text-[#007A0B] shrink-0">
                   shanghai
                 </span>
               </motion.a>
@@ -1091,23 +1102,25 @@ export function LandingPage({
               {/* Front Focal Layer: Exact 186-Byte glyph1: Wire Layout */}
               <motion.div
                 style={reduceMotion ? undefined : { y: frontCardY }}
-                whileHover={reduceMotion ? undefined : { y: -4, scale: 1.015 }}
+                whileHover={reduceMotion ? undefined : { y: -4, scale: 1.01 }}
                 transition={TACTILE_SPRING}
-                className="relative z-10 mt-20 w-full rounded-[28px] bg-[#111214] border border-white/15 p-4.5 shadow-[0_28px_64px_rgba(0,0,0,0.75)] flex flex-col gap-3 will-change-transform"
+                className="relative z-10 w-full rounded-[26px] bg-[#111214] border border-white/15 p-4 sm:p-5 shadow-[0_26px_60px_rgba(0,0,0,0.75)] flex flex-col gap-3 will-change-transform"
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="w-7 h-7 rounded-lg bg-[#00E013] text-black flex items-center justify-center">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-7 h-7 rounded-lg bg-[#00E013] text-black flex items-center justify-center shrink-0">
                       <QrCode size={15} weight="bold" />
                     </span>
-                    <div>
-                      <div className="text-xs font-semibold text-white">glyph1: Binary Spec</div>
-                      <div className="text-[10px] tabular-mono text-white/50">
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-white truncate">
+                        glyph1: Binary Spec
+                      </div>
+                      <div className="text-[10px] tabular-mono text-white/50 truncate">
                         Base64URL · QR EC Level M
                       </div>
                     </div>
                   </div>
-                  <span className="text-[11px] tabular-mono font-semibold text-[#00E013] px-2.5 py-0.5 rounded-full bg-[#00E013]/15 border border-[#00E013]/40">
+                  <span className="text-[11px] tabular-mono font-semibold text-[#00E013] px-2.5 py-0.5 rounded-full bg-[#00E013]/15 border border-[#00E013]/40 shrink-0">
                     186 B
                   </span>
                 </div>
@@ -1134,8 +1147,8 @@ export function LandingPage({
           </div>
 
           {/* Right Staggered 4 Architecture Facts + Kinetic Outlined Pill CTA */}
-          <div className="md:col-span-4 relative z-10 flex flex-col items-start gap-6 max-w-[330px] md:justify-self-end">
-            <ul className="space-y-3 text-sm text-white/80">
+          <div className="md:col-span-4 relative z-10 flex flex-col items-start gap-6 md:max-w-[330px] md:justify-self-end">
+            <ul className="space-y-3 text-sm text-white/85">
               {[
                 'Zero gas (0 tQDAY) and zero approve required for buyers',
                 'Exact 186-byte binary packet encodes to 255 Base64URL chars',
@@ -1144,10 +1157,10 @@ export function LandingPage({
               ].map((bullet, idx) => (
                 <motion.li
                   key={bullet}
-                  initial={reduceMotion ? false : { opacity: 0, x: 16 }}
+                  initial={reduceMotion ? false : { opacity: 0, x: 14 }}
                   whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true, amount: 0.15 }}
-                  transition={{ duration: 0.55, ease: CASH_EASE, delay: 0.08 + idx * 0.07 }}
+                  viewport={{ once: true, amount: 'some' }}
+                  transition={{ duration: 0.5, ease: CASH_EASE, delay: 0.06 + idx * 0.06 }}
                   className="flex items-start gap-2.5"
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-[#00E013] mt-2 shrink-0" />
@@ -1158,8 +1171,8 @@ export function LandingPage({
             <motion.div
               initial={reduceMotion ? false : { opacity: 0, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
-              transition={{ duration: 0.55, ease: CASH_EASE, delay: 0.34 }}
+              viewport={{ once: true, amount: 'some' }}
+              transition={{ duration: 0.5, ease: CASH_EASE, delay: 0.25 }}
             >
               <KineticPillButton variant="outline-light" onClick={() => onOpenApp('pos')}>
                 Open Merchant POS
@@ -1175,9 +1188,9 @@ export function LandingPage({
       <section
         id="offline-bento"
         ref={registerSection(3, 'dark')}
-        className="relative scroll-mt-16 bg-black text-white py-24 md:py-32 px-5 sm:px-8 border-t border-white/[0.06]"
+        className="relative scroll-mt-16 bg-black text-white py-16 md:py-28 px-5 sm:px-8 border-t border-white/[0.06]"
       >
-        <div className="w-full max-w-[1320px] mx-auto flex flex-col gap-12">
+        <div className="w-full max-w-[1320px] mx-auto flex flex-col gap-10 md:gap-12">
           {/* Header Row */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
             <div className="max-w-lg">
@@ -1189,7 +1202,7 @@ export function LandingPage({
               <motion.p
                 initial={reduceMotion ? false : { opacity: 0, y: 14 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.15 }}
+                viewport={{ once: true, amount: 'some' }}
                 transition={{ duration: 0.6, ease: CASH_EASE, delay: 0.12 }}
                 className="text-sm sm:text-[15px] text-white/65 mt-3 leading-relaxed"
               >
@@ -1210,14 +1223,14 @@ export function LandingPage({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {/* Tile 1: Electric Green with Kinetic White Capsule & Ambient Sonar */}
             <motion.div
-              initial={reduceMotion ? false : { opacity: 0, y: 26, scale: 0.96 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 24, scale: 0.96 }}
               whileInView={{ opacity: 1, y: 0, scale: 1 }}
-              viewport={{ once: true, amount: 0.12 }}
-              transition={{ duration: 0.65, ease: CASH_EASE }}
+              viewport={{ once: true, amount: 'some' }}
+              transition={{ duration: 0.6, ease: CASH_EASE }}
               whileHover={reduceMotion ? undefined : { y: -6 }}
-              className="group flex flex-col gap-3.5"
+              className="group flex flex-col gap-3"
             >
-              <div className="aspect-square rounded-[28px] bg-[#00E013] p-5 flex items-center justify-center relative overflow-hidden">
+              <div className="aspect-[16/10] sm:aspect-square rounded-[26px] sm:rounded-[28px] bg-[#00E013] p-5 flex items-center justify-center relative overflow-hidden">
                 {!reduceMotion && (
                   <motion.div
                     aria-hidden="true"
@@ -1237,36 +1250,36 @@ export function LandingPage({
                   <QrCode size={14} weight="bold" />
                 </span>
               </div>
-              <p className="text-sm text-white/80 leading-snug max-w-[240px]">
+              <p className="text-sm text-white/80 leading-snug sm:max-w-[260px]">
                 Fixed 186-byte binary packet (255 chars) scans cleanly at EC Level M
               </p>
             </motion.div>
 
             {/* Tile 2: Pure White with Diagonal Wave Dot-Matrix Graphic */}
             <motion.div
-              initial={reduceMotion ? false : { opacity: 0, y: 26, scale: 0.96 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 24, scale: 0.96 }}
               whileInView={{ opacity: 1, y: 0, scale: 1 }}
-              viewport={{ once: true, amount: 0.12 }}
-              transition={{ duration: 0.65, ease: CASH_EASE, delay: 0.08 }}
+              viewport={{ once: true, amount: 'some' }}
+              transition={{ duration: 0.6, ease: CASH_EASE, delay: 0.06 }}
               whileHover={reduceMotion ? undefined : { y: -6 }}
-              className="group flex flex-col gap-3.5"
+              className="group flex flex-col gap-3"
             >
-              <div className="aspect-square rounded-[28px] bg-white flex items-center justify-center overflow-hidden">
+              <div className="aspect-[16/10] sm:aspect-square rounded-[26px] sm:rounded-[28px] bg-white flex items-center justify-center overflow-hidden">
                 <PixelZeroGasMatrix />
               </div>
-              <p className="text-sm text-white/80 leading-snug max-w-[240px]">
+              <p className="text-sm text-white/80 leading-snug sm:max-w-[260px]">
                 Zero gas tokens (0 tQDAY) and zero ERC-20 approve steps for buyers
               </p>
             </motion.div>
 
-            {/* Tile 3: Real Live QDay Aevum Deployment Telemetry Card (replaces fake tote photo) */}
+            {/* Tile 3: Real Live QDay Aevum Deployment Telemetry Card */}
             <motion.div
-              initial={reduceMotion ? false : { opacity: 0, y: 26, scale: 0.96 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 24, scale: 0.96 }}
               whileInView={{ opacity: 1, y: 0, scale: 1 }}
-              viewport={{ once: true, amount: 0.12 }}
-              transition={{ duration: 0.65, ease: CASH_EASE, delay: 0.16 }}
+              viewport={{ once: true, amount: 'some' }}
+              transition={{ duration: 0.6, ease: CASH_EASE, delay: 0.12 }}
               whileHover={reduceMotion ? undefined : { y: -6 }}
-              className="group flex flex-col gap-3.5"
+              className="group flex flex-col gap-3"
             >
               <a
                 href={explorerAddressUrl(
@@ -1275,7 +1288,7 @@ export function LandingPage({
                 )}
                 target="_blank"
                 rel="noreferrer"
-                className="aspect-square rounded-[28px] bg-[#141517] border border-white/12 group-hover:border-[#00E013]/60 p-5 flex flex-col justify-between relative overflow-hidden transition-colors duration-300"
+                className="aspect-[16/10] sm:aspect-square rounded-[26px] sm:rounded-[28px] bg-[#141517] border border-white/12 group-hover:border-[#00E013]/60 p-5 flex flex-col justify-between relative overflow-hidden transition-colors duration-300"
               >
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 text-[11px] tabular-mono text-[#00E013] bg-[#00E013]/15 px-2.5 py-1 rounded-full">
@@ -1305,25 +1318,25 @@ export function LandingPage({
                   <span className="text-[#00E013]">4,899 B</span>
                 </div>
               </a>
-              <p className="text-sm text-white/80 leading-snug max-w-[240px]">
+              <p className="text-sm text-white/80 leading-snug sm:max-w-[260px]">
                 Deployed &amp; Blockscout-verified on QDay Aevum Testnet (Solc 0.8.24 shanghai)
               </p>
             </motion.div>
 
             {/* Tile 4: Kinetic Blurred Green + Clickable Real QDay settleBatch Proof Card */}
             <motion.div
-              initial={reduceMotion ? false : { opacity: 0, y: 26, scale: 0.96 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 24, scale: 0.96 }}
               whileInView={{ opacity: 1, y: 0, scale: 1 }}
-              viewport={{ once: true, amount: 0.12 }}
-              transition={{ duration: 0.65, ease: CASH_EASE, delay: 0.24 }}
+              viewport={{ once: true, amount: 'some' }}
+              transition={{ duration: 0.6, ease: CASH_EASE, delay: 0.18 }}
               whileHover={reduceMotion ? undefined : { y: -6 }}
-              className="group flex flex-col gap-3.5"
+              className="group flex flex-col gap-3"
             >
               <a
                 href={explorerTxUrl(QDAY_AEVUM_TESTNET.explorerUrl, BATCH_PROOF_TX)}
                 target="_blank"
                 rel="noreferrer"
-                className="aspect-square rounded-[28px] p-5 flex items-center justify-center relative overflow-hidden"
+                className="aspect-[16/10] sm:aspect-square rounded-[26px] sm:rounded-[28px] p-4 sm:p-5 flex items-center justify-center relative overflow-hidden"
                 style={{
                   background:
                     'radial-gradient(circle at 20% 20%, #00E013 0%, #9BF9A2 42%, #00C811 85%)',
@@ -1332,25 +1345,25 @@ export function LandingPage({
                 <motion.div
                   animate={reduceMotion ? undefined : { y: [0, -5, 0] }}
                   transition={{ duration: 4.2, repeat: Infinity, ease: 'easeInOut' }}
-                  whileHover={reduceMotion ? undefined : { scale: 1.04, y: -6 }}
-                  className="w-full rounded-2xl bg-white text-black px-4 py-3.5 shadow-[0_18px_40px_rgba(0,0,0,0.20)] flex items-center gap-3 will-change-transform"
+                  whileHover={reduceMotion ? undefined : { scale: 1.03, y: -6 }}
+                  className="w-full rounded-2xl bg-white text-black px-3.5 py-3 shadow-[0_18px_40px_rgba(0,0,0,0.20)] flex items-center gap-2.5 will-change-transform"
                 >
                   <div className="relative w-9 h-9 rounded-full bg-[#00E013] text-black flex items-center justify-center shrink-0">
-                    <Stack size={18} weight="bold" />
+                    <Stack size={17} weight="bold" />
                     <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-black ring-2 ring-white" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="text-xs font-semibold text-black truncate">
+                    <div className="text-xs font-semibold text-black leading-tight">
                       settleBatch · 2 ok
                     </div>
-                    <div className="text-[11px] tabular-mono text-black/60 truncate">
-                      1 isolated · {shortHex(BATCH_PROOF_TX, 6, 4)}
+                    <div className="text-[10px] tabular-mono text-black/65 mt-0.5 leading-tight">
+                      1 isolated · {shortHex(BATCH_PROOF_TX, 5, 4)}
                     </div>
                   </div>
                   <ArrowUpRight size={14} className="text-black/60 shrink-0" />
                 </motion.div>
               </a>
-              <p className="text-sm text-white/80 leading-snug max-w-[240px]">
+              <p className="text-sm text-white/80 leading-snug sm:max-w-[260px]">
                 Fault-isolated <code className="tabular-mono text-[#00E013]">settleBatch</code>{' '}
                 proven live on QDay Explorer
               </p>
@@ -1365,19 +1378,19 @@ export function LandingPage({
       <section
         id="security"
         ref={registerSection(4, 'light')}
-        className="scroll-mt-16 bg-white text-black py-24 md:py-32 px-5 sm:px-8"
+        className="scroll-mt-16 bg-white text-black py-16 md:py-28 px-5 sm:px-8"
       >
-        <div className="w-full max-w-[1320px] mx-auto flex flex-col gap-20">
+        <div className="w-full max-w-[1320px] mx-auto flex flex-col gap-14 md:gap-20">
           {/* Double-Bezel Light Security/Trust Container */}
-          <div className="rounded-[36px] bg-black/[0.03] p-2 ring-1 ring-black/[0.05]">
-            <div className="rounded-[28px] bg-[#F5F6F7] p-8 sm:p-12">
+          <div className="rounded-[30px] sm:rounded-[36px] bg-black/[0.03] p-1.5 sm:p-2 ring-1 ring-black/[0.05]">
+            <div className="rounded-[24px] sm:rounded-[28px] bg-[#F5F6F7] p-6 sm:p-10 lg:p-12">
               <MaskedHeadline
                 as="h2"
                 lines={['Built natively for QDay Aevum']}
-                className="cash-display text-[32px] sm:text-[42px] text-black mb-10"
+                className="cash-display text-[30px] sm:text-[42px] text-black mb-8 sm:mb-10"
               />
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-6 sm:gap-y-8">
                 {[
                   {
                     icon: Fingerprint,
@@ -1400,10 +1413,10 @@ export function LandingPage({
                   return (
                     <motion.div
                       key={item.text}
-                      initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+                      initial={reduceMotion ? false : { opacity: 0, y: 16 }}
                       whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, amount: 0.15 }}
-                      transition={{ duration: 0.55, ease: CASH_EASE, delay: idx * 0.08 }}
+                      viewport={{ once: true, amount: 'some' }}
+                      transition={{ duration: 0.5, ease: CASH_EASE, delay: idx * 0.06 }}
                       className="group flex items-start gap-3.5"
                     >
                       <motion.div
@@ -1432,13 +1445,13 @@ export function LandingPage({
               <MaskedHeadline
                 as="h3"
                 lines={['Verified on-chain,', 'ready to inspect']}
-                className="cash-display text-[34px] sm:text-[44px] text-black"
+                className="cash-display text-[32px] sm:text-[44px] text-black"
               />
               <motion.p
                 initial={reduceMotion ? false : { opacity: 0, y: 14 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.15 }}
-                transition={{ duration: 0.6, ease: CASH_EASE, delay: 0.12 }}
+                viewport={{ once: true, amount: 'some' }}
+                transition={{ duration: 0.6, ease: CASH_EASE, delay: 0.1 }}
                 className="text-[15px] text-[#4B5563] leading-relaxed max-w-[48ch]"
               >
                 <code className="tabular-mono text-black bg-[#F2F3F4] px-1.5 py-0.5 rounded">
@@ -1479,14 +1492,14 @@ export function LandingPage({
 
             {/* Double-Bezel Dark Circular Verification Matrix Card */}
             <motion.div
-              initial={reduceMotion ? false : { opacity: 0, y: 26, scale: 0.96 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 24, scale: 0.96 }}
               whileInView={{ opacity: 1, y: 0, scale: 1 }}
-              viewport={{ once: true, amount: 0.15 }}
-              transition={{ duration: 0.72, ease: CASH_EASE }}
+              viewport={{ once: true, amount: 'some' }}
+              transition={{ duration: 0.68, ease: CASH_EASE }}
               className="md:col-span-6 flex justify-center md:justify-end"
             >
-              <div className="w-full max-w-[440px] rounded-[38px] bg-black/[0.06] p-1.5 ring-1 ring-black/10 shadow-[0_28px_70px_rgba(0,0,0,0.14)]">
-                <div className="rounded-[32px] bg-black text-white p-6 sm:p-7 flex flex-col gap-5">
+              <div className="w-full max-w-[440px] rounded-[34px] sm:rounded-[38px] bg-black/[0.06] p-1.5 ring-1 ring-black/10 shadow-[0_28px_70px_rgba(0,0,0,0.14)]">
+                <div className="rounded-[28px] sm:rounded-[32px] bg-black text-white p-5 sm:p-7 flex flex-col gap-5">
                   <div className="flex items-center justify-between text-xs text-white/60">
                     <span className="font-medium text-white">Verification Matrix</span>
                     <span className="tabular-mono text-[#00E013]">Block 5310389</span>
@@ -1495,27 +1508,27 @@ export function LandingPage({
                   {/* Synchronized Drawing SVG Ring + Rolling 13 / 13 Counter */}
                   <AnimatedVerificationRing />
 
-                  {/* All 6 Real Verified QDay Testnet Proof Tx Rows */}
+                  {/* All 6 Real Verified QDay Testnet Proof Tx Rows (Stack cleanly on mobile) */}
                   <div className="flex flex-col divide-y divide-white/[0.08]">
                     {LIVE_PROOF_TXS.map((item, idx) => (
                       <motion.a
                         key={item.tx}
                         initial={reduceMotion ? false : { opacity: 0, x: -10 }}
                         whileInView={{ opacity: 1, x: 0 }}
-                        viewport={{ once: true, amount: 0.1 }}
-                        transition={{ duration: 0.45, ease: CASH_EASE, delay: 0.08 + idx * 0.05 }}
+                        viewport={{ once: true, amount: 'some' }}
+                        transition={{ duration: 0.45, ease: CASH_EASE, delay: 0.05 + idx * 0.04 }}
                         href={explorerTxUrl(QDAY_AEVUM_TESTNET.explorerUrl, item.tx)}
                         target="_blank"
                         rel="noreferrer"
-                        className="py-2 flex items-center justify-between gap-3 group"
+                        className="py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 group"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <span className="w-2 h-2 rounded-full bg-[#00E013] shrink-0 transition-transform duration-300 group-hover:scale-125" />
-                          <span className="text-xs font-medium text-white group-hover:text-[#00E013] transition-colors truncate">
+                          <span className="text-xs font-medium text-white group-hover:text-[#00E013] transition-colors">
                             {item.label}
                           </span>
                         </div>
-                        <div className="inline-flex items-center gap-1.5 text-[11px] tabular-mono text-white/55 shrink-0">
+                        <div className="pl-4.5 sm:pl-0 inline-flex items-center gap-1.5 text-[11px] tabular-mono text-white/55 shrink-0">
                           <span>{item.detail}</span>
                           <ArrowUpRight
                             size={12}
@@ -1545,7 +1558,7 @@ export function LandingPage({
             <motion.div
               initial={reduceMotion ? false : { opacity: 0, scale: 0.92 }}
               whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true, amount: 0.2 }}
+              viewport={{ once: true, amount: 'some' }}
               transition={{ duration: 0.65, ease: CASH_EASE }}
               whileHover={reduceMotion ? undefined : { scale: 1.03 }}
               className="group relative rounded-[26px] border border-white/15 hover:border-[#00E013]/60 bg-black p-4 shrink-0 transition-colors duration-300"

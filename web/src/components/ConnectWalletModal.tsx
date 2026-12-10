@@ -281,15 +281,16 @@ export function ConnectWalletModal({
               {/* Universal Zero-Wallet-Required Option: Pocket Deposit QR */}
               <div className="rounded-2xl bg-[#F5F6F7] border border-black/[0.06] p-4 flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Wallet size={16} weight="bold" className="text-black" />
-                    <span className="text-xs font-semibold text-black">
-                      Fund Pocket Key from Any Wallet
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Wallet size={16} weight="bold" className="text-black shrink-0" />
+                    <span className="text-xs font-semibold text-black truncate">
+                      Fund Pocket Key
                     </span>
                   </div>
                   <GlyphButton
                     variant={showDepositQr ? 'obsidian' : 'surface'}
                     size="xs"
+                    className="shrink-0"
                     onClick={() => setShowDepositQr((v) => !v)}
                   >
                     <QrCode size={13} className={showDepositQr ? 'text-[#00E013]' : ''} />
@@ -348,16 +349,16 @@ export function ConnectWalletModal({
               {/* Open Inside Any Mobile Wallet dApp Browser (for Mobile Merchant Settlement) */}
               <div className="border-t border-black/[0.07] pt-4 flex flex-col gap-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-[#52525B]">
-                    Or Open Inside Mobile Wallet Browser
+                  <span className="text-xs font-medium text-[#52525B] truncate">
+                    Open in Mobile Wallet Browser
                   </span>
                   <button
                     type="button"
                     onClick={() => handleCopy(LIVE_DAPP_URL, 'url')}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-black hover:text-[#008A0C] cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-black hover:text-[#008A0C] cursor-pointer whitespace-nowrap shrink-0"
                   >
                     {copiedKey === 'url' ? <Check size={12} weight="bold" /> : <Copy size={12} />}
-                    <span>{copiedKey === 'url' ? 'URL Copied' : 'Copy dApp URL'}</span>
+                    <span>{copiedKey === 'url' ? 'Copied URL' : 'Copy URL'}</span>
                   </button>
                 </div>
                 <div className="grid grid-cols-2 gap-2">

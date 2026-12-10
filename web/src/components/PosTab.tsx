@@ -353,32 +353,32 @@ export function PosTab({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Left 7 cols: Step 1 Merchant Identity Lock + Step 2 Clean Mode Switcher */}
-      <div className="lg:col-span-7 flex flex-col gap-5">
+      <div className="lg:col-span-7 flex flex-col gap-4 sm:gap-5">
         {/* Step 1: Merchant Receiving Address Lock */}
-        <AppCard index={0} className="p-5 sm:p-6 flex flex-col gap-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-black text-[#00E013] flex items-center justify-center shrink-0">
+        <AppCard index={0} className="p-4 sm:p-6 flex flex-col gap-3.5">
+          <div className="flex items-start justify-between gap-2.5">
+            <div className="flex items-start gap-2.5 min-w-0 flex-1">
+              <div className="w-9 h-9 rounded-xl bg-black text-[#00E013] flex items-center justify-center shrink-0 mt-0.5">
                 <Storefront size={18} weight="bold" />
               </div>
-              <div>
-                <h2 className="text-sm font-semibold text-black">
-                  Step 1 · Merchant Receiving Address
+              <div className="min-w-0">
+                <h2 className="text-sm font-semibold text-black leading-snug">
+                  Step 1 · Merchant Address
                 </h2>
-                <p className="text-[11px] text-[#52525B]">
+                <p className="text-[11px] text-[#52525B] mt-0.5 leading-snug">
                   Locks this POS so only QR payments addressed to you are accepted.
                 </p>
               </div>
             </div>
             <span
-              className={`tabular-mono text-[11px] font-medium px-2.5 py-1 rounded-full border ${
+              className={`tabular-mono text-[10px] sm:text-[11px] font-medium px-2.5 py-1 rounded-full border shrink-0 whitespace-nowrap ${
                 merchantConfigured
                   ? 'bg-[#00E013]/15 border-[#00E013]/45 text-[#007A0B]'
                   : 'bg-[#FEF3C7] border-[#F59E0B]/40 text-[#92400E]'
               }`}
             >
               {merchantConfigured
-                ? `POS: ${shortHex(posMerchantAddress as Address, 5, 4)}`
+                ? `POS: ${shortHex(posMerchantAddress as Address, 4, 3)}`
                 : 'POS: Unset'}
             </span>
           </div>
@@ -400,19 +400,25 @@ export function PosTab({
               }}
               placeholder="0x... merchant receiving address (required)"
               aria-label="Receiving Merchant Address"
-              className="cash-input text-xs tabular-mono flex-1"
+              className="cash-input h-11 text-xs tabular-mono flex-1"
             />
             {walletAddress ? (
               <GlyphButton
                 variant="surface"
                 size="sm"
+                className="h-11 w-full sm:w-auto shrink-0"
                 onClick={() => handleApplyMerchantAddress(walletAddress)}
               >
                 <span>Use Wallet ({shortHex(walletAddress, 4, 3)})</span>
               </GlyphButton>
             ) : (
               !isOffline && (
-                <GlyphButton variant="surface" size="sm" onClick={onOpenWalletModal}>
+                <GlyphButton
+                  variant="surface"
+                  size="sm"
+                  className="h-11 w-full sm:w-auto shrink-0"
+                  onClick={onOpenWalletModal}
+                >
                   <PlugsConnected size={14} />
                   <span>Connect Wallet</span>
                 </GlyphButton>
@@ -433,13 +439,13 @@ export function PosTab({
         </AppCard>
 
         {/* Step 2: Clean 2-Mode POS Counter (Scan & Verify OR Create Invoice) */}
-        <AppCard index={1} className="p-5 sm:p-6 flex flex-col gap-4">
+        <AppCard index={1} className="p-4 sm:p-6 flex flex-col gap-4">
           {/* Spring Sliding Mode Switcher */}
-          <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#F2F3F4] border border-black/[0.05] p-1">
+          <div className="grid grid-cols-2 gap-1 rounded-full bg-[#F2F3F4] border border-black/[0.05] p-1">
             {(
               [
-                { id: 'verify' as const, label: 'Scan & Verify Payment', icon: Camera },
-                { id: 'invoice' as const, label: 'Create Invoice QR', icon: QrCode },
+                { id: 'verify' as const, label: 'Scan & Verify', icon: Camera },
+                { id: 'invoice' as const, label: 'Create Invoice', icon: QrCode },
               ] as const
             ).map((opt) => {
               const Icon = opt.icon;
@@ -449,7 +455,7 @@ export function PosTab({
                   key={opt.id}
                   type="button"
                   onClick={() => setPosMode(opt.id)}
-                  className={`relative rounded-full py-2 px-3 text-xs font-medium transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+                  className={`relative rounded-full py-2 px-2.5 sm:px-3 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer flex items-center justify-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E013] ${
                     active ? 'text-white' : 'text-[#52525B] hover:text-black'
                   }`}
                 >
@@ -460,7 +466,7 @@ export function PosTab({
                       className="absolute inset-0 rounded-full bg-black"
                     />
                   )}
-                  <Icon size={14} weight={active ? 'fill' : 'regular'} className="relative z-10" />
+                  <Icon size={14} weight={active ? 'fill' : 'regular'} className="relative z-10 shrink-0" />
                   <span className="relative z-10">{opt.label}</span>
                 </button>
               );
@@ -477,7 +483,7 @@ export function PosTab({
                 transition={{ duration: 0.2, ease: CASH_EASE }}
                 className="flex flex-col gap-3.5"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <h3 className="text-base font-medium text-black">
                       Accept &amp; verify buyer QR
@@ -487,7 +493,12 @@ export function PosTab({
                       RPC.
                     </p>
                   </div>
-                  <GlyphButton variant="primary" size="sm" onClick={() => setScannerOpen(true)}>
+                  <GlyphButton
+                    variant="primary"
+                    size="sm"
+                    className="w-full sm:w-auto shrink-0"
+                    onClick={() => setScannerOpen(true)}
+                  >
                     <Camera size={15} weight="fill" />
                     <span>Scan glyph1: QR</span>
                   </GlyphButton>
@@ -547,7 +558,7 @@ export function PosTab({
                 <form onSubmit={handleGenerateRequest} className="flex flex-col gap-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="flex flex-col gap-1.5">
-                      <label htmlFor="pos-amt" className="text-xs font-medium text-black">
+                      <label htmlFor="pos-amt" className="text-xs font-medium text-black min-h-[20px] flex items-center">
                         Amount ({chainCache.symbol})
                       </label>
                       <input
@@ -556,12 +567,13 @@ export function PosTab({
                         value={reqAmountInput}
                         onChange={(e) => setReqAmountInput(e.target.value)}
                         placeholder="0.00"
-                        className="cash-input text-sm tabular-mono font-semibold"
+                        className="cash-input h-11 text-sm tabular-mono font-semibold"
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label htmlFor="pos-memo" className="text-xs font-medium text-black">
-                        Memo <span className="text-[#71717A] font-normal">(optional)</span>
+                      <label htmlFor="pos-memo" className="text-xs font-medium text-black min-h-[20px] flex items-center gap-1">
+                        <span>Memo</span>
+                        <span className="text-[#71717A] font-normal">(optional)</span>
                       </label>
                       <input
                         id="pos-memo"
@@ -569,7 +581,7 @@ export function PosTab({
                         value={reqMemoInput}
                         onChange={(e) => setReqMemoInput(e.target.value)}
                         placeholder="Order # or item"
-                        className="cash-input text-xs"
+                        className="cash-input h-11 text-sm"
                       />
                     </div>
                   </div>
@@ -585,7 +597,7 @@ export function PosTab({
                         value={reqMaxFeeInput}
                         onChange={(e) => setReqMaxFeeInput(e.target.value)}
                         placeholder="0"
-                        className="cash-input text-xs tabular-mono"
+                        className="cash-input h-11 text-xs tabular-mono"
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
@@ -597,7 +609,7 @@ export function PosTab({
                         type="text"
                         value={reqTtlInput}
                         onChange={(e) => setReqTtlInput(e.target.value)}
-                        className="cash-input text-xs tabular-mono"
+                        className="cash-input h-11 text-xs tabular-mono"
                       />
                     </div>
                   </div>
@@ -644,7 +656,7 @@ export function PosTab({
       </div>
 
       {/* Right 5 cols: Local Cryptographic Verification Bay */}
-      <div className="lg:col-span-5 flex flex-col gap-4">
+      <div className="lg:col-span-5 lg:sticky lg:top-20 flex flex-col gap-4">
         {verification ? (
           <motion.div
             key={verification.commitmentNonce}

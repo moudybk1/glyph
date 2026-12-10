@@ -102,8 +102,9 @@ export function GlyphButton({
   const enableSheen =
     sheen ?? (variant === 'primary' || variant === 'obsidian' || variant === 'danger');
 
-  const arrowWellClass =
-    variant === 'primary'
+  const arrowWellClass = disabled
+    ? 'bg-current/10 text-current'
+    : variant === 'primary'
       ? 'bg-black/12 text-black group-hover:bg-black group-hover:text-[#00E013]'
       : variant === 'obsidian'
         ? 'bg-white/14 text-[#00E013] group-hover:bg-[#00E013] group-hover:text-black'
@@ -148,6 +149,8 @@ export function GlyphButton({
 
 /**
  * Masked line-by-line display headline reveal.
+ * Observes the un-translated outer heading box with `amount: 'some'` so headings never
+ * stay clipped/invisible on tall mobile viewports or fast scrolling.
  */
 export function MaskedHeadline({
   lines,
@@ -163,24 +166,22 @@ export function MaskedHeadline({
   immediate?: boolean;
 }) {
   const reduceMotion = useReducedMotion();
+  const containerRef = useRef<HTMLHeadingElement>(null);
+  const inView = useInView(containerRef, { once: true, amount: 'some' });
+  const visible = immediate || reduceMotion || inView;
   const Tag = as;
 
   return (
-    <Tag className={className}>
+    <Tag ref={containerRef} className={className}>
       {lines.map((line, i) => (
         <span key={line} className="block overflow-hidden pb-[0.06em] -mb-[0.06em]">
           <motion.span
             className="block will-change-transform"
-            initial={reduceMotion ? false : { y: '108%', opacity: 0.01 }}
-            {...(immediate
-              ? { animate: { y: '0%', opacity: 1 } }
-              : {
-                  whileInView: { y: '0%', opacity: 1 },
-                  viewport: { once: true, amount: 0.1 },
-                })}
+            initial={reduceMotion ? false : { y: '104%', opacity: 0.01 }}
+            animate={visible ? { y: '0%', opacity: 1 } : { y: '104%', opacity: 0.01 }}
             transition={{
-              duration: 0.72,
-              delay: delay + i * 0.085,
+              duration: 0.68,
+              delay: delay + i * 0.08,
               ease: CASH_EASE,
             }}
           >
@@ -387,7 +388,7 @@ export function AnimatedAlert({
 export function StandbyOpticalBay() {
   const reduceMotion = useReducedMotion();
   return (
-    <SpotlightHardwareCard index={1} className="p-8">
+    <SpotlightHardwareCard index={1} className="p-6 sm:p-8">
       <div className="flex flex-col items-center text-center gap-5">
         <div className="relative w-24 h-24 rounded-3xl bg-white/[0.04] border border-white/10 flex items-center justify-center overflow-hidden">
           {/* Animated emerald viewfinder corner brackets */}
@@ -429,9 +430,27 @@ export function StandbyOpticalBay() {
         </div>
 
         <div className="w-full grid grid-cols-3 gap-2 pt-4 border-t border-white/10 text-[11px] tabular-mono text-white/60">
-          <div className="rounded-xl bg-white/[0.04] py-1.5">186 B binary</div>
-          <div className="rounded-xl bg-white/[0.04] py-1.5">EC Level M</div>
-          <div className="rounded-xl bg-white/[0.04] py-1.5 text-[#00E013]">0 RPC calls</div>
+          <div className="rounded-xl bg-white/[0.04] py-1.5 px-1">186 B binary</div>
+          <div className="rounded-xl bg-white/[0.04] py-1.5 px-1">EC Level M</div>
+          <div className="rounded-xl bg-white/[0.04] py-1.5 px-1 text-[#00E013]">0 RPC calls</div>
+        </div>
+
+        <div className="hidden lg:flex flex-col gap-2 w-full text-left pt-4 border-t border-white/10 text-[11px] text-white/65">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-white/40">
+            What happens when you sign
+          </div>
+          <div className="flex items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2">
+            <span>Signature scheme</span>
+            <span className="tabular-mono text-white">EIP-712 / EIP-3009</span>
+          </div>
+          <div className="flex items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2">
+            <span>Buyer gas required</span>
+            <span className="tabular-mono text-[#00E013]">0 tQDAY</span>
+          </div>
+          <div className="flex items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2">
+            <span>Encoded URI size</span>
+            <span className="tabular-mono text-white">255 chars exact</span>
+          </div>
         </div>
       </div>
     </SpotlightHardwareCard>
@@ -444,7 +463,7 @@ export function StandbyOpticalBay() {
 export function StandbyVerificationBay() {
   const reduceMotion = useReducedMotion();
   return (
-    <SpotlightHardwareCard index={1} className="p-8">
+    <SpotlightHardwareCard index={1} className="p-6 sm:p-8">
       <div className="flex flex-col items-center text-center gap-5">
         <div className="relative w-24 h-24 flex items-center justify-center">
           {!reduceMotion && (
@@ -477,9 +496,27 @@ export function StandbyVerificationBay() {
         </div>
 
         <div className="w-full grid grid-cols-3 gap-2 pt-4 border-t border-white/10 text-[11px] tabular-mono text-white/60">
-          <div className="rounded-xl bg-white/[0.04] py-1.5">ecrecover</div>
-          <div className="rounded-xl bg-white/[0.04] py-1.5">Nonce Lock</div>
-          <div className="rounded-xl bg-white/[0.04] py-1.5 text-[#00E013]">0 RPC</div>
+          <div className="rounded-xl bg-white/[0.04] py-1.5 px-1">ecrecover</div>
+          <div className="rounded-xl bg-white/[0.04] py-1.5 px-1">Nonce Lock</div>
+          <div className="rounded-xl bg-white/[0.04] py-1.5 px-1 text-[#00E013]">0 RPC</div>
+        </div>
+
+        <div className="hidden lg:flex flex-col gap-2 w-full text-left pt-4 border-t border-white/10 text-[11px] text-white/65">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-white/40">
+            Local verification checks
+          </div>
+          <div className="flex items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2">
+            <span>1. Signature recovery</span>
+            <span className="tabular-mono text-white">secp256k1</span>
+          </div>
+          <div className="flex items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2">
+            <span>2. Merchant lock match</span>
+            <span className="tabular-mono text-[#00E013]">Enforced</span>
+          </div>
+          <div className="flex items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2">
+            <span>3. Replay &amp; TTL guard</span>
+            <span className="tabular-mono text-white">IndexedDB</span>
+          </div>
         </div>
       </div>
     </SpotlightHardwareCard>

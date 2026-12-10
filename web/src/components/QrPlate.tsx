@@ -110,19 +110,19 @@ export function QrPlate({
           </div>
 
           {/* High-contrast pure-white optical QR plate inside pitch-black card */}
-          <div className="relative mx-auto bg-white p-4 rounded-2xl overflow-hidden shadow-[0_14px_36px_rgba(0,0,0,0.4)]">
+          <div className="relative mx-auto bg-white p-3.5 sm:p-4 rounded-2xl overflow-hidden shadow-[0_14px_36px_rgba(0,0,0,0.4)] max-w-full">
             {dataUrl ? (
               <img
                 src={dataUrl}
                 alt={label}
                 width={size}
                 height={size}
-                className="block rounded-sm"
-                style={{ width: size, height: size, imageRendering: 'pixelated' }}
+                className="block rounded-sm max-w-full h-auto"
+                style={{ width: size, maxWidth: '100%', height: 'auto', imageRendering: 'pixelated' }}
               />
             ) : (
               <div
-                className="flex items-center justify-center bg-[#F5F6F7] text-black/50 text-xs font-mono rounded"
+                className="flex items-center justify-center bg-[#F5F6F7] text-black/50 text-xs font-mono rounded max-w-full"
                 style={{ width: size, height: size }}
               >
                 Generating optical matrix...
@@ -146,12 +146,12 @@ export function QrPlate({
           </div>
 
           {/* Machined Action Row */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
             <GlyphButton
               variant="dark-glass"
               size="sm"
               onClick={handleCopy}
-              className="flex-1 min-w-[130px]"
+              className="w-full sm:w-auto sm:flex-1 sm:min-w-[120px]"
             >
               {copied ? (
                 <>
@@ -169,6 +169,7 @@ export function QrPlate({
             <GlyphButton
               variant="dark-glass"
               size="sm"
+              className="w-full sm:w-auto"
               onClick={handleDownload}
               disabled={!dataUrl}
             >
@@ -176,7 +177,7 @@ export function QrPlate({
               <span>PNG</span>
             </GlyphButton>
 
-            {actionSlot}
+            {actionSlot && <div className="col-span-2 sm:col-span-1 flex [&>*]:w-full sm:[&>*]:w-auto">{actionSlot}</div>}
           </div>
 
           {showPacketInspector && slices.length > 0 && (

@@ -151,7 +151,7 @@ export function HeaderBar({
               />
             )}
             <span
-              className={`hidden sm:inline text-sm font-medium tracking-tight transition-colors duration-200 ${
+              className={`text-sm font-semibold tracking-tight transition-colors duration-200 ${
                 onDark ? 'text-white' : 'text-black'
               }`}
             >
@@ -160,7 +160,7 @@ export function HeaderBar({
           </motion.button>
 
           {/* Compact Machined Cash-style Pill Cluster */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <GlyphButton
               variant={onGreen ? 'white' : 'primary'}
               size="sm"
@@ -305,6 +305,7 @@ export function HeaderBar({
               size="xs"
               sheen={isOffline}
               onClick={onToggleAirGapLock}
+              className="h-8 !px-2.5 sm:!px-3"
               title={
                 !browserOnline
                   ? 'OS network is offline'
@@ -334,6 +335,7 @@ export function HeaderBar({
                 variant={walletAddress ? 'surface' : 'primary'}
                 size="xs"
                 onClick={onOpenWalletModal}
+                className="h-8 !px-2.5 sm:!px-3"
                 title={
                   walletAddress
                     ? 'Manage connected Web3 wallet or fund Pocket Key'
@@ -346,13 +348,18 @@ export function HeaderBar({
                   className={walletAddress ? 'text-[#00A30E]' : ''}
                 />
                 {walletAddress ? (
-                  <span className="hidden md:inline tabular-mono">
-                    {shortHex(walletAddress, 4, 3)}
-                  </span>
+                  <>
+                    <span className="sm:hidden tabular-mono">
+                      {shortHex(walletAddress, 3, 2)}
+                    </span>
+                    <span className="hidden sm:inline tabular-mono">
+                      {shortHex(walletAddress, 4, 3)}
+                    </span>
+                  </>
                 ) : (
                   <>
                     <span className="hidden lg:inline">Connect Wallet</span>
-                    <span className="hidden sm:inline lg:hidden">Wallet</span>
+                    <span className="lg:hidden">Wallet</span>
                   </>
                 )}
               </GlyphButton>
@@ -362,8 +369,9 @@ export function HeaderBar({
               variant="obsidian"
               size="xs"
               onClick={onOpenNetworkModal}
+              ariaLabel="Network and EIP-712 domain settings"
               title="Network & EIP-712 Domain Settings"
-              className="tabular-mono"
+              className="tabular-mono h-8 w-8 !p-0 sm:w-auto sm:!px-3"
             >
               <GearSix
                 size={14}
@@ -385,7 +393,7 @@ export function HeaderBar({
               transition={TACTILE_SPRING}
               onClick={onOpenMenu}
               aria-label="Open navigation menu"
-              className="w-8 h-8 rounded-full glyph-btn-surface text-black flex items-center justify-center cursor-pointer"
+              className="w-8 h-8 rounded-full glyph-btn-surface text-black flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E013]"
             >
               <MorphingMenuBars open={menuOpen} barColor="bg-black" />
             </motion.button>
@@ -396,9 +404,9 @@ export function HeaderBar({
       {/* Mobile bottom Cash-App navigation dock */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-black/[0.08] bg-white/95 backdrop-blur-md px-2 pb-[env(safe-area-inset-bottom)]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-black/[0.08] bg-white/95 backdrop-blur-md shadow-[0_-8px_24px_rgba(0,0,0,0.06)] px-2.5 pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="grid grid-cols-4 gap-1 py-1.5">
+        <div className="grid grid-cols-4 gap-1.5 py-2">
           {TABS.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -407,26 +415,34 @@ export function HeaderBar({
                 key={tab.id}
                 type="button"
                 onClick={() => onSelectTab(tab.id)}
-                className={`relative flex flex-col items-center justify-center gap-0.5 rounded-2xl py-2 text-[11px] font-medium transition-colors cursor-pointer ${
-                  active ? 'text-black font-semibold' : 'text-[#71717A]'
+                className={`relative flex flex-col items-center justify-center gap-0.5 rounded-2xl py-2 text-[11px] font-medium transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E013] ${
+                  active ? 'text-white font-semibold' : 'text-[#52525B]'
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="glyph-mobile-dock-pill"
                     transition={TACTILE_SPRING}
-                    className="absolute inset-0 rounded-2xl bg-[#00E013]/22"
+                    className="absolute inset-0 rounded-2xl bg-black shadow-[0_6px_16px_-6px_rgba(0,0,0,0.45)]"
                   />
                 )}
                 <div className="relative z-10">
-                  <Icon size={19} weight={active ? 'fill' : 'regular'} />
+                  <Icon
+                    size={18}
+                    weight={active ? 'fill' : 'regular'}
+                    className={active ? 'text-[#00E013]' : ''}
+                  />
                   {tab.id === 'queue' && queuedCount > 0 && (
-                    <span className="absolute -top-1 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-black text-[#00E013] text-[10px] font-bold tabular-mono flex items-center justify-center">
+                    <span
+                      className={`absolute -top-1 -right-2.5 min-w-[16px] h-4 px-1 rounded-full text-[10px] font-bold tabular-mono flex items-center justify-center ${
+                        active ? 'bg-[#00E013] text-black' : 'bg-black text-[#00E013]'
+                      }`}
+                    >
                       {queuedCount}
                     </span>
                   )}
                 </div>
-                <span className="relative z-10">{tab.label}</span>
+                <span className="relative z-10 leading-none mt-0.5">{tab.label}</span>
               </button>
             );
           })}

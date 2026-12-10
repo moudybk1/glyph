@@ -86,16 +86,24 @@
 
 .cash-input {
   width: 100%;
+  min-height: 2.75rem;
   border-radius: 0.9rem;
   background-color: #f5f6f7;
   border: 1px solid rgba(0, 0, 0, 0.09);
-  padding: 0.65rem 0.9rem;
+  padding: 0.625rem 0.9rem;
   color: #000000;
+  line-height: 1.35;
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03);
   transition:
     border-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
     background-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+textarea.cash-input {
+  min-height: auto;
+  padding-top: 0.7rem;
+  padding-bottom: 0.7rem;
 }
 
 .cash-input::placeholder {
@@ -140,10 +148,53 @@
 }
 
 .glyph-btn:disabled {
-  opacity: 0.42;
   cursor: not-allowed;
   pointer-events: none;
   box-shadow: none;
+}
+
+.glyph-btn-primary:disabled {
+  background: #e4e4e7;
+  color: #71717a;
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+.cash-card-dark .glyph-btn-primary:disabled {
+  background: rgba(255, 255, 255, 0.11);
+  color: rgba(255, 255, 255, 0.52);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.glyph-btn-obsidian:disabled {
+  background: #e4e4e7;
+  color: #71717a;
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+.cash-card-dark .glyph-btn-obsidian:disabled {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.45);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.glyph-btn-surface:disabled,
+.glyph-btn-white:disabled {
+  background: #f4f4f5;
+  color: #71717a;
+  border-color: rgba(0, 0, 0, 0.07);
+}
+
+.glyph-btn-dark-glass:disabled {
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.4);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.glyph-btn-danger:disabled,
+.glyph-btn-danger-soft:disabled {
+  background: #f4f4f5;
+  color: #71717a;
+  border-color: rgba(0, 0, 0, 0.08);
 }
 
 .glyph-btn:focus-visible {
