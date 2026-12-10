@@ -1,7 +1,14 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { getAddress, isAddress, type Address } from 'viem';
-import { motion, useReducedMotion } from 'motion/react';
-import { CASH_EASE, HEAVY_SPRING } from './MotionPrimitives';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import {
+  AnimatedAlert,
+  AppCard,
+  CASH_EASE,
+  GlyphButton,
+  HEAVY_SPRING,
+  StandbyVerificationBay,
+} from './MotionPrimitives';
 import {
   Camera,
   CheckCircle,
@@ -287,7 +294,7 @@ export function PosTab({
       {/* Left 7 cols: Request QR Generator + Incoming Scanner */}
       <div className="lg:col-span-7 flex flex-col gap-5">
         {/* Request QR Generator */}
-        <section className="cash-card p-5 sm:p-6 flex flex-col gap-4">
+        <AppCard index={0} className="p-5 sm:p-6 flex flex-col gap-4">
           <div className="flex items-start justify-between gap-2">
             <div>
               <h2 className="text-lg font-medium tracking-tight text-black">
@@ -387,13 +394,10 @@ export function PosTab({
               </div>
             </div>
 
-            <button
-              type="submit"
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-black hover:bg-[#1C1C1C] active:scale-[0.985] px-5 py-2.5 text-xs font-medium text-white cursor-pointer transition-all"
-            >
+            <GlyphButton type="submit" variant="obsidian" size="md" fullWidth>
               <QrCode size={15} className="text-[#00E013]" />
               <span>Generate Request QR (glyphreq1:)</span>
-            </button>
+            </GlyphButton>
           </form>
 
           {generatedReqUri && (
@@ -407,20 +411,16 @@ export function PosTab({
               />
             </div>
           )}
-        </section>
+        </AppCard>
 
         {/* Incoming Payment QR Scanner & Paste */}
-        <section className="cash-card p-5 sm:p-6 flex flex-col gap-3.5">
+        <AppCard index={1} className="p-5 sm:p-6 flex flex-col gap-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-base font-medium text-black">Accept &amp; verify payment QR</h3>
-            <button
-              type="button"
-              onClick={() => setScannerOpen(true)}
-              className="inline-flex items-center gap-2 rounded-full bg-[#00E013] hover:bg-[#00C811] active:scale-[0.98] px-4 py-2 text-xs font-semibold text-black cursor-pointer transition-all"
-            >
+            <GlyphButton variant="primary" size="sm" onClick={() => setScannerOpen(true)}>
               <Camera size={15} weight="fill" />
               <span>Scan glyph1: QR</span>
-            </button>
+            </GlyphButton>
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -437,23 +437,25 @@ export function PosTab({
             />
           </div>
 
-          <button
-            type="button"
+          <GlyphButton
+            variant="surface"
+            size="md"
+            fullWidth
             onClick={() => runVerify(rawGlyphInput)}
             disabled={!rawGlyphInput.trim()}
-            className="inline-flex items-center justify-center gap-2 rounded-full border border-black/20 hover:border-black disabled:opacity-40 px-4 py-2.5 text-xs font-medium text-black cursor-pointer transition-colors"
           >
             <ShieldCheck size={15} className="text-[#00A30E]" />
             <span>Run Local EIP-712 Verification (0 RPC)</span>
-          </button>
+          </GlyphButton>
 
-          {decodeError && (
-            <div className="flex items-start gap-2 rounded-2xl bg-[#FEE2E2] border border-[#EF4444]/35 px-3.5 py-2.5 text-xs text-[#991B1B]">
-              <WarningCircle size={15} className="shrink-0 mt-0.5" />
-              <span>{decodeError}</span>
-            </div>
-          )}
-        </section>
+          <AnimatePresence>
+            {decodeError && (
+              <AnimatedAlert key="pos-decode-err" tone="error">
+                {decodeError}
+              </AnimatedAlert>
+            )}
+          </AnimatePresence>
+        </AppCard>
       </div>
 
       {/* Right 5 cols: Local Cryptographic Verification Bay */}
@@ -616,13 +618,14 @@ export function PosTab({
               />
             </div>
 
-            {/* Settlement Actions */}
+            {/* Machined Settlement Actions */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-              <button
-                type="button"
+              <GlyphButton
+                variant="primary"
+                size="md"
+                fullWidth
                 disabled={!canExecuteVerification || isOffline || settling || routerMissing}
                 onClick={handleSettleNow}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#00E013] hover:bg-[#00C811] active:scale-[0.98] disabled:opacity-40 px-4 py-3 text-xs font-semibold text-black cursor-pointer transition-all"
               >
                 <PaperPlaneTilt size={15} weight="fill" />
                 <span>
@@ -632,55 +635,50 @@ export function PosTab({
                       ? 'Already Recorded'
                       : 'Settle Now'}
                 </span>
-              </button>
+              </GlyphButton>
 
-              <button
-                type="button"
+              <GlyphButton
+                variant="obsidian"
+                size="md"
+                fullWidth
                 disabled={!canExecuteVerification}
                 onClick={handleQueue}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-black hover:bg-[#1C1C1C] active:scale-[0.98] disabled:opacity-40 px-4 py-3 text-xs font-medium text-white cursor-pointer transition-all"
               >
-                <StackPlus size={15} />
+                <StackPlus size={15} className="text-[#00E013]" />
                 <span>{alreadyRecorded ? 'In Local Queue' : 'Queue for Batch'}</span>
-              </button>
+              </GlyphButton>
             </div>
 
-            {actionStatus && (
-              <div className="rounded-2xl bg-[#00E013]/15 border border-[#00E013]/45 px-3.5 py-2.5 text-xs text-black flex flex-col gap-1">
-                <span className="font-medium">{actionStatus.text}</span>
-                {actionStatus.txHash && chainCache.explorerUrl && (
-                  <a
-                    href={explorerTxUrl(chainCache.explorerUrl, actionStatus.txHash)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="underline tabular-mono font-semibold text-black"
-                  >
-                    View on Explorer: {shortHex(actionStatus.txHash, 8, 6)}
-                  </a>
-                )}
-              </div>
-            )}
+            <AnimatePresence>
+              {actionStatus && (
+                <AnimatedAlert key="pos-action-ok" tone="success">
+                  <div className="flex flex-col gap-1">
+                    <span className="font-medium">{actionStatus.text}</span>
+                    {actionStatus.txHash && chainCache.explorerUrl && (
+                      <a
+                        href={explorerTxUrl(chainCache.explorerUrl, actionStatus.txHash)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline tabular-mono font-semibold text-black"
+                      >
+                        View on Explorer: {shortHex(actionStatus.txHash, 8, 6)}
+                      </a>
+                    )}
+                  </div>
+                </AnimatedAlert>
+              )}
+            </AnimatePresence>
 
-            {actionError && (
-              <div className="flex items-start gap-2 rounded-2xl bg-[#FEE2E2] border border-[#EF4444]/35 px-3.5 py-2.5 text-xs text-[#991B1B]">
-                <WarningCircle size={15} className="shrink-0 mt-0.5" />
-                <span>{actionError}</span>
-              </div>
-            )}
+            <AnimatePresence>
+              {actionError && (
+                <AnimatedAlert key="pos-action-err" tone="error">
+                  {actionError}
+                </AnimatedAlert>
+              )}
+            </AnimatePresence>
           </motion.div>
         ) : (
-          <div className="cash-card-dark p-8 flex flex-col items-center text-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-[#00E013] text-black flex items-center justify-center">
-              <ShieldCheck size={32} weight="bold" />
-            </div>
-            <div className="max-w-xs">
-              <h3 className="text-base font-medium text-white">Local verification bay ready</h3>
-              <p className="text-xs text-white/60 mt-1.5 leading-relaxed">
-                Scan or paste a buyer&apos;s glyph1: QR code to verify EIP-712 signature integrity,
-                commitmentNonce binding, and TTL locally with zero RPC traffic.
-              </p>
-            </div>
-          </div>
+          <StandbyVerificationBay />
         )}
       </div>
 

@@ -17,7 +17,7 @@ import type { TabId } from './HeaderBar';
 import type { ChainCacheRecord } from '../lib/pocketKey';
 import { QDAY_AEVUM_TESTNET, explorerAddressUrl } from '../lib/networks';
 import { formatTokenAmount } from '../lib/format';
-import { CASH_EASE, TACTILE_SPRING } from './MotionPrimitives';
+import { CASH_EASE, GlyphButton, TACTILE_SPRING } from './MotionPrimitives';
 
 interface NavigationOverlayProps {
   open: boolean;
@@ -120,31 +120,26 @@ export function NavigationOverlay({
             </motion.button>
 
             <div className="flex items-center gap-2">
-              <motion.button
-                type="button"
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.96 }}
-                transition={TACTILE_SPRING}
+              <GlyphButton
+                variant="primary"
+                size="sm"
+                trailingArrow
                 onClick={() => jumpApp('pay')}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#00E013] hover:bg-[#00C811] text-black px-4 py-2 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span>Open Terminal</span>
-                <ArrowRight size={13} weight="bold" />
-              </motion.button>
+              </GlyphButton>
 
-              <motion.button
-                type="button"
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.96 }}
-                transition={TACTILE_SPRING}
+              <GlyphButton
+                variant="dark-glass"
+                size="sm"
                 onClick={() => {
                   onClose();
                   onOpenNetworkModal();
                 }}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[#141414] hover:bg-[#1E1E1E] border border-white/15 text-white px-4 py-2 text-xs font-medium tabular-mono transition-colors cursor-pointer whitespace-nowrap"
+                className="hidden sm:inline-flex tabular-mono"
               >
                 <span>{networkShortLabel}</span>
-              </motion.button>
+              </GlyphButton>
 
               <motion.button
                 type="button"
@@ -153,7 +148,7 @@ export function NavigationOverlay({
                 transition={TACTILE_SPRING}
                 onClick={onClose}
                 aria-label="Close navigation menu"
-                className="w-9 h-9 rounded-full bg-white hover:bg-white/90 text-black flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 rounded-full glyph-btn-white text-black flex items-center justify-center cursor-pointer"
               >
                 <X size={16} weight="bold" />
               </motion.button>

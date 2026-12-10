@@ -8,7 +8,6 @@ import {
   PaperPlaneTilt,
   Stack,
   Trash,
-  WarningCircle,
 } from '@phosphor-icons/react';
 import type { ChainCacheRecord, QueuedGlyphRecord } from '../lib/pocketKey';
 import {
@@ -18,7 +17,14 @@ import {
   shortHex,
 } from '../lib/format';
 import { explorerTxUrl, ZERO_ADDRESS } from '../lib/networks';
-import { CASH_EASE } from './MotionPrimitives';
+import {
+  AnimatedAlert,
+  AppCard,
+  CASH_EASE,
+  GlyphButton,
+  SpotlightHardwareCard,
+  TACTILE_SPRING,
+} from './MotionPrimitives';
 
 interface QueueTabProps {
   items: QueuedGlyphRecord[];
@@ -93,81 +99,105 @@ export function QueueTab({
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Bold Pitch-Black Batch Telemetry Banner (Cash App high-contrast anchor) */}
-      <section className="cash-card-dark p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-        <div className="flex flex-wrap items-center gap-8">
-          <div>
-            <div className="text-xs text-white/55">Pending Queue</div>
-            <div className="text-3xl sm:text-4xl font-semibold tabular-sans tracking-tight text-white mt-0.5">
-              {pendingItems.length}
+      {/* Pitch-Black Machined Batch Telemetry Hardware Banner */}
+      <SpotlightHardwareCard index={0} className="p-6 sm:p-7">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div className="flex flex-wrap items-center gap-8">
+            <div>
+              <div className="text-xs text-white/55">Pending Queue</div>
+              <motion.div
+                key={pendingItems.length}
+                initial={reduceMotion ? false : { scale: 0.9, opacity: 0.7 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={TACTILE_SPRING}
+                className="text-3xl sm:text-4xl font-semibold tabular-sans tracking-tight text-white mt-0.5"
+              >
+                {pendingItems.length}
+              </motion.div>
+            </div>
+            <div className="border-l border-white/15 pl-8">
+              <div className="text-xs text-white/55">Queued Volume</div>
+              <motion.div
+                key={totalQueuedAmount.toString()}
+                initial={reduceMotion ? false : { scale: 0.94, opacity: 0.7 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={TACTILE_SPRING}
+                className="text-3xl sm:text-4xl font-semibold tabular-sans tracking-tight text-[#00E013] mt-0.5"
+              >
+                {formatTokenAmount(totalQueuedAmount, chainCache.decimals)}{' '}
+                <span className="text-sm font-medium text-white/65">{chainCache.symbol}</span>
+              </motion.div>
             </div>
           </div>
-          <div className="border-l border-white/15 pl-8">
-            <div className="text-xs text-white/55">Queued Volume</div>
-            <div className="text-3xl sm:text-4xl font-semibold tabular-sans tracking-tight text-[#00E013] mt-0.5">
-              {formatTokenAmount(totalQueuedAmount, chainCache.decimals)}{' '}
-              <span className="text-sm font-medium text-white/65">{chainCache.symbol}</span>
-            </div>
-          </div>
-        </div>
 
-        <button
-          type="button"
-          disabled={pendingItems.length === 0 || isOffline || busy || routerMissing}
-          onClick={handleBatch}
-          className="inline-flex items-center justify-center gap-2 rounded-full bg-[#00E013] hover:bg-[#00C811] active:scale-[0.985] disabled:opacity-40 px-6 py-3 text-sm font-semibold text-black cursor-pointer whitespace-nowrap transition-all"
-        >
-          <PaperPlaneTilt size={16} weight="fill" />
-          <span>
-            {busy ? 'Executing settleBatch...' : `Settle All in 1 Tx (${pendingItems.length})`}
-          </span>
-        </button>
-      </section>
-
-      {batchSummary && (
-        <div className="rounded-2xl bg-[#00E013]/15 border border-[#00E013]/45 p-4 flex flex-wrap items-center justify-between gap-3 text-xs text-black">
-          <div className="flex items-center gap-2.5 font-medium">
-            <CheckCircle size={18} weight="fill" className="text-[#00A30E] shrink-0" />
+          <GlyphButton
+            variant="primary"
+            size="lg"
+            trailingArrow
+            disabled={pendingItems.length === 0 || isOffline || busy || routerMissing}
+            onClick={handleBatch}
+          >
+            <PaperPlaneTilt size={16} weight="fill" />
             <span>
-              Fault-isolated settleBatch complete:{' '}
-              <strong className="tabular-mono">{batchSummary.succeeded}</strong> succeeded,{' '}
-              <strong className="tabular-mono">{batchSummary.failed}</strong> failed safely without
-              reverting valid items.
+              {busy ? 'Executing settleBatch...' : `Settle All in 1 Tx (${pendingItems.length})`}
             </span>
-          </div>
-          {chainCache.explorerUrl && (
-            <a
-              href={explorerTxUrl(chainCache.explorerUrl, batchSummary.txHash)}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 tabular-mono font-semibold text-black underline"
-            >
-              <span>{shortHex(batchSummary.txHash, 8, 6)}</span>
-              <ArrowSquareOut size={13} />
-            </a>
-          )}
+          </GlyphButton>
         </div>
-      )}
+      </SpotlightHardwareCard>
 
-      {errorMsg && (
-        <div className="flex items-start gap-2 rounded-2xl bg-[#FEE2E2] border border-[#EF4444]/35 p-4 text-xs text-[#991B1B]">
-          <WarningCircle size={16} className="shrink-0 mt-0.5" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
+      <AnimatePresence>
+        {batchSummary && (
+          <AnimatedAlert key="queue-summary" tone="success">
+            <div className="flex flex-wrap items-center justify-between gap-3 py-1">
+              <div className="flex items-center gap-2.5 font-medium">
+                <CheckCircle size={18} weight="fill" className="text-[#00A30E] shrink-0" />
+                <span>
+                  Fault-isolated settleBatch complete:{' '}
+                  <strong className="tabular-mono">{batchSummary.succeeded}</strong> succeeded,{' '}
+                  <strong className="tabular-mono">{batchSummary.failed}</strong> failed safely
+                  without reverting valid items.
+                </span>
+              </div>
+              {chainCache.explorerUrl && (
+                <a
+                  href={explorerTxUrl(chainCache.explorerUrl, batchSummary.txHash)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 tabular-mono font-semibold text-black underline"
+                >
+                  <span>{shortHex(batchSummary.txHash, 8, 6)}</span>
+                  <ArrowSquareOut size={13} />
+                </a>
+              )}
+            </div>
+          </AnimatedAlert>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {errorMsg && (
+          <AnimatedAlert key="queue-err" tone="error">
+            {errorMsg}
+          </AnimatedAlert>
+        )}
+      </AnimatePresence>
 
       {/* Queue List */}
       {items.length === 0 ? (
-        <div className="cash-card p-12 flex flex-col items-center text-center gap-3">
-          <div className="w-14 h-14 rounded-2xl bg-[#F5F6F7] border border-black/[0.06] flex items-center justify-center text-black/40">
+        <AppCard index={1} className="p-12 flex flex-col items-center text-center gap-3.5">
+          <motion.div
+            animate={reduceMotion ? undefined : { y: [0, -3, 0] }}
+            transition={{ duration: 3.6, repeat: Infinity, ease: 'easeInOut' }}
+            className="w-14 h-14 rounded-2xl bg-[#F5F6F7] border border-black/[0.07] shadow-[inset_0_1px_0_#fff] flex items-center justify-center text-black/45"
+          >
             <Stack size={26} />
-          </div>
+          </motion.div>
           <div className="text-base font-medium text-black">No queued offline glyphs</div>
           <p className="text-xs text-[#52525B] max-w-sm leading-relaxed">
             In Dual-Offline Mode, verify a buyer&apos;s glyph1: QR in the POS tab and click Queue
             for Batch to store it safely in IndexedDB until connectivity returns.
           </p>
-        </div>
+        </AppCard>
       ) : (
         <div className="flex flex-col gap-3">
           <AnimatePresence initial={false}>
@@ -242,7 +272,7 @@ export function QueueTab({
                       href={explorerTxUrl(chainCache.explorerUrl, item.txHash)}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 rounded-full border border-black/15 hover:border-black px-3 py-1.5 text-[11px] tabular-mono font-medium text-black"
+                      className="glyph-btn glyph-btn-surface px-3 py-1.5 text-[11px] tabular-mono gap-1"
                     >
                       <span>Tx</span>
                       <ArrowSquareOut size={12} />
@@ -250,8 +280,9 @@ export function QueueTab({
                   )}
 
                   {item.status === 'QUEUED' && (
-                    <button
-                      type="button"
+                    <GlyphButton
+                      variant="obsidian"
+                      size="xs"
                       disabled={isOffline || busy || routerMissing || countdown.expired}
                       title={
                         countdown.expired
@@ -259,21 +290,23 @@ export function QueueTab({
                           : 'Settle this glyph on-chain'
                       }
                       onClick={() => handleSingle(item)}
-                      className="rounded-full bg-black hover:bg-[#1C1C1C] disabled:opacity-40 px-4 py-1.5 text-xs font-medium text-white cursor-pointer"
                     >
-                      {countdown.expired ? 'Expired' : 'Settle'}
-                    </button>
+                      <span>{countdown.expired ? 'Expired' : 'Settle'}</span>
+                    </GlyphButton>
                   )}
 
-                  <button
+                  <motion.button
                     type="button"
                     disabled={busy}
+                    whileHover={busy || reduceMotion ? undefined : { scale: 1.08, y: -1 }}
+                    whileTap={busy || reduceMotion ? undefined : { scale: 0.92 }}
+                    transition={TACTILE_SPRING}
                     onClick={() => onRemoveItem(item.commitmentNonce)}
                     aria-label="Remove queued glyph"
-                    className="w-8 h-8 rounded-full bg-[#F2F3F4] hover:bg-[#FEE2E2] disabled:opacity-40 flex items-center justify-center text-[#52525B] hover:text-[#991B1B] transition-colors cursor-pointer"
+                    className="w-8 h-8 rounded-full glyph-btn-danger-soft flex items-center justify-center cursor-pointer disabled:opacity-40"
                   >
                     <Trash size={14} />
-                  </button>
+                  </motion.button>
                 </div>
               </motion.div>
               );

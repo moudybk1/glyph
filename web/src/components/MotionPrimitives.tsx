@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   animate,
+  AnimatePresence,
   motion,
   useInView,
   useMotionTemplate,
@@ -8,7 +9,7 @@ import {
   useReducedMotion,
   useSpring,
 } from 'motion/react';
-import { ArrowRight } from '@phosphor-icons/react';
+import { ArrowRight, QrCode, ShieldCheck, WarningCircle } from '@phosphor-icons/react';
 
 /** Signature Cash App / Apple expo-out deceleration curve — crisp, zero slush. */
 export const CASH_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
@@ -16,22 +17,137 @@ export const CASH_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 /** Snappy tactile spring for buttons, pills, tab capsules, and icon switches. */
 export const TACTILE_SPRING = {
   type: 'spring' as const,
-  stiffness: 420,
-  damping: 32,
-  mass: 0.78,
+  stiffness: 430,
+  damping: 30,
+  mass: 0.72,
 };
 
 /** Weighted physical spring for phone mockups, modal sheets, and bento cards. */
 export const HEAVY_SPRING = {
   type: 'spring' as const,
-  stiffness: 200,
+  stiffness: 210,
   damping: 26,
-  mass: 0.95,
+  mass: 0.92,
+};
+
+export type GlyphButtonVariant =
+  | 'primary'
+  | 'obsidian'
+  | 'surface'
+  | 'white'
+  | 'dark-glass'
+  | 'danger'
+  | 'danger-soft';
+
+export type GlyphButtonSize = 'xs' | 'sm' | 'md' | 'lg';
+
+interface GlyphButtonProps {
+  children: ReactNode;
+  onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
+  type?: 'button' | 'submit' | 'reset';
+  variant?: GlyphButtonVariant;
+  size?: GlyphButtonSize;
+  disabled?: boolean;
+  fullWidth?: boolean;
+  sheen?: boolean;
+  trailingArrow?: boolean;
+  title?: string;
+  ariaLabel?: string;
+  className?: string;
+}
+
+const VARIANT_MAP: Record<GlyphButtonVariant, string> = {
+  primary: 'glyph-btn-primary',
+  obsidian: 'glyph-btn-obsidian',
+  surface: 'glyph-btn-surface',
+  white: 'glyph-btn-white',
+  'dark-glass': 'glyph-btn-dark-glass',
+  danger: 'glyph-btn-danger',
+  'danger-soft': 'glyph-btn-danger-soft',
+};
+
+const SIZE_MAP: Record<GlyphButtonSize, string> = {
+  xs: 'px-3 py-1.5 text-[11px] gap-1.5',
+  sm: 'px-4 py-2 text-xs gap-1.5',
+  md: 'px-5 py-2.5 text-xs gap-2',
+  lg: 'px-6 py-3.5 text-sm gap-2.5',
+};
+
+const INNER_GAP_MAP: Record<GlyphButtonSize, string> = {
+  xs: 'gap-1.5',
+  sm: 'gap-1.5',
+  md: 'gap-2',
+  lg: 'gap-2.5',
 };
 
 /**
+ * Flagship machined GlyphButton used across the entire Terminal App & Header.
+ * Multi-layer tonal gradient, specular top bevel, hover light sheen, and physical spring detent.
+ */
+export function GlyphButton({
+  children,
+  onClick,
+  type = 'button',
+  variant = 'surface',
+  size = 'sm',
+  disabled = false,
+  fullWidth = false,
+  sheen,
+  trailingArrow = false,
+  title,
+  ariaLabel,
+  className = '',
+}: GlyphButtonProps) {
+  const reduceMotion = useReducedMotion();
+  const enableSheen =
+    sheen ?? (variant === 'primary' || variant === 'obsidian' || variant === 'danger');
+
+  const arrowWellClass =
+    variant === 'primary'
+      ? 'bg-black/12 text-black group-hover:bg-black group-hover:text-[#00E013]'
+      : variant === 'obsidian'
+        ? 'bg-white/14 text-[#00E013] group-hover:bg-[#00E013] group-hover:text-black'
+        : 'bg-black/[0.07] text-black group-hover:bg-black group-hover:text-[#00E013]';
+
+  return (
+    <motion.button
+      type={type}
+      disabled={disabled}
+      onClick={onClick}
+      title={title}
+      aria-label={ariaLabel}
+      whileHover={disabled || reduceMotion ? undefined : { y: -1.5, scale: 1.015 }}
+      whileTap={disabled || reduceMotion ? undefined : { y: 0.5, scale: 0.972 }}
+      transition={TACTILE_SPRING}
+      className={`group glyph-btn ${VARIANT_MAP[variant]} ${SIZE_MAP[size]} ${
+        enableSheen ? 'glyph-btn-sheen' : ''
+      } ${fullWidth ? 'w-full' : ''} ${trailingArrow ? 'pr-2' : ''} ${className}`}
+    >
+      <span className={`relative z-10 inline-flex items-center justify-center min-w-0 ${INNER_GAP_MAP[size]}`}>
+        {children}
+      </span>
+      {trailingArrow && (
+        <span
+          className={`relative z-10 overflow-hidden rounded-full w-6 h-6 flex items-center justify-center shrink-0 transition-colors duration-300 ${arrowWellClass}`}
+        >
+          <ArrowRight
+            size={12}
+            weight="bold"
+            className="transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-5"
+          />
+          <ArrowRight
+            size={12}
+            weight="bold"
+            className="absolute -translate-x-5 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0"
+          />
+        </span>
+      )}
+    </motion.button>
+  );
+}
+
+/**
  * Masked line-by-line display headline reveal.
- * Each line glides up cleanly out of its own overflow mask rather than a generic opacity fade.
  */
 export function MaskedHeadline({
   lines,
@@ -78,7 +194,7 @@ export function MaskedHeadline({
 
 /**
  * Tactile Cash-style capsule CTA with nested circular arrow badge
- * featuring dual-arrow kinetic glide on hover.
+ * featuring dual-arrow kinetic glide, machined surface bevel, and hover sheen.
  */
 export function KineticPillButton({
   children,
@@ -93,24 +209,26 @@ export function KineticPillButton({
   size?: 'sm' | 'md';
   className?: string;
 }) {
+  const reduceMotion = useReducedMotion();
+
   const variantClasses: Record<typeof variant, string> = {
-    white: 'bg-white text-black hover:shadow-[0_10px_28px_rgba(0,0,0,0.14)]',
-    green: 'bg-[#00E013] text-black hover:bg-[#00CF11] hover:shadow-[0_10px_28px_rgba(0,224,19,0.28)]',
-    black: 'bg-black text-white hover:bg-[#141414] hover:shadow-[0_10px_28px_rgba(0,0,0,0.22)]',
+    white: 'glyph-btn-white glyph-btn-sheen',
+    green: 'glyph-btn-primary glyph-btn-sheen',
+    black: 'glyph-btn-obsidian glyph-btn-sheen',
     'outline-dark':
-      'bg-transparent border border-black/25 text-black hover:border-black hover:bg-black hover:text-white',
+      'bg-white/90 text-black border border-black/15 shadow-[inset_0_1px_0_#fff,0_4px_14px_-6px_rgba(0,0,0,0.14)] hover:bg-black hover:text-white hover:border-black hover:shadow-[0_12px_28px_-8px_rgba(0,0,0,0.35)]',
     'outline-light':
-      'bg-transparent border border-white/30 text-white hover:border-[#00E013] hover:bg-[#00E013] hover:text-black',
+      'bg-white/[0.06] text-white border border-white/22 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:bg-[#00E013] hover:text-black hover:border-[#00E013] hover:shadow-[0_12px_28px_-8px_rgba(0,224,19,0.5)]',
   };
 
   const badgeClasses: Record<typeof variant, string> = {
-    white: 'bg-black/[0.07] text-black group-hover:bg-black group-hover:text-[#00E013]',
-    green: 'bg-black/10 text-black group-hover:bg-black group-hover:text-[#00E013]',
-    black: 'bg-white/15 text-[#00E013] group-hover:bg-[#00E013] group-hover:text-black',
+    white: 'bg-black/[0.08] text-black group-hover:bg-black group-hover:text-[#00E013]',
+    green: 'bg-black/12 text-black group-hover:bg-black group-hover:text-[#00E013]',
+    black: 'bg-white/14 text-[#00E013] group-hover:bg-[#00E013] group-hover:text-black',
     'outline-dark':
-      'bg-black/[0.06] text-black group-hover:bg-[#00E013] group-hover:text-black',
+      'bg-black/[0.07] text-black group-hover:bg-[#00E013] group-hover:text-black',
     'outline-light':
-      'bg-white/12 text-white group-hover:bg-black group-hover:text-[#00E013]',
+      'bg-white/14 text-white group-hover:bg-black group-hover:text-[#00E013]',
   };
 
   const paddingClass =
@@ -121,14 +239,14 @@ export function KineticPillButton({
     <motion.button
       type="button"
       onClick={onClick}
-      whileHover={{ scale: 1.02 }}
-      whileTap={{ scale: 0.97 }}
+      whileHover={reduceMotion ? undefined : { y: -1.5, scale: 1.02 }}
+      whileTap={reduceMotion ? undefined : { y: 0.5, scale: 0.97 }}
       transition={TACTILE_SPRING}
-      className={`group inline-flex items-center rounded-full font-medium transition-colors duration-300 cursor-pointer whitespace-nowrap select-none ${paddingClass} ${variantClasses[variant]} ${className}`}
+      className={`group glyph-btn ${paddingClass} ${variantClasses[variant]} ${className}`}
     >
-      <span>{children}</span>
+      <span className="relative z-10">{children}</span>
       <span
-        className={`relative overflow-hidden rounded-full flex items-center justify-center transition-colors duration-300 ${badgeSizeClass} ${badgeClasses[variant]}`}
+        className={`relative z-10 overflow-hidden rounded-full flex items-center justify-center transition-colors duration-300 ${badgeSizeClass} ${badgeClasses[variant]}`}
       >
         <ArrowRight
           size={size === 'sm' ? 12 : 13}
@@ -146,8 +264,230 @@ export function KineticPillButton({
 }
 
 /**
+ * Staggered tactile container card for Terminal App modules (Pay, POS, Queue, Receipts).
+ */
+export function AppCard({
+  children,
+  index = 0,
+  className = '',
+}: {
+  children: ReactNode;
+  index?: number;
+  className?: string;
+}) {
+  const reduceMotion = useReducedMotion();
+  return (
+    <motion.section
+      initial={reduceMotion ? false : { opacity: 0, y: 16, scale: 0.99 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.45, delay: index * 0.065, ease: CASH_EASE }}
+      className={`cash-card ${className}`}
+    >
+      {children}
+    </motion.section>
+  );
+}
+
+/**
+ * Pitch-black hardware card with subtle pointer-tracking emerald rim spotlight.
+ * Used for QrPlate, Queue Telemetry Banner, and Optical/Verification Standby Bays.
+ */
+export function SpotlightHardwareCard({
+  children,
+  className = '',
+  index = 0,
+}: {
+  children: ReactNode;
+  className?: string;
+  index?: number;
+}) {
+  const reduceMotion = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  const mouseX = useMotionValue(50);
+  const mouseY = useMotionValue(50);
+  const opacity = useMotionValue(0);
+
+  const smoothX = useSpring(mouseX, { stiffness: 200, damping: 28 });
+  const smoothY = useSpring(mouseY, { stiffness: 200, damping: 28 });
+  const smoothOpacity = useSpring(opacity, { stiffness: 220, damping: 30 });
+
+  const spotlight = useMotionTemplate`radial-gradient(280px circle at ${smoothX}% ${smoothY}%, rgba(0, 224, 19, 0.14), transparent 72%)`;
+
+  const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (reduceMotion || !ref.current) return;
+    const rect = ref.current.getBoundingClientRect();
+    mouseX.set(((e.clientX - rect.left) / rect.width) * 100);
+    mouseY.set(((e.clientY - rect.top) / rect.height) * 100);
+    opacity.set(1);
+  };
+
+  return (
+    <motion.div
+      ref={ref}
+      onMouseMove={handleMove}
+      onMouseLeave={() => opacity.set(0)}
+      initial={reduceMotion ? false : { opacity: 0, y: 18, scale: 0.985 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.5, delay: index * 0.07, ease: CASH_EASE }}
+      className={`relative overflow-hidden cash-card-dark ${className}`}
+    >
+      {!reduceMotion && (
+        <motion.div
+          aria-hidden="true"
+          style={{ background: spotlight, opacity: smoothOpacity }}
+          className="pointer-events-none absolute inset-0 z-0"
+        />
+      )}
+      <div className="relative z-10 w-full">{children}</div>
+    </motion.div>
+  );
+}
+
+/**
+ * Animated toast/feedback alert banner for Terminal App actions.
+ */
+export function AnimatedAlert({
+  tone,
+  children,
+}: {
+  tone: 'success' | 'error' | 'warning';
+  children: ReactNode;
+}) {
+  const reduceMotion = useReducedMotion();
+  const styles =
+    tone === 'success'
+      ? 'bg-[#00E013]/14 border-[#00E013]/45 text-black'
+      : tone === 'warning'
+        ? 'bg-[#FEF3C7] border-[#F59E0B]/40 text-[#92400E]'
+        : 'bg-[#FEE2E2] border-[#EF4444]/35 text-[#991B1B]';
+
+  return (
+    <motion.div
+      initial={reduceMotion ? false : { opacity: 0, y: 8, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={reduceMotion ? undefined : { opacity: 0, y: -6, scale: 0.98 }}
+      transition={{ duration: 0.26, ease: CASH_EASE }}
+      className={`rounded-2xl border px-3.5 py-2.5 text-xs ${styles}`}
+    >
+      {tone === 'error' ? (
+        <div className="flex items-start gap-2">
+          <WarningCircle size={15} className="shrink-0 mt-0.5" />
+          <span>{children}</span>
+        </div>
+      ) : (
+        children
+      )}
+    </motion.div>
+  );
+}
+
+/**
+ * Ambient animated optical QR viewfinder standby card for PayTab.
+ */
+export function StandbyOpticalBay() {
+  const reduceMotion = useReducedMotion();
+  return (
+    <SpotlightHardwareCard index={1} className="p-8">
+      <div className="flex flex-col items-center text-center gap-5">
+        <div className="relative w-24 h-24 rounded-3xl bg-white/[0.04] border border-white/10 flex items-center justify-center overflow-hidden">
+          {/* Animated emerald viewfinder corner brackets */}
+          <span className="absolute top-2.5 left-2.5 w-3 h-3 border-t-2 border-l-2 border-[#00E013] rounded-tl" />
+          <span className="absolute top-2.5 right-2.5 w-3 h-3 border-t-2 border-r-2 border-[#00E013] rounded-tr" />
+          <span className="absolute bottom-2.5 left-2.5 w-3 h-3 border-b-2 border-l-2 border-[#00E013] rounded-bl" />
+          <span className="absolute bottom-2.5 right-2.5 w-3 h-3 border-b-2 border-r-2 border-[#00E013] rounded-br" />
+
+          <motion.div
+            animate={reduceMotion ? undefined : { scale: [1, 1.05, 1] }}
+            transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+            className="w-14 h-14 rounded-2xl bg-[#00E013] text-black flex items-center justify-center shadow-[0_0_24px_rgba(0,224,19,0.45)]"
+          >
+            <QrCode size={30} weight="bold" />
+          </motion.div>
+
+          {!reduceMotion && (
+            <motion.div
+              aria-hidden="true"
+              initial={{ y: -36 }}
+              animate={{ y: 36 }}
+              transition={{
+                duration: 2.2,
+                repeat: Infinity,
+                repeatType: 'reverse',
+                ease: 'easeInOut',
+              }}
+              className="pointer-events-none absolute inset-x-3 h-[2px] bg-[#00E013] shadow-[0_0_12px_2px_rgba(0,224,19,0.85)]"
+            />
+          )}
+        </div>
+
+        <div className="max-w-xs">
+          <h3 className="text-base font-medium text-white">Optical 186-byte output standby</h3>
+          <p className="text-xs text-white/60 mt-1.5 leading-relaxed">
+            Sign a payment on the left to generate a compact 255-character glyph1: QR code ready for
+            camera scanning in Airplane Mode.
+          </p>
+        </div>
+
+        <div className="w-full grid grid-cols-3 gap-2 pt-4 border-t border-white/10 text-[11px] tabular-mono text-white/60">
+          <div className="rounded-xl bg-white/[0.04] py-1.5">186 B binary</div>
+          <div className="rounded-xl bg-white/[0.04] py-1.5">EC Level M</div>
+          <div className="rounded-xl bg-white/[0.04] py-1.5 text-[#00E013]">0 RPC calls</div>
+        </div>
+      </div>
+    </SpotlightHardwareCard>
+  );
+}
+
+/**
+ * Ambient animated cryptographic verification radar bay for PosTab.
+ */
+export function StandbyVerificationBay() {
+  const reduceMotion = useReducedMotion();
+  return (
+    <SpotlightHardwareCard index={1} className="p-8">
+      <div className="flex flex-col items-center text-center gap-5">
+        <div className="relative w-24 h-24 flex items-center justify-center">
+          {!reduceMotion && (
+            <>
+              <motion.span
+                aria-hidden="true"
+                animate={{ scale: [0.85, 1.45], opacity: [0.45, 0] }}
+                transition={{ duration: 2.6, repeat: Infinity, ease: 'easeOut' }}
+                className="pointer-events-none absolute w-16 h-16 rounded-full border border-[#00E013]"
+              />
+              <motion.span
+                aria-hidden="true"
+                animate={{ scale: [0.85, 1.45], opacity: [0.35, 0] }}
+                transition={{ duration: 2.6, repeat: Infinity, ease: 'easeOut', delay: 1.3 }}
+                className="pointer-events-none absolute w-16 h-16 rounded-full border border-[#00E013]"
+              />
+            </>
+          )}
+          <div className="relative z-10 w-16 h-16 rounded-2xl bg-[#00E013] text-black flex items-center justify-center shadow-[0_0_28px_rgba(0,224,19,0.45)]">
+            <ShieldCheck size={32} weight="bold" />
+          </div>
+        </div>
+
+        <div className="max-w-xs">
+          <h3 className="text-base font-medium text-white">Local verification bay ready</h3>
+          <p className="text-xs text-white/60 mt-1.5 leading-relaxed">
+            Scan or paste a buyer&apos;s glyph1: QR code to verify EIP-712 signature integrity,
+            commitmentNonce binding, and TTL locally with zero RPC traffic.
+          </p>
+        </div>
+
+        <div className="w-full grid grid-cols-3 gap-2 pt-4 border-t border-white/10 text-[11px] tabular-mono text-white/60">
+          <div className="rounded-xl bg-white/[0.04] py-1.5">ecrecover</div>
+          <div className="rounded-xl bg-white/[0.04] py-1.5">Nonce Lock</div>
+          <div className="rounded-xl bg-white/[0.04] py-1.5 text-[#00E013]">0 RPC</div>
+        </div>
+      </div>
+    </SpotlightHardwareCard>
+  );
+}
+
+/**
  * Pointer-reactive 3D perspective hardware container with subtle moving specular highlight.
- * Gives floating device mockups physical weight without janky CSS keyframes.
  */
 export function InteractiveTiltStage({
   children,
@@ -257,3 +597,5 @@ export function AnimatedCounter({
     </span>
   );
 }
+
+export { AnimatePresence };

@@ -5,13 +5,18 @@ import {
   ArrowsClockwise,
   CheckCircle,
   PlugsConnected,
-  WarningCircle,
   X,
 } from '@phosphor-icons/react';
 import { NETWORK_PRESETS, type NetworkProfile } from '../lib/networks';
 import type { ChainCacheRecord } from '../lib/pocketKey';
 import { shortHex, formatTimestamp } from '../lib/format';
-import { CASH_EASE, HEAVY_SPRING } from './MotionPrimitives';
+import {
+  AnimatedAlert,
+  CASH_EASE,
+  GlyphButton,
+  HEAVY_SPRING,
+  TACTILE_SPRING,
+} from './MotionPrimitives';
 
 interface NetworkConfigModalProps {
   open: boolean;
@@ -151,14 +156,17 @@ export function NetworkConfigModal({
                 Sync once while online so offline signing requires zero RPC lookups.
               </p>
             </div>
-            <button
+            <motion.button
               type="button"
+              whileHover={{ scale: 1.08, rotate: 90 }}
+              whileTap={{ scale: 0.92 }}
+              transition={TACTILE_SPRING}
               onClick={onClose}
               aria-label="Close network modal"
-              className="w-8 h-8 rounded-full bg-[#F2F3F4] hover:bg-[#E5E7EB] flex items-center justify-center text-black cursor-pointer"
+              className="w-8 h-8 rounded-full glyph-btn-surface flex items-center justify-center text-black cursor-pointer"
             >
               <X size={15} weight="bold" />
-            </button>
+            </motion.button>
           </div>
 
           {/* Network preset switcher */}
@@ -264,49 +272,50 @@ export function NetworkConfigModal({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 pt-2">
-              <button
-                type="submit"
-                disabled={busy}
-                className="rounded-full bg-black hover:bg-[#1C1C1C] active:scale-[0.98] px-5 py-2.5 text-xs font-medium text-white transition-all cursor-pointer"
-              >
-                Save Config
-              </button>
+              <GlyphButton type="submit" variant="obsidian" size="md" disabled={busy}>
+                <span>Save Config</span>
+              </GlyphButton>
 
-              <button
-                type="button"
+              <GlyphButton
+                variant="surface"
+                size="md"
                 disabled={busy || airGapLocked}
                 onClick={handleSync}
-                className="inline-flex items-center gap-1.5 rounded-full border border-black/20 hover:border-black disabled:opacity-40 px-4 py-2.5 text-xs font-medium text-black cursor-pointer"
               >
-                <ArrowsClockwise size={14} />
+                <ArrowsClockwise size={14} className={busy ? 'animate-spin' : ''} />
                 <span>Sync tUSD8 Domain</span>
-              </button>
+              </GlyphButton>
 
-              <button
-                type="button"
+              <GlyphButton
+                variant="primary"
+                size="md"
                 disabled={busy || airGapLocked}
                 onClick={handleConnect}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#00E013] hover:bg-[#00C811] disabled:opacity-40 px-4 py-2.5 text-xs font-semibold text-black cursor-pointer"
               >
                 <PlugsConnected size={14} weight="bold" />
                 <span>{walletAddress ? shortHex(walletAddress) : 'Connect Wallet'}</span>
-              </button>
+              </GlyphButton>
             </div>
           </form>
 
-          {statusMsg && (
-            <div className="flex items-center gap-2 rounded-2xl bg-[#00E013]/15 border border-[#00E013]/40 px-3.5 py-2.5 text-xs text-black font-medium">
-              <CheckCircle size={15} weight="fill" className="text-[#00A30E] shrink-0" />
-              <span>{statusMsg}</span>
-            </div>
-          )}
+          <AnimatePresence>
+            {statusMsg && (
+              <AnimatedAlert key="net-status" tone="success">
+                <div className="flex items-center gap-2 font-medium">
+                  <CheckCircle size={15} weight="fill" className="text-[#00A30E] shrink-0" />
+                  <span>{statusMsg}</span>
+                </div>
+              </AnimatedAlert>
+            )}
+          </AnimatePresence>
 
-          {errorMsg && (
-            <div className="flex items-center gap-2 rounded-2xl bg-[#FEE2E2] border border-[#EF4444]/35 px-3.5 py-2.5 text-xs text-[#991B1B]">
-              <WarningCircle size={15} className="shrink-0" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
+          <AnimatePresence>
+            {errorMsg && (
+              <AnimatedAlert key="net-error" tone="error">
+                {errorMsg}
+              </AnimatedAlert>
+            )}
+          </AnimatePresence>
         </div>
           </motion.div>
         </motion.div>

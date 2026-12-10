@@ -1456,8 +1456,8 @@ export function LandingPage({
                   Inspect Live Receipts
                 </KineticPillButton>
                 <motion.a
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.97 }}
+                  whileHover={{ y: -1.5, scale: 1.02 }}
+                  whileTap={{ y: 0.5, scale: 0.97 }}
                   transition={TACTILE_SPRING}
                   href={explorerAddressUrl(
                     QDAY_AEVUM_TESTNET.explorerUrl,
@@ -1465,7 +1465,7 @@ export function LandingPage({
                   )}
                   target="_blank"
                   rel="noreferrer"
-                  className="group inline-flex items-center gap-1.5 rounded-full border border-black/20 hover:border-black text-black px-5 py-2.5 text-sm font-medium transition-colors whitespace-nowrap"
+                  className="group glyph-btn glyph-btn-surface px-5 py-2.5 text-sm gap-2"
                 >
                   <span>Verified Contract</span>
                   <ArrowUpRight

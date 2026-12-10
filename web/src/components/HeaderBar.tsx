@@ -14,7 +14,7 @@ import {
 import { motion, useReducedMotion, useScroll, useSpring } from 'motion/react';
 import type { ChainCacheRecord } from '../lib/pocketKey';
 import { shortHex } from '../lib/format';
-import { TACTILE_SPRING } from './MotionPrimitives';
+import { GlyphButton, TACTILE_SPRING } from './MotionPrimitives';
 
 export type TabId = 'pay' | 'pos' | 'queue' | 'receipts';
 export type ViewMode = 'landing' | 'app';
@@ -159,19 +159,13 @@ export function HeaderBar({
             </span>
           </motion.button>
 
-          {/* Compact Cash-style Pill Cluster */}
-          <div className="flex items-center gap-1.5">
-            <motion.button
-              type="button"
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.96 }}
-              transition={TACTILE_SPRING}
+          {/* Compact Machined Cash-style Pill Cluster */}
+          <div className="flex items-center gap-2">
+            <GlyphButton
+              variant={onGreen ? 'white' : 'primary'}
+              size="sm"
+              sheen
               onClick={() => onGoApp('pay')}
-              className={`group inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium transition-colors duration-200 cursor-pointer whitespace-nowrap ${
-                onGreen
-                  ? 'bg-white hover:bg-white/95 text-black'
-                  : 'bg-[#00E013] hover:bg-[#00C811] text-black'
-              }`}
             >
               <span>Open App</span>
               <span className="relative overflow-hidden w-3.5 h-3.5 inline-flex items-center justify-center">
@@ -186,34 +180,25 @@ export function HeaderBar({
                   className="absolute -translate-x-4 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0"
                 />
               </span>
-            </motion.button>
+            </GlyphButton>
 
-            <motion.button
-              type="button"
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.96 }}
-              transition={TACTILE_SPRING}
+            <GlyphButton
+              variant={onDark ? 'dark-glass' : 'obsidian'}
+              size="sm"
               onClick={() => onGoApp('pos')}
-              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium transition-colors duration-200 cursor-pointer whitespace-nowrap ${
-                onDark
-                  ? 'bg-[#121212] hover:bg-[#1E1E1E] text-white border border-white/20'
-                  : 'bg-black hover:bg-[#1C1C1C] text-white'
-              }`}
             >
               <span>POS</span>
-            </motion.button>
+            </GlyphButton>
 
             <motion.button
               type="button"
-              whileHover={{ scale: 1.06 }}
+              whileHover={{ scale: 1.07, y: -1 }}
               whileTap={{ scale: 0.92 }}
               transition={TACTILE_SPRING}
               onClick={onOpenMenu}
               aria-label="Open navigation menu"
-              className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors duration-200 cursor-pointer ${
-                onDark
-                  ? 'bg-[#121212] hover:bg-[#1E1E1E] text-white border border-white/20'
-                  : 'bg-black hover:bg-[#1C1C1C] text-white'
+              className={`w-9 h-9 rounded-full flex items-center justify-center cursor-pointer ${
+                onDark ? 'glyph-btn-dark-glass' : 'glyph-btn-obsidian'
               }`}
             >
               <MorphingMenuBars open={menuOpen} barColor="bg-white" />
@@ -315,11 +300,10 @@ export function HeaderBar({
 
           {/* Right Action Cluster */}
           <div className="flex items-center gap-1.5 shrink-0">
-            <motion.button
-              type="button"
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.96 }}
-              transition={TACTILE_SPRING}
+            <GlyphButton
+              variant={isOffline ? 'primary' : 'surface'}
+              size="xs"
+              sheen={isOffline}
               onClick={onToggleAirGapLock}
               title={
                 !browserOnline
@@ -328,11 +312,6 @@ export function HeaderBar({
                     ? 'Click to disengage Air-Gap Lock'
                     : 'Click to engage Air-Gap Lock (blocks all RPC calls)'
               }
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                isOffline
-                  ? 'bg-[#00E013] text-black font-semibold'
-                  : 'bg-[#F2F3F4] hover:bg-[#E7E9EB] text-black border border-black/[0.07]'
-              }`}
             >
               {isOffline ? (
                 <>
@@ -348,36 +327,34 @@ export function HeaderBar({
                   <span className="tabular-mono">ONLINE</span>
                 </>
               )}
-            </motion.button>
+            </GlyphButton>
 
             {!walletAddress && !isOffline && (
-              <motion.button
-                type="button"
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.96 }}
-                transition={TACTILE_SPRING}
+              <GlyphButton
+                variant="primary"
+                size="xs"
                 onClick={() => {
                   onConnectWallet().catch(() => onOpenNetworkModal());
                 }}
                 title="Connect Browser Wallet (MetaMask)"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#00E013] hover:bg-[#00C811] text-black px-3 py-1.5 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap"
               >
                 <PlugsConnected size={14} weight="bold" />
                 <span className="hidden lg:inline">Connect Wallet</span>
                 <span className="hidden sm:inline lg:hidden">Connect</span>
-              </motion.button>
+              </GlyphButton>
             )}
 
-            <motion.button
-              type="button"
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.96 }}
-              transition={TACTILE_SPRING}
+            <GlyphButton
+              variant="obsidian"
+              size="xs"
               onClick={onOpenNetworkModal}
               title="Network & EIP-712 Domain Settings"
-              className="inline-flex items-center gap-1.5 rounded-full bg-black hover:bg-[#1C1C1C] text-white px-3 py-1.5 text-[11px] tabular-mono transition-colors cursor-pointer whitespace-nowrap"
+              className="tabular-mono"
             >
-              <GearSix size={13} className="text-[#00E013]" />
+              <GearSix
+                size={13}
+                className="text-[#00E013] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:rotate-90"
+              />
               <span className="hidden xl:inline">
                 {chainCache.networkKey === 'qday_aevum' ? 'QDay 44005' : 'Anvil 31337'}
               </span>
@@ -389,16 +366,16 @@ export function HeaderBar({
                   {shortHex(walletAddress, 4, 3)}
                 </span>
               )}
-            </motion.button>
+            </GlyphButton>
 
             <motion.button
               type="button"
-              whileHover={{ scale: 1.06 }}
+              whileHover={{ scale: 1.07, y: -1 }}
               whileTap={{ scale: 0.92 }}
               transition={TACTILE_SPRING}
               onClick={onOpenMenu}
               aria-label="Open navigation menu"
-              className="w-8 h-8 rounded-full bg-[#F2F3F4] hover:bg-[#E5E7EB] border border-black/[0.07] text-black flex items-center justify-center transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-full glyph-btn-surface text-black flex items-center justify-center cursor-pointer"
             >
               <MorphingMenuBars open={menuOpen} barColor="bg-black" />
             </motion.button>

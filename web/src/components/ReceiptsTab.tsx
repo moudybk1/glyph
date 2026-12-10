@@ -1,15 +1,14 @@
 import { useMemo, useState } from 'react';
 import { getAddress, type Address, type Hex } from 'viem';
-import { motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowCounterClockwise,
   ArrowSquareOut,
   ArrowsClockwise,
   Prohibit,
   Receipt as ReceiptIcon,
-  WarningCircle,
 } from '@phosphor-icons/react';
-import { CASH_EASE } from './MotionPrimitives';
+import { AnimatedAlert, AppCard, CASH_EASE, GlyphButton } from './MotionPrimitives';
 import type {
   ChainCacheRecord,
   QueuedGlyphRecord,
@@ -146,7 +145,7 @@ export function ReceiptsTab({
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Left 7 cols: Settled Receipts & Merchant Refunds */}
       <section className="lg:col-span-7 flex flex-col gap-4">
-        <div className="cash-card p-5 sm:p-6 flex flex-wrap items-center justify-between gap-3">
+        <AppCard index={0} className="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-medium tracking-tight text-black">
               On-chain receipt audit log
@@ -155,40 +154,50 @@ export function ReceiptsTab({
               Immutable GlyphSettled records with merchant refund capability.
             </p>
           </div>
-          <button
-            type="button"
+          <GlyphButton
+            variant="obsidian"
+            size="sm"
             disabled={isOffline || routerMissing || busyId === 'refresh'}
             onClick={handleRefresh}
-            className="inline-flex items-center gap-1.5 rounded-full bg-black hover:bg-[#1C1C1C] disabled:opacity-40 px-4 py-2 text-xs font-medium text-white cursor-pointer transition-colors"
           >
-            <ArrowsClockwise size={14} className="text-[#00E013]" />
+            <ArrowsClockwise
+              size={14}
+              className={`text-[#00E013] ${busyId === 'refresh' ? 'animate-spin' : ''}`}
+            />
             <span>{busyId === 'refresh' ? 'Syncing...' : 'Sync Logs'}</span>
-          </button>
-        </div>
+          </GlyphButton>
+        </AppCard>
 
-        {statusMsg && (
-          <div className="rounded-2xl bg-[#00E013]/15 border border-[#00E013]/45 px-4 py-3 text-xs text-black font-medium tabular-mono">
-            {statusMsg}
-          </div>
-        )}
+        <AnimatePresence>
+          {statusMsg && (
+            <AnimatedAlert key="rec-status" tone="success">
+              <span className="font-medium tabular-mono">{statusMsg}</span>
+            </AnimatedAlert>
+          )}
+        </AnimatePresence>
 
-        {errorMsg && (
-          <div className="flex items-start gap-2 rounded-2xl bg-[#FEE2E2] border border-[#EF4444]/35 px-4 py-3 text-xs text-[#991B1B]">
-            <WarningCircle size={15} className="shrink-0 mt-0.5" />
-            <span>{errorMsg}</span>
-          </div>
-        )}
+        <AnimatePresence>
+          {errorMsg && (
+            <AnimatedAlert key="rec-error" tone="error">
+              {errorMsg}
+            </AnimatedAlert>
+          )}
+        </AnimatePresence>
 
         {mergedReceipts.length === 0 ? (
-          <div className="cash-card p-10 flex flex-col items-center text-center gap-2.5">
-            <div className="w-12 h-12 rounded-2xl bg-[#F5F6F7] flex items-center justify-center text-black/40">
+          <AppCard index={1} className="p-10 flex flex-col items-center text-center gap-2.5">
+            <motion.div
+              animate={reduceMotion ? undefined : { y: [0, -3, 0] }}
+              transition={{ duration: 3.6, repeat: Infinity, ease: 'easeInOut' }}
+              className="w-12 h-12 rounded-2xl bg-[#F5F6F7] border border-black/[0.06] flex items-center justify-center text-black/45"
+            >
               <ReceiptIcon size={24} />
-            </div>
+            </motion.div>
             <div className="text-sm font-medium text-black">No settled receipts loaded</div>
             <p className="text-xs text-[#52525B] max-w-xs">
               Settle a glyph from POS or Queue, or click Sync Logs to pull full on-chain history.
             </p>
-          </div>
+          </AppCard>
         ) : (
           <div className="flex flex-col gap-3">
             {mergedReceipts.map((rec, idx) => {
@@ -240,8 +249,9 @@ export function ReceiptsTab({
                         </a>
                       )}
                       {!rec.refunded && (
-                        <button
-                          type="button"
+                        <GlyphButton
+                          variant="surface"
+                          size="xs"
                           disabled={
                             isOffline ||
                             routerMissing ||
@@ -254,7 +264,6 @@ export function ReceiptsTab({
                               : `Connect merchant wallet (${shortHex(rec.merchant, 6, 4)}) to refund`
                           }
                           onClick={() => handleRefund(rec.receiptId, rec.amount)}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-black/20 hover:border-black disabled:opacity-40 px-3.5 py-1.5 text-xs font-medium text-black cursor-pointer transition-colors"
                         >
                           <ArrowCounterClockwise size={13} />
                           <span>
@@ -264,7 +273,7 @@ export function ReceiptsTab({
                                 ? 'Refund Payment'
                                 : 'Merchant Wallet Only'}
                           </span>
-                        </button>
+                        </GlyphButton>
                       )}
                     </div>
                   </div>
@@ -296,7 +305,7 @@ export function ReceiptsTab({
 
       {/* Right 5 cols: Buyer Pre-Settlement Cancellation */}
       <section className="lg:col-span-5 flex flex-col gap-4">
-        <div className="cash-card p-5 sm:p-6 flex flex-col gap-4">
+        <AppCard index={1} className="p-5 sm:p-6 flex flex-col gap-4">
           <div>
             <h3 className="text-base font-medium text-black">Buyer pre-settlement cancellation</h3>
             <p className="text-xs text-[#52525B] mt-0.5 leading-relaxed">
@@ -322,8 +331,9 @@ export function ReceiptsTab({
                 placeholder="0x..."
                 className="cash-input text-xs tabular-mono min-w-0 sm:flex-1"
               />
-              <button
-                type="button"
+              <GlyphButton
+                variant="danger"
+                size="md"
                 disabled={
                   isOffline ||
                   routerMissing ||
@@ -331,11 +341,11 @@ export function ReceiptsTab({
                   busyId === manualNonce.trim()
                 }
                 onClick={() => handleCancel(manualNonce.trim() as Hex, pocketAddress)}
-                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#B91C1C] hover:bg-[#991B1B] disabled:opacity-40 px-4 py-2.5 text-xs font-medium text-white cursor-pointer whitespace-nowrap shrink-0"
+                className="shrink-0"
               >
                 <Prohibit size={14} />
                 <span>Cancel Nonce</span>
-              </button>
+              </GlyphButton>
             </div>
           </div>
 
@@ -378,8 +388,9 @@ export function ReceiptsTab({
                           SETTLED
                         </span>
                       ) : (
-                        <button
-                          type="button"
+                        <GlyphButton
+                          variant="danger-soft"
+                          size="xs"
                           disabled={
                             isOffline ||
                             routerMissing ||
@@ -392,7 +403,6 @@ export function ReceiptsTab({
                               : `Signed by rotated key ${shortHex(item.payload.from, 5, 4)}`
                           }
                           onClick={() => handleCancel(item.commitmentNonce, item.payload.from)}
-                          className="inline-flex items-center gap-1 rounded-full bg-white hover:bg-[#FEE2E2] disabled:opacity-40 border border-black/15 hover:border-[#EF4444]/40 px-3 py-1.5 text-[11px] font-medium text-[#991B1B] cursor-pointer whitespace-nowrap transition-colors"
                         >
                           <Prohibit size={13} />
                           <span>
@@ -402,7 +412,7 @@ export function ReceiptsTab({
                                 ? 'Cancel Unused'
                                 : 'Old Pocket Key'}
                           </span>
-                        </button>
+                        </GlyphButton>
                       )}
                     </div>
                   );
@@ -410,7 +420,7 @@ export function ReceiptsTab({
               </div>
             )}
           </div>
-        </div>
+        </AppCard>
       </section>
     </div>
   );

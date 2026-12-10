@@ -1,8 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Camera, Image, X, WarningCircle } from '@phosphor-icons/react';
-import { CASH_EASE, HEAVY_SPRING } from './MotionPrimitives';
+import { Camera, Image, X } from '@phosphor-icons/react';
+import {
+  AnimatedAlert,
+  CASH_EASE,
+  GlyphButton,
+  HEAVY_SPRING,
+  TACTILE_SPRING,
+} from './MotionPrimitives';
 
 interface QrScannerModalProps {
   open: boolean;
@@ -182,17 +188,36 @@ export function QrScannerModal({ open, title, hint, onScan, onClose }: QrScanner
               <p className="text-xs text-[#52525B]">{hint}</p>
             </div>
           </div>
-          <button
+          <motion.button
             type="button"
+            whileHover={{ scale: 1.08, rotate: 90 }}
+            whileTap={{ scale: 0.92 }}
+            transition={TACTILE_SPRING}
             onClick={onClose}
             aria-label="Close QR scanner"
-            className="w-8 h-8 rounded-full bg-[#F2F3F4] hover:bg-[#E5E7EB] flex items-center justify-center text-black transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-full glyph-btn-surface flex items-center justify-center text-black cursor-pointer"
           >
             <X size={15} weight="bold" />
-          </button>
+          </motion.button>
         </div>
 
-        <div className="rounded-2xl overflow-hidden border border-black/10 bg-black min-h-[260px] flex flex-col items-center justify-center relative">
+        <div className="rounded-2xl overflow-hidden border border-black/15 bg-black min-h-[260px] flex flex-col items-center justify-center relative">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-3 left-3 z-20 w-4 h-4 border-t-2 border-l-2 border-[#00E013] rounded-tl"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-3 right-3 z-20 w-4 h-4 border-t-2 border-r-2 border-[#00E013] rounded-tr"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-3 left-3 z-20 w-4 h-4 border-b-2 border-l-2 border-[#00E013] rounded-bl"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-3 right-3 z-20 w-4 h-4 border-b-2 border-r-2 border-[#00E013] rounded-br"
+          />
           <div id={regionId} className="w-full" />
           {!cameraActive && !cameraError && (
             <div className="p-6 text-xs tabular-mono text-white/70">
@@ -201,12 +226,13 @@ export function QrScannerModal({ open, title, hint, onScan, onClose }: QrScanner
           )}
         </div>
 
-        {cameraError && (
-          <div className="flex items-start gap-2 rounded-2xl bg-[#FEE2E2] border border-[#EF4444]/30 px-3.5 py-2.5 text-xs text-[#991B1B]">
-            <WarningCircle size={16} className="shrink-0 mt-0.5" />
-            <span>{cameraError}</span>
-          </div>
-        )}
+        <AnimatePresence>
+          {cameraError && (
+            <AnimatedAlert key="scan-err" tone="error">
+              {cameraError}
+            </AnimatedAlert>
+          )}
+        </AnimatePresence>
 
         <div className="flex items-center gap-2">
           <input
@@ -216,21 +242,18 @@ export function QrScannerModal({ open, title, hint, onScan, onClose }: QrScanner
             onChange={handleFileUpload}
             className="hidden"
           />
-          <button
-            type="button"
+          <GlyphButton
+            variant="obsidian"
+            size="md"
             onClick={() => fileInputRef.current?.click()}
-            className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-black hover:bg-[#1C1C1C] active:scale-[0.98] px-4 py-2.5 text-xs font-medium text-white transition-all cursor-pointer"
+            className="flex-1"
           >
-            <Image size={16} />
+            <Image size={16} className="text-[#00E013]" />
             <span>Decode from QR Image File</span>
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full border border-black/15 hover:border-black px-4 py-2.5 text-xs font-medium text-black cursor-pointer"
-          >
-            Cancel
-          </button>
+          </GlyphButton>
+          <GlyphButton variant="surface" size="md" onClick={onClose}>
+            <span>Cancel</span>
+          </GlyphButton>
         </div>
           </motion.div>
         </motion.div>

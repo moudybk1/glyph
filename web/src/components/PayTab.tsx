@@ -1,7 +1,14 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { getAddress, isAddress, type Address, type Hex } from 'viem';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { CASH_EASE } from './MotionPrimitives';
+import {
+  AnimatedAlert,
+  AppCard,
+  CASH_EASE,
+  GlyphButton,
+  StandbyOpticalBay,
+  TACTILE_SPRING,
+} from './MotionPrimitives';
 import {
   ArrowRight,
   ArrowsClockwise,
@@ -325,13 +332,17 @@ export function PayTab({
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Left 7 cols: Cash-Style Money Hub + Payment Composer */}
       <div className="lg:col-span-7 flex flex-col gap-5">
-        {/* Pocket Key Balance Hub (Cash App Money Card Aesthetic) */}
-        <section className="cash-card p-5 sm:p-6 flex flex-col gap-5">
+        {/* Pocket Key Balance Hub */}
+        <AppCard index={0} className="p-5 sm:p-6 flex flex-col gap-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-[#00E013] text-black flex items-center justify-center shrink-0">
+              <motion.div
+                whileHover={reduceMotion ? undefined : { rotate: -6, scale: 1.06 }}
+                transition={TACTILE_SPRING}
+                className="w-11 h-11 rounded-2xl bg-[#00E013] text-black flex items-center justify-center shrink-0 shadow-[0_8px_20px_-6px_rgba(0,224,19,0.6)]"
+              >
                 <Wallet size={21} weight="bold" />
-              </div>
+              </motion.div>
               <div>
                 <div className="text-xs font-medium text-[#52525B]">Air-Gapped Pocket Key</div>
                 <button
@@ -350,10 +361,16 @@ export function PayTab({
             </div>
 
             <div className="text-left sm:text-right">
-              <div className="text-3xl sm:text-4xl font-semibold tabular-sans tracking-tight text-black">
+              <motion.div
+                key={availableBalance.toString()}
+                initial={reduceMotion ? false : { scale: 0.96, opacity: 0.7 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={TACTILE_SPRING}
+                className="text-3xl sm:text-4xl font-semibold tabular-sans tracking-tight text-black"
+              >
                 {formatTokenAmount(availableBalance, chainCache.decimals)}{' '}
                 <span className="text-sm font-medium text-[#52525B]">{chainCache.symbol}</span>
-              </div>
+              </motion.div>
               <div className="text-[11px] tabular-mono text-[#71717A] mt-0.5">
                 {offlineSpent > 0n
                   ? `${formatTokenAmount(offlineSpent, chainCache.decimals)} ${chainCache.symbol} committed offline`
@@ -363,39 +380,39 @@ export function PayTab({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-black/[0.06]">
-            <button
-              type="button"
+            <GlyphButton
+              variant="surface"
+              size="sm"
               disabled={isOffline || txBusy}
               onClick={handleRefresh}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#F2F3F4] hover:bg-[#E7E9EB] disabled:opacity-40 px-4 py-2 text-xs font-medium text-black cursor-pointer transition-colors"
             >
-              <ArrowsClockwise size={14} />
+              <ArrowsClockwise size={14} className={txBusy ? 'animate-spin' : ''} />
               <span>Sync Balance</span>
-            </button>
+            </GlyphButton>
 
             {chainCache.networkKey === 'local_anvil' && (
-              <button
-                type="button"
+              <GlyphButton
+                variant="primary"
+                size="sm"
                 disabled={isOffline || txBusy}
                 onClick={handleDemoFaucet}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#00E013] hover:bg-[#00C811] disabled:opacity-40 px-4 py-2 text-xs font-semibold text-black cursor-pointer transition-colors"
               >
                 <Coins size={14} weight="bold" />
                 <span>Faucet +500 {chainCache.symbol}</span>
-              </button>
+              </GlyphButton>
             )}
 
-            <button
-              type="button"
+            <GlyphButton
+              variant={keyDrawerOpen ? 'obsidian' : 'surface'}
+              size="sm"
               onClick={() => {
                 setKeyDrawerOpen((v) => !v);
                 setConfirmRotate(false);
               }}
-              className="inline-flex items-center gap-1.5 rounded-full border border-black/15 hover:border-black px-4 py-2 text-xs font-medium text-black cursor-pointer transition-colors"
             >
-              <Key size={14} />
+              <Key size={14} className={keyDrawerOpen ? 'text-[#00E013]' : ''} />
               <span>{keyDrawerOpen ? 'Hide Key & Top-Up' : 'Top-Up, Sweep & Key'}</span>
-            </button>
+            </GlyphButton>
 
             {routerMissing && (
               <button
@@ -439,14 +456,14 @@ export function PayTab({
                     className="cash-input bg-white text-xs tabular-mono"
                   />
                 </div>
-                <button
-                  type="button"
+                <GlyphButton
+                  variant="primary"
+                  size="md"
                   disabled={isOffline || txBusy}
                   onClick={walletAddress ? handleTopUp : handleConnectFromDrawer}
-                  className="rounded-full bg-[#00E013] hover:bg-[#00C811] disabled:opacity-40 px-5 py-2.5 text-xs font-semibold text-black cursor-pointer whitespace-nowrap"
                 >
-                  {walletAddress ? 'Transfer to Pocket' : 'Connect Wallet'}
-                </button>
+                  <span>{walletAddress ? 'Transfer to Pocket' : 'Connect Wallet'}</span>
+                </GlyphButton>
               </div>
 
               {/* 0-Gas Sweep Back */}
@@ -483,15 +500,15 @@ export function PayTab({
                     className="cash-input bg-white text-xs tabular-mono"
                   />
                 </div>
-                <button
-                  type="button"
+                <GlyphButton
+                  variant="obsidian"
+                  size="md"
                   disabled={isOffline || txBusy}
                   onClick={walletAddress ? handleWithdraw : handleConnectFromDrawer}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-full bg-black hover:bg-[#1C1C1C] disabled:opacity-40 px-5 py-2.5 text-xs font-medium text-white cursor-pointer whitespace-nowrap"
                 >
                   <ArrowUpRight size={13} className="text-[#00E013]" />
                   <span>{walletAddress ? 'Withdraw to Wallet' : 'Connect Wallet'}</span>
-                </button>
+                </GlyphButton>
               </div>
 
               {/* Key Management */}
@@ -565,8 +582,9 @@ export function PayTab({
                     aria-label="Import private key"
                     className="cash-input bg-white text-xs tabular-mono"
                   />
-                  <button
-                    type="button"
+                  <GlyphButton
+                    variant="surface"
+                    size="sm"
                     onClick={() => {
                       try {
                         onImportPocketKey(importKeyInput.trim() as Hex);
@@ -578,21 +596,20 @@ export function PayTab({
                         setErrorMsg(extractErrorMessage(err));
                       }
                     }}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-full border border-black/20 hover:border-black bg-white px-4 py-2 text-xs font-medium text-black cursor-pointer whitespace-nowrap"
                   >
                     <UploadSimple size={13} />
                     <span>Import Key</span>
-                  </button>
+                  </GlyphButton>
                 </div>
               </div>
                 </div>
               </motion.div>
             )}
           </AnimatePresence>
-        </section>
+        </AppCard>
 
         {/* Payment Authorization Composer */}
-        <section className="cash-card p-5 sm:p-6 flex flex-col gap-4">
+        <AppCard index={1} className="p-5 sm:p-6 flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-medium tracking-tight text-black">
@@ -602,14 +619,10 @@ export function PayTab({
                 Binds merchant, fee cap, memo hash, and salt into one EIP-712 signature.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setScannerOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-black hover:bg-[#1C1C1C] active:scale-[0.98] px-4 py-2 text-xs font-medium text-white cursor-pointer"
-            >
+            <GlyphButton variant="obsidian" size="sm" onClick={() => setScannerOpen(true)}>
               <QrCode size={15} className="text-[#00E013]" />
               <span>Scan Request QR</span>
-            </button>
+            </GlyphButton>
           </div>
 
           {routerMissing && (
@@ -658,14 +671,15 @@ export function PayTab({
                 className="cash-input text-xs tabular-mono"
               />
             </div>
-            <button
-              type="button"
+            <GlyphButton
+              variant="surface"
+              size="md"
               onClick={() => handleLoadRequestUri(requestUriInput)}
               disabled={!requestUriInput.trim()}
-              className="sm:self-end rounded-full border border-black/15 hover:border-black disabled:opacity-40 px-4 py-2.5 text-xs font-medium text-black cursor-pointer"
+              className="sm:self-end"
             >
-              Parse URI
-            </button>
+              <span>Parse URI</span>
+            </GlyphButton>
           </div>
 
           <form
@@ -777,29 +791,36 @@ export function PayTab({
               </div>
             )}
 
-            <button
+            <GlyphButton
               type="submit"
+              variant="primary"
+              size="lg"
+              fullWidth
+              trailingArrow
               disabled={signing || routerMissing}
-              className="mt-1 w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#00E013] hover:bg-[#00C811] active:scale-[0.985] disabled:opacity-45 px-6 py-3.5 text-sm font-semibold text-black transition-all cursor-pointer"
+              className="mt-1"
             >
               <ShieldCheck size={18} weight="fill" />
               <span>{signing ? 'Signing in Local Memory...' : 'Sign Offline Glyph'}</span>
-            </button>
+            </GlyphButton>
           </form>
 
-          {statusMsg && (
-            <div className="rounded-2xl bg-[#00E013]/15 border border-[#00E013]/45 px-3.5 py-2.5 text-xs text-black font-medium tabular-mono">
-              {statusMsg}
-            </div>
-          )}
+          <AnimatePresence>
+            {statusMsg && (
+              <AnimatedAlert key="pay-status" tone="success">
+                <span className="font-medium tabular-mono">{statusMsg}</span>
+              </AnimatedAlert>
+            )}
+          </AnimatePresence>
 
-          {errorMsg && (
-            <div className="flex items-start gap-2 rounded-2xl bg-[#FEE2E2] border border-[#EF4444]/35 px-3.5 py-2.5 text-xs text-[#991B1B]">
-              <WarningCircle size={15} className="shrink-0 mt-0.5" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
-        </section>
+          <AnimatePresence>
+            {errorMsg && (
+              <AnimatedAlert key="pay-error" tone="error">
+                {errorMsg}
+              </AnimatedAlert>
+            )}
+          </AnimatePresence>
+        </AppCard>
       </div>
 
       {/* Right 5 cols: Pitch-Black Optical QR Plate + Byte Inspector */}
@@ -813,34 +834,19 @@ export function PayTab({
             downloadName={`glyph-${signedResult.commitmentNonce.slice(2, 10)}.png`}
             showPacketInspector
             actionSlot={
-              <button
-                type="button"
+              <GlyphButton
+                variant="primary"
+                size="sm"
+                trailingArrow
                 onClick={() => onPassToPos(signedResult.glyphString)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#00E013] hover:bg-[#00C811] active:scale-[0.98] px-4 py-2 text-xs font-semibold text-black cursor-pointer"
               >
                 <PaperPlaneTilt size={14} weight="fill" />
                 <span>Verify in POS</span>
-              </button>
+              </GlyphButton>
             }
           />
         ) : (
-          <div className="cash-card-dark p-8 flex flex-col items-center text-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-[#00E013] text-black flex items-center justify-center">
-              <QrCode size={32} weight="bold" />
-            </div>
-            <div className="max-w-xs">
-              <h3 className="text-base font-medium text-white">Optical 186-byte output standby</h3>
-              <p className="text-xs text-white/60 mt-1.5 leading-relaxed">
-                Sign a payment on the left to generate a compact 255-character glyph1: QR code ready
-                for camera scanning in Airplane Mode.
-              </p>
-            </div>
-            <div className="w-full grid grid-cols-3 gap-2 pt-3 border-t border-white/10 text-[11px] tabular-mono text-white/55">
-              <div>186 B binary</div>
-              <div>EC Level M</div>
-              <div>0 RPC calls</div>
-            </div>
-          </div>
+          <StandbyOpticalBay />
         )}
       </div>
 
