@@ -6,13 +6,14 @@ dev-dist/
 .env.*
 !.env.example
 
-# Foundry
+# Foundry (keep non-local testnet broadcast receipts; ignore local Anvil & dry runs)
 contracts/out/
 contracts/cache/
-contracts/broadcast/
+contracts/broadcast/*/31337/
+contracts/broadcast/**/dry-run/
 contracts/lcov.info
 
-# OS, editor & local scratch docs
+# OS, editor & local scratch files
 .DS_Store
 *.log
 *.pdf
