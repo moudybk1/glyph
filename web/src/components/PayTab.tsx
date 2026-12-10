@@ -1,18 +1,14 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import QRCode from 'qrcode';
 import { getAddress, isAddress, type Address, type Hex } from 'viem';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
-  AnimatedAlert,
-  AppCard,
-  CASH_EASE,
-  GlyphButton,
-  StandbyOpticalBay,
-  TACTILE_SPRING,
-} from './MotionPrimitives';
-import {
+  ArrowDownLeft,
   ArrowRight,
   ArrowsClockwise,
   ArrowUpRight,
+  CaretDown,
+  CaretUp,
   Check,
   Coins,
   Copy,
@@ -22,6 +18,7 @@ import {
   PaperPlaneTilt,
   QrCode,
   ShieldCheck,
+  SlidersHorizontal,
   UploadSimple,
   Wallet,
   WarningCircle,
@@ -43,6 +40,14 @@ import {
   tryParseTokenAmount,
 } from '../lib/format';
 import { ANVIL_DEMO_MERCHANT_ADDRESS, ZERO_ADDRESS } from '../lib/networks';
+import {
+  AnimatedAlert,
+  AppCard,
+  CASH_EASE,
+  GlyphButton,
+  StandbyOpticalBay,
+  TACTILE_SPRING,
+} from './MotionPrimitives';
 
 const QrScannerModal = lazy(() => import('./QrScannerModal'));
 
@@ -59,7 +64,7 @@ interface PayTabProps {
   walletAddress: Address | null;
   pendingPosRequestUri: string | null;
   onRefreshBalance: () => Promise<void>;
-  onConnectWallet: () => Promise<void>;
+  onOpenWalletModal: () => void;
   onFaucetMint: () => Promise<string>;
   onTopUpPocket: (amountRaw: bigint) => Promise<string>;
   onWithdrawFromPocket: (amountRaw: bigint) => Promise<string>;
@@ -81,7 +86,7 @@ export function PayTab({
   walletAddress,
   pendingPosRequestUri,
   onRefreshBalance,
-  onConnectWallet,
+  onOpenWalletModal,
   onFaucetMint,
   onTopUpPocket,
   onWithdrawFromPocket,
@@ -105,7 +110,10 @@ export function PayTab({
   const [requestUriInput, setRequestUriInput] = useState<string>('');
   const [scannerOpen, setScannerOpen] = useState(false);
 
-  const [keyDrawerOpen, setKeyDrawerOpen] = useState(false);
+  const [activePocketDrawer, setActivePocketDrawer] = useState<'none' | 'deposit' | 'key'>('none');
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [depositQrUrl, setDepositQrUrl] = useState('');
+
   const [revealKey, setRevealKey] = useState(false);
   const [confirmRotate, setConfirmRotate] = useState(false);
   const [importKeyInput, setImportKeyInput] = useState('');
@@ -124,6 +132,25 @@ export function PayTab({
     const id = window.setInterval(() => setNowSec(Math.floor(Date.now() / 1000)), 1000);
     return () => window.clearInterval(id);
   }, []);
+
+  // Render scannable Pocket Key deposit QR whenever deposit drawer opens
+  useEffect(() => {
+    if (activePocketDrawer !== 'deposit') return;
+    let active = true;
+    QRCode.toDataURL(pocketAddress, {
+      errorCorrectionLevel: 'M',
+      margin: 2,
+      width: 220,
+      color: { dark: '#000000', light: '#FFFFFF' },
+    })
+      .then((url) => {
+        if (active) setDepositQrUrl(url);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [activePocketDrawer, pocketAddress]);
 
   // Auto-populate empty merchant address once POS merchant or connected wallet sets it
   useEffect(() => {
@@ -163,7 +190,7 @@ export function PayTab({
     setTtlSeconds(req.ttlSeconds);
     setMemoInput(req.memo);
     setErrorMsg('');
-    setStatusMsg('Loaded merchant payment request parameters.');
+    setStatusMsg('Loaded merchant invoice parameters — review and click Sign Offline Payment QR.');
   };
 
   const handleLoadRequestUri = (rawUri: string) => {
@@ -184,7 +211,7 @@ export function PayTab({
 
     if (routerMissing) {
       setErrorMsg(
-        'GlyphRouter address is not configured for this network. Open Network Setup first so the EIP-712 signature binds to a real router.'
+        'GlyphRouter address is not configured for this network. Open Network Setup first.'
       );
       return;
     }
@@ -244,6 +271,7 @@ export function PayTab({
     setTxBusy(true);
     try {
       const txHash = await onTopUpPocket(amt);
+      setTopUpInput('');
       setStatusMsg(`Pocket Key funded. Tx: ${shortHex(txHash, 8, 6)}`);
     } catch (err) {
       setErrorMsg(extractErrorMessage(err));
@@ -263,6 +291,7 @@ export function PayTab({
     setTxBusy(true);
     try {
       const txHash = await onWithdrawFromPocket(amt);
+      setWithdrawInput('');
       setStatusMsg(
         `Swept ${formatTokenAmount(amt, chainCache.decimals)} ${chainCache.symbol} to connected wallet (0 gas in Pocket Key). Tx: ${shortHex(txHash, 8, 6)}`
       );
@@ -310,30 +339,19 @@ export function PayTab({
     }
   };
 
-  const handleConnectFromDrawer = async () => {
-    setErrorMsg('');
-    setTxBusy(true);
-    try {
-      await onConnectWallet();
-      setStatusMsg('Connected browser wallet.');
-    } catch (err) {
-      setErrorMsg(extractErrorMessage(err));
-    } finally {
-      setTxBusy(false);
-    }
-  };
-
   const countdown = signedResult
     ? formatCountdown(signedResult.glyph.validBefore, nowSec)
     : null;
   const isCustomTtl = !(PRESET_TTLS as readonly number[]).includes(ttlSeconds);
+  const ttlSummary =
+    ttlSeconds === 900 ? '15m' : ttlSeconds === 3600 ? '1h' : ttlSeconds === 86400 ? '24h' : `${ttlSeconds}s`;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      {/* Left 7 cols: Cash-Style Money Hub + Payment Composer */}
+      {/* Left 7 cols: Step 1 Pocket Hub + Step 2 Clean Payment Composer */}
       <div className="lg:col-span-7 flex flex-col gap-5">
-        {/* Pocket Key Balance Hub */}
-        <AppCard index={0} className="p-5 sm:p-6 flex flex-col gap-5">
+        {/* Step 1: Pocket Key Balance Hub */}
+        <AppCard index={0} className="p-5 sm:p-6 flex flex-col gap-4">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-center gap-3">
               <motion.div
@@ -344,11 +362,16 @@ export function PayTab({
                 <Wallet size={21} weight="bold" />
               </motion.div>
               <div>
-                <div className="text-xs font-medium text-[#52525B]">Air-Gapped Pocket Key</div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold text-black">Offline Spending Pocket</span>
+                  <span className="text-[10px] tabular-mono px-2 py-0.5 rounded-full bg-[#F2F3F4] text-[#52525B]">
+                    0 gas needed
+                  </span>
+                </div>
                 <button
                   type="button"
                   onClick={handleCopyAddress}
-                  className="inline-flex items-center gap-1.5 text-xs tabular-mono font-medium text-black hover:text-[#00990D] transition-colors cursor-pointer mt-0.5"
+                  className="inline-flex items-center gap-1.5 text-xs tabular-mono font-medium text-[#52525B] hover:text-black transition-colors cursor-pointer mt-0.5"
                 >
                   <span>{shortHex(pocketAddress, 8, 6)}</span>
                   {copiedAddr ? (
@@ -374,12 +397,33 @@ export function PayTab({
               <div className="text-[11px] tabular-mono text-[#71717A] mt-0.5">
                 {offlineSpent > 0n
                   ? `${formatTokenAmount(offlineSpent, chainCache.decimals)} ${chainCache.symbol} committed offline`
-                  : 'Local cached spendable balance'}
+                  : 'Ready for Airplane Mode'}
               </div>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-black/[0.06]">
+            <GlyphButton
+              variant={
+                activePocketDrawer === 'deposit'
+                  ? 'obsidian'
+                  : availableBalance === 0n
+                    ? 'primary'
+                    : 'surface'
+              }
+              size="sm"
+              onClick={() =>
+                setActivePocketDrawer((prev) => (prev === 'deposit' ? 'none' : 'deposit'))
+              }
+            >
+              <ArrowDownLeft
+                size={14}
+                weight="bold"
+                className={activePocketDrawer === 'deposit' ? 'text-[#00E013]' : ''}
+              />
+              <span>{activePocketDrawer === 'deposit' ? 'Hide Deposit' : 'Deposit / Receive QR'}</span>
+            </GlyphButton>
+
             <GlyphButton
               variant="surface"
               size="sm"
@@ -403,15 +447,15 @@ export function PayTab({
             )}
 
             <GlyphButton
-              variant={keyDrawerOpen ? 'obsidian' : 'surface'}
+              variant={activePocketDrawer === 'key' ? 'obsidian' : 'surface'}
               size="sm"
               onClick={() => {
-                setKeyDrawerOpen((v) => !v);
+                setActivePocketDrawer((prev) => (prev === 'key' ? 'none' : 'key'));
                 setConfirmRotate(false);
               }}
             >
-              <Key size={14} className={keyDrawerOpen ? 'text-[#00E013]' : ''} />
-              <span>{keyDrawerOpen ? 'Hide Key & Top-Up' : 'Top-Up, Sweep & Key'}</span>
+              <Key size={14} className={activePocketDrawer === 'key' ? 'text-[#00E013]' : ''} />
+              <span>{activePocketDrawer === 'key' ? 'Hide Sweep & Key' : 'Sweep & Key'}</span>
             </GlyphButton>
 
             {routerMissing && (
@@ -426,202 +470,260 @@ export function PayTab({
             )}
           </div>
 
+          {/* Drawer A: Universal Deposit / Receive QR (Works with ANY wallet!) */}
           <AnimatePresence initial={false}>
-            {keyDrawerOpen && (
+            {activePocketDrawer === 'deposit' && (
               <motion.div
                 initial={reduceMotion ? false : { height: 0, opacity: 0 }}
                 animate={{ height: 'auto', opacity: 1 }}
                 exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
-                transition={{ duration: 0.3, ease: CASH_EASE }}
+                transition={{ duration: 0.28, ease: CASH_EASE }}
                 className="overflow-hidden"
               >
                 <div className="rounded-2xl bg-[#F5F6F7] border border-black/[0.06] p-4 flex flex-col gap-4">
-              <div className="text-[11px] text-[#52525B] leading-relaxed">
-                Keep only small spending funds in the Pocket Key hot wallet. Both Top-Up and 0-Gas
-                EIP-3009 Sweep require zero gas inside the Pocket Key.
-              </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                    <div className="sm:col-span-5 flex justify-center">
+                      <div className="bg-white p-2.5 rounded-2xl border border-black/10 shadow-sm">
+                        {depositQrUrl ? (
+                          <img
+                            src={depositQrUrl}
+                            alt="Pocket Key Deposit Address QR"
+                            width={148}
+                            height={148}
+                            className="w-[148px] h-[148px] block"
+                            style={{ imageRendering: 'pixelated' }}
+                          />
+                        ) : (
+                          <div className="w-[148px] h-[148px] bg-[#F5F6F7] rounded" />
+                        )}
+                      </div>
+                    </div>
 
-              {/* Top Up */}
-              <div className="flex flex-col sm:flex-row sm:items-end gap-2">
-                <div className="flex-1 flex flex-col gap-1.5">
-                  <label htmlFor="topup-amt" className="text-xs font-medium text-black">
-                    Top Up Pocket Key ({chainCache.symbol})
-                  </label>
-                  <input
-                    id="topup-amt"
-                    type="text"
-                    value={topUpInput}
-                    onChange={(e) => setTopUpInput(e.target.value)}
-                    placeholder="0.00"
-                    className="cash-input bg-white text-xs tabular-mono"
-                  />
-                </div>
-                <GlyphButton
-                  variant="primary"
-                  size="md"
-                  disabled={isOffline || txBusy}
-                  onClick={walletAddress ? handleTopUp : handleConnectFromDrawer}
-                >
-                  <span>{walletAddress ? 'Transfer to Pocket' : 'Connect Wallet'}</span>
-                </GlyphButton>
-              </div>
-
-              {/* 0-Gas Sweep Back */}
-              <div className="flex flex-col sm:flex-row sm:items-end gap-2 border-t border-black/[0.07] pt-3.5">
-                <div className="flex-1 flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between">
-                    <label htmlFor="withdraw-amt" className="text-xs font-medium text-black">
-                      0-Gas Sweep Back to Wallet ({chainCache.symbol})
-                    </label>
-                    {availableBalance > 0n && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setWithdrawInput(
-                            formatTokenAmount(
-                              availableBalance,
-                              chainCache.decimals,
-                              chainCache.decimals
-                            )
-                          )
-                        }
-                        className="text-[11px] tabular-mono font-semibold text-[#008A0C] hover:underline cursor-pointer"
-                      >
-                        Max
-                      </button>
-                    )}
-                  </div>
-                  <input
-                    id="withdraw-amt"
-                    type="text"
-                    value={withdrawInput}
-                    onChange={(e) => setWithdrawInput(e.target.value)}
-                    placeholder="0.00"
-                    className="cash-input bg-white text-xs tabular-mono"
-                  />
-                </div>
-                <GlyphButton
-                  variant="obsidian"
-                  size="md"
-                  disabled={isOffline || txBusy}
-                  onClick={walletAddress ? handleWithdraw : handleConnectFromDrawer}
-                >
-                  <ArrowUpRight size={13} className="text-[#00E013]" />
-                  <span>{walletAddress ? 'Withdraw to Wallet' : 'Connect Wallet'}</span>
-                </GlyphButton>
-              </div>
-
-              {/* Key Management */}
-              <div className="border-t border-black/[0.07] pt-3.5 flex flex-col gap-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-black">Local Signer Private Key</span>
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setRevealKey((v) => !v)}
-                      className="inline-flex items-center gap-1 text-[11px] text-[#52525B] hover:text-black cursor-pointer"
-                    >
-                      {revealKey ? <EyeSlash size={13} /> : <Eye size={13} />}
-                      <span>{revealKey ? 'Mask' : 'Reveal'}</span>
-                    </button>
-
-                    {!confirmRotate ? (
-                      <button
-                        type="button"
-                        onClick={() => setConfirmRotate(true)}
-                        className="text-[11px] font-medium text-[#B91C1C] hover:underline cursor-pointer"
-                      >
-                        Rotate Fresh Key
-                      </button>
-                    ) : (
-                      <div className="inline-flex items-center gap-1.5">
+                    <div className="sm:col-span-7 flex flex-col gap-2.5">
+                      <div className="text-xs font-semibold text-black">
+                        Send {chainCache.symbol} from any EVM wallet
+                      </div>
+                      <p className="text-[11px] text-[#52525B] leading-relaxed">
+                        Scan this QR from OKX, Trust, Coinbase, Rabby, MetaMask, or another device on{' '}
+                        <strong>
+                          {chainCache.networkKey === 'qday_aevum'
+                            ? 'QDay Aevum (44005)'
+                            : `Chain ${chainCache.chainId}`}
+                        </strong>
+                        . Keep only small spending cash here — no native gas needed!
+                      </p>
+                      <div className="flex items-center justify-between gap-2 rounded-xl bg-white border border-black/[0.08] px-3 py-2">
+                        <span className="text-[11px] tabular-mono text-black truncate">
+                          {pocketAddress}
+                        </span>
                         <button
                           type="button"
-                          onClick={() => {
-                            onRotatePocketKey();
-                            setConfirmRotate(false);
-                            setRevealKey(false);
-                            setSignedResult(null);
-                            setStatusMsg('Generated fresh Air-Gapped Pocket Key.');
-                          }}
-                          className="rounded-full bg-[#B91C1C] hover:bg-[#991B1B] px-2.5 py-0.5 text-[10px] font-semibold text-white cursor-pointer"
+                          onClick={handleCopyAddress}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#008A0C] hover:underline shrink-0 cursor-pointer"
                         >
-                          Confirm Overwrite
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmRotate(false)}
-                          className="text-[11px] text-[#52525B] hover:text-black cursor-pointer"
-                        >
-                          Cancel
+                          {copiedAddr ? <Check size={12} weight="bold" /> : <Copy size={12} />}
+                          <span>{copiedAddr ? 'Copied' : 'Copy'}</span>
                         </button>
                       </div>
+                    </div>
+                  </div>
+
+                  {/* Direct Transfer from Connected Browser Wallet */}
+                  <div className="flex flex-col sm:flex-row sm:items-end gap-2 border-t border-black/[0.07] pt-3.5">
+                    <div className="flex-1 flex flex-col gap-1.5">
+                      <label htmlFor="topup-amt" className="text-xs font-medium text-black">
+                        Or Quick Top-Up from Connected Wallet ({chainCache.symbol})
+                      </label>
+                      <input
+                        id="topup-amt"
+                        type="text"
+                        value={topUpInput}
+                        onChange={(e) => setTopUpInput(e.target.value)}
+                        placeholder="0.00"
+                        className="cash-input bg-white text-xs tabular-mono"
+                      />
+                    </div>
+                    <GlyphButton
+                      variant="primary"
+                      size="md"
+                      disabled={isOffline || txBusy}
+                      onClick={walletAddress ? handleTopUp : onOpenWalletModal}
+                    >
+                      <span>{walletAddress ? 'Transfer to Pocket' : 'Connect Any Wallet'}</span>
+                    </GlyphButton>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Drawer B: 0-Gas Sweep Back & Pocket Key Backup/Import/Rotate */}
+          <AnimatePresence initial={false}>
+            {activePocketDrawer === 'key' && (
+              <motion.div
+                initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
+                transition={{ duration: 0.28, ease: CASH_EASE }}
+                className="overflow-hidden"
+              >
+                <div className="rounded-2xl bg-[#F5F6F7] border border-black/[0.06] p-4 flex flex-col gap-4">
+                  {/* 0-Gas Sweep Back */}
+                  <div className="flex flex-col sm:flex-row sm:items-end gap-2">
+                    <div className="flex-1 flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between">
+                        <label htmlFor="withdraw-amt" className="text-xs font-medium text-black">
+                          0-Gas Sweep Back to Wallet ({chainCache.symbol})
+                        </label>
+                        {availableBalance > 0n && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setWithdrawInput(
+                                formatTokenAmount(
+                                  availableBalance,
+                                  chainCache.decimals,
+                                  chainCache.decimals
+                                )
+                              )
+                            }
+                            className="text-[11px] tabular-mono font-semibold text-[#008A0C] hover:underline cursor-pointer"
+                          >
+                            Max
+                          </button>
+                        )}
+                      </div>
+                      <input
+                        id="withdraw-amt"
+                        type="text"
+                        value={withdrawInput}
+                        onChange={(e) => setWithdrawInput(e.target.value)}
+                        placeholder="0.00"
+                        className="cash-input bg-white text-xs tabular-mono"
+                      />
+                    </div>
+                    <GlyphButton
+                      variant="obsidian"
+                      size="md"
+                      disabled={isOffline || txBusy}
+                      onClick={walletAddress ? handleWithdraw : onOpenWalletModal}
+                    >
+                      <ArrowUpRight size={13} className="text-[#00E013]" />
+                      <span>{walletAddress ? 'Withdraw to Wallet' : 'Connect Any Wallet'}</span>
+                    </GlyphButton>
+                  </div>
+
+                  {/* Key Management */}
+                  <div className="border-t border-black/[0.07] pt-3.5 flex flex-col gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-black">Local Signer Private Key</span>
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setRevealKey((v) => !v)}
+                          className="inline-flex items-center gap-1 text-[11px] text-[#52525B] hover:text-black cursor-pointer"
+                        >
+                          {revealKey ? <EyeSlash size={13} /> : <Eye size={13} />}
+                          <span>{revealKey ? 'Mask' : 'Reveal'}</span>
+                        </button>
+
+                        {!confirmRotate ? (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmRotate(true)}
+                            className="text-[11px] font-medium text-[#B91C1C] hover:underline cursor-pointer"
+                          >
+                            Rotate Fresh Key
+                          </button>
+                        ) : (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onRotatePocketKey();
+                                setConfirmRotate(false);
+                                setRevealKey(false);
+                                setSignedResult(null);
+                                setStatusMsg('Generated fresh Air-Gapped Pocket Key.');
+                              }}
+                              className="rounded-full bg-[#B91C1C] hover:bg-[#991B1B] px-2.5 py-0.5 text-[10px] font-semibold text-white cursor-pointer"
+                            >
+                              Confirm Overwrite
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmRotate(false)}
+                              className="text-[11px] text-[#52525B] hover:text-black cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {confirmRotate && (
+                      <div className="rounded-xl bg-[#FEF3C7] border border-[#F59E0B]/40 px-3 py-2 text-[11px] text-[#92400E]">
+                        Warning: Rotating permanently overwrites the stored Pocket Key in this
+                        browser. Sweep remaining {chainCache.symbol} or back up the key first.
+                      </div>
                     )}
+
+                    <div className="rounded-xl bg-white border border-black/[0.07] px-3 py-2 text-[11px] tabular-mono text-[#52525B] break-all">
+                      {revealKey
+                        ? pocketPrivateKey
+                        : '0x••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••'}
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                      <input
+                        type="password"
+                        value={importKeyInput}
+                        onChange={(e) => setImportKeyInput(e.target.value)}
+                        placeholder="Import 0x... 32-byte private key"
+                        aria-label="Import private key"
+                        className="cash-input bg-white text-xs tabular-mono"
+                      />
+                      <GlyphButton
+                        variant="surface"
+                        size="sm"
+                        onClick={() => {
+                          try {
+                            onImportPocketKey(importKeyInput.trim() as Hex);
+                            setImportKeyInput('');
+                            setSignedResult(null);
+                            setStatusMsg('Imported Pocket Key into local signer.');
+                            setErrorMsg('');
+                          } catch (err) {
+                            setErrorMsg(extractErrorMessage(err));
+                          }
+                        }}
+                      >
+                        <UploadSimple size={13} />
+                        <span>Import Key</span>
+                      </GlyphButton>
+                    </div>
                   </div>
-                </div>
-
-                {confirmRotate && (
-                  <div className="rounded-xl bg-[#FEF3C7] border border-[#F59E0B]/40 px-3 py-2 text-[11px] text-[#92400E]">
-                    Warning: Rotating permanently overwrites the stored Pocket Key in this browser.
-                    Sweep remaining {chainCache.symbol} or back up the key first.
-                  </div>
-                )}
-
-                <div className="rounded-xl bg-white border border-black/[0.07] px-3 py-2 text-[11px] tabular-mono text-[#52525B] break-all">
-                  {revealKey
-                    ? pocketPrivateKey
-                    : '0x••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••'}
-                </div>
-
-                <div className="flex flex-col sm:flex-row gap-2 pt-1">
-                  <input
-                    type="password"
-                    value={importKeyInput}
-                    onChange={(e) => setImportKeyInput(e.target.value)}
-                    placeholder="Import 0x... 32-byte private key"
-                    aria-label="Import private key"
-                    className="cash-input bg-white text-xs tabular-mono"
-                  />
-                  <GlyphButton
-                    variant="surface"
-                    size="sm"
-                    onClick={() => {
-                      try {
-                        onImportPocketKey(importKeyInput.trim() as Hex);
-                        setImportKeyInput('');
-                        setSignedResult(null);
-                        setStatusMsg('Imported Pocket Key into local signer.');
-                        setErrorMsg('');
-                      } catch (err) {
-                        setErrorMsg(extractErrorMessage(err));
-                      }
-                    }}
-                  >
-                    <UploadSimple size={13} />
-                    <span>Import Key</span>
-                  </GlyphButton>
-                </div>
-              </div>
                 </div>
               </motion.div>
             )}
           </AnimatePresence>
         </AppCard>
 
-        {/* Payment Authorization Composer */}
+        {/* Step 2: Clean 3-Field Offline Payment Composer */}
         <AppCard index={1} className="p-5 sm:p-6 flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-medium tracking-tight text-black">
-                Offline payment authorization
+                Send offline payment
               </h2>
               <p className="text-xs text-[#52525B] mt-0.5">
-                Binds merchant, fee cap, memo hash, and salt into one EIP-712 signature.
+                Scan a merchant invoice QR or enter recipient &amp; amount to sign locally.
               </p>
             </div>
             <GlyphButton variant="obsidian" size="sm" onClick={() => setScannerOpen(true)}>
               <QrCode size={15} className="text-[#00E013]" />
-              <span>Scan Request QR</span>
+              <span>Scan Invoice QR</span>
             </GlyphButton>
           </div>
 
@@ -644,52 +746,24 @@ export function PayTab({
 
           {pendingPosRequestUri && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#00E013]/15 border border-[#00E013]/45 px-4 py-2.5 text-xs text-black">
-              <span className="font-medium">Active POS payment request ready on this device.</span>
+              <span className="font-medium">Invoice QR from Merchant POS ready to pay.</span>
               <button
                 type="button"
                 onClick={() => handleLoadRequestUri(pendingPosRequestUri)}
                 className="inline-flex items-center gap-1 font-semibold text-[#007A0B] hover:underline cursor-pointer"
               >
-                <span>Load Request</span>
+                <span>Fill Invoice Details</span>
                 <ArrowRight size={13} />
               </button>
             </div>
           )}
 
-          {/* Quick URI Paste */}
-          <div className="flex flex-col sm:flex-row gap-2">
-            <div className="flex-1 flex flex-col gap-1.5">
-              <label htmlFor="pay-req-uri" className="text-xs font-medium text-black">
-                Merchant Request URI (glyphreq1:)
-              </label>
-              <input
-                id="pay-req-uri"
-                type="text"
-                value={requestUriInput}
-                onChange={(e) => setRequestUriInput(e.target.value)}
-                placeholder="glyphreq1:0x..."
-                className="cash-input text-xs tabular-mono"
-              />
-            </div>
-            <GlyphButton
-              variant="surface"
-              size="md"
-              onClick={() => handleLoadRequestUri(requestUriInput)}
-              disabled={!requestUriInput.trim()}
-              className="sm:self-end"
-            >
-              <span>Parse URI</span>
-            </GlyphButton>
-          </div>
-
-          <form
-            onSubmit={handleSignOffline}
-            className="flex flex-col gap-3.5 pt-3 border-t border-black/[0.06]"
-          >
+          <form onSubmit={handleSignOffline} className="flex flex-col gap-3.5">
+            {/* Core Field 1: Recipient / Merchant Address */}
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between gap-2">
                 <label htmlFor="pay-merchant" className="text-xs font-medium text-black">
-                  Merchant Address
+                  Pay To (Merchant Address)
                 </label>
                 {posMerchantAddress &&
                   merchantInput.toLowerCase() !== posMerchantAddress.toLowerCase() && (
@@ -707,7 +781,7 @@ export function PayTab({
                 type="text"
                 value={merchantInput}
                 onChange={(e) => setMerchantInput(e.target.value)}
-                placeholder="0x... merchant recipient address"
+                placeholder="0x... recipient merchant address"
                 className="cash-input text-xs tabular-mono"
               />
               {isAnvilMerchantOnQday && (
@@ -718,11 +792,31 @@ export function PayTab({
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {/* Core Field 2 & 3: Amount + Memo */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="pay-amount" className="text-xs font-medium text-black">
-                  Amount ({chainCache.symbol})
-                </label>
+                <div className="flex items-center justify-between">
+                  <label htmlFor="pay-amount" className="text-xs font-medium text-black">
+                    Amount ({chainCache.symbol})
+                  </label>
+                  {availableBalance > 0n && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAmountInput(
+                          formatTokenAmount(
+                            availableBalance,
+                            chainCache.decimals,
+                            chainCache.decimals
+                          )
+                        )
+                      }
+                      className="text-[11px] tabular-mono font-semibold text-[#008A0C] hover:underline cursor-pointer"
+                    >
+                      Max
+                    </button>
+                  )}
+                </div>
                 <input
                   id="pay-amount"
                   type="text"
@@ -734,59 +828,119 @@ export function PayTab({
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="pay-maxfee" className="text-xs font-medium text-black">
-                  Max Relayer Fee ({chainCache.symbol})
+                <label htmlFor="pay-memo" className="text-xs font-medium text-black">
+                  Note / Memo <span className="text-[#71717A] font-normal">(optional)</span>
                 </label>
                 <input
-                  id="pay-maxfee"
+                  id="pay-memo"
                   type="text"
-                  value={maxFeeInput}
-                  onChange={(e) => setMaxFeeInput(e.target.value)}
-                  placeholder="0"
-                  className="cash-input text-sm tabular-mono"
+                  value={memoInput}
+                  onChange={(e) => setMemoInput(e.target.value)}
+                  placeholder="Order or invoice reference"
+                  className="cash-input text-xs py-3"
                 />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="pay-ttl" className="text-xs font-medium text-black">
-                  Validity Window
-                </label>
-                <select
-                  id="pay-ttl"
-                  value={ttlSeconds}
-                  onChange={(e) => setTtlSeconds(Number(e.target.value))}
-                  className="cash-input text-xs tabular-mono"
-                >
-                  {isCustomTtl && <option value={ttlSeconds}>Custom ({ttlSeconds}s)</option>}
-                  <option value={900}>15 Minutes (900s)</option>
-                  <option value={3600}>1 Hour (3600s)</option>
-                  <option value={86400}>24 Hours (86400s)</option>
-                </select>
               </div>
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="pay-memo" className="text-xs font-medium text-black">
-                Payment Memo (hashed into Commitment Nonce)
-              </label>
-              <input
-                id="pay-memo"
-                type="text"
-                value={memoInput}
-                onChange={(e) => setMemoInput(e.target.value)}
-                placeholder="Optional order or invoice reference"
-                className="cash-input text-xs"
-              />
+            {/* Collapsible Advanced Options (Max Fee, Expiry, Paste glyphreq1 URI) */}
+            <div className="border-t border-black/[0.06] pt-2.5">
+              <button
+                type="button"
+                onClick={() => setAdvancedOpen((v) => !v)}
+                className="w-full flex items-center justify-between text-xs text-[#52525B] hover:text-black transition-colors cursor-pointer py-1"
+              >
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  <SlidersHorizontal size={14} />
+                  <span>
+                    Advanced &amp; Paste Invoice URI (Fee Cap: {maxFeeInput || '0'} · TTL:{' '}
+                    {ttlSummary})
+                  </span>
+                </span>
+                {advancedOpen ? <CaretUp size={14} /> : <CaretDown size={14} />}
+              </button>
+
+              <AnimatePresence initial={false}>
+                {advancedOpen && (
+                  <motion.div
+                    initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
+                    transition={{ duration: 0.25, ease: CASH_EASE }}
+                    className="overflow-hidden"
+                  >
+                    <div className="pt-3 flex flex-col gap-3">
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <div className="flex-1 flex flex-col gap-1.5">
+                          <label htmlFor="pay-req-uri" className="text-xs font-medium text-black">
+                            Paste Merchant Invoice URI (glyphreq1:)
+                          </label>
+                          <input
+                            id="pay-req-uri"
+                            type="text"
+                            value={requestUriInput}
+                            onChange={(e) => setRequestUriInput(e.target.value)}
+                            placeholder="glyphreq1:0x..."
+                            className="cash-input text-xs tabular-mono"
+                          />
+                        </div>
+                        <GlyphButton
+                          variant="surface"
+                          size="md"
+                          onClick={() => handleLoadRequestUri(requestUriInput)}
+                          disabled={!requestUriInput.trim()}
+                          className="sm:self-end"
+                        >
+                          <span>Parse URI</span>
+                        </GlyphButton>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="flex flex-col gap-1.5">
+                          <label htmlFor="pay-maxfee" className="text-xs font-medium text-black">
+                            Max Relayer Fee ({chainCache.symbol})
+                          </label>
+                          <input
+                            id="pay-maxfee"
+                            type="text"
+                            value={maxFeeInput}
+                            onChange={(e) => setMaxFeeInput(e.target.value)}
+                            placeholder="0"
+                            className="cash-input text-xs tabular-mono"
+                          />
+                        </div>
+
+                        <div className="flex flex-col gap-1.5">
+                          <label htmlFor="pay-ttl" className="text-xs font-medium text-black">
+                            Validity Window
+                          </label>
+                          <select
+                            id="pay-ttl"
+                            value={ttlSeconds}
+                            onChange={(e) => setTtlSeconds(Number(e.target.value))}
+                            className="cash-input text-xs tabular-mono"
+                          >
+                            {isCustomTtl && (
+                              <option value={ttlSeconds}>Custom ({ttlSeconds}s)</option>
+                            )}
+                            <option value={900}>15 Minutes (900s)</option>
+                            <option value={3600}>1 Hour (3600s)</option>
+                            <option value={86400}>24 Hours (86400s)</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
             {exceedsLocalBalance && (
               <div className="flex items-start gap-2 rounded-2xl bg-[#FEF3C7] border border-[#F59E0B]/40 px-3.5 py-2.5 text-[11px] text-[#92400E]">
                 <WarningCircle size={15} className="shrink-0 mt-0.5" />
                 <span>
-                  Amount exceeds locally cached Pocket Key balance (
+                  Amount exceeds locally cached Pocket balance (
                   {formatTokenAmount(availableBalance, chainCache.decimals)} {chainCache.symbol}).
-                  Offline signing is still allowed, but settlement requires sufficient{' '}
-                  {chainCache.symbol}.
+                  Offline signing still works, or click Deposit above to fund first.
                 </span>
               </div>
             )}
@@ -801,7 +955,7 @@ export function PayTab({
               className="mt-1"
             >
               <ShieldCheck size={18} weight="fill" />
-              <span>{signing ? 'Signing in Local Memory...' : 'Sign Offline Glyph'}</span>
+              <span>{signing ? 'Signing in Local Memory...' : 'Sign Offline Payment QR'}</span>
             </GlyphButton>
           </form>
 
@@ -823,7 +977,7 @@ export function PayTab({
         </AppCard>
       </div>
 
-      {/* Right 5 cols: Pitch-Black Optical QR Plate + Byte Inspector */}
+      {/* Right 5 cols: Pitch-Black Optical QR Plate + Next Step CTA */}
       <div className="lg:col-span-5 flex flex-col gap-4">
         {signedResult ? (
           <QrPlate
@@ -854,8 +1008,8 @@ export function PayTab({
         <Suspense fallback={null}>
           <QrScannerModal
             open={scannerOpen}
-            title="Scan Merchant Request QR"
-            hint="Point camera at a glyphreq1: request code or upload an image."
+            title="Scan Merchant Invoice QR"
+            hint="Point camera at a merchant's glyphreq1: invoice QR or upload an image."
             onScan={handleLoadRequestUri}
             onClose={() => setScannerOpen(false)}
           />

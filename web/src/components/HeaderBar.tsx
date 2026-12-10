@@ -36,7 +36,7 @@ interface HeaderBarProps {
   onToggleAirGapLock: () => void;
   chainCache: ChainCacheRecord;
   walletAddress: Address | null;
-  onConnectWallet: () => Promise<void>;
+  onOpenWalletModal: () => void;
   onOpenNetworkModal: () => void;
 }
 
@@ -81,7 +81,7 @@ export function HeaderBar({
   onToggleAirGapLock,
   chainCache,
   walletAddress,
-  onConnectWallet,
+  onOpenWalletModal,
   onOpenNetworkModal,
 }: HeaderBarProps) {
   const reduceMotion = useReducedMotion();
@@ -329,18 +329,32 @@ export function HeaderBar({
               )}
             </GlyphButton>
 
-            {!walletAddress && !isOffline && (
+            {!isOffline && (
               <GlyphButton
-                variant="primary"
+                variant={walletAddress ? 'surface' : 'primary'}
                 size="xs"
-                onClick={() => {
-                  onConnectWallet().catch(() => onOpenNetworkModal());
-                }}
-                title="Connect Browser Wallet (MetaMask)"
+                onClick={onOpenWalletModal}
+                title={
+                  walletAddress
+                    ? 'Manage connected Web3 wallet or fund Pocket Key'
+                    : 'Connect any EVM Web3 wallet or fund Pocket Key via QR'
+                }
               >
-                <PlugsConnected size={14} weight="bold" />
-                <span className="hidden lg:inline">Connect Wallet</span>
-                <span className="hidden sm:inline lg:hidden">Connect</span>
+                <PlugsConnected
+                  size={14}
+                  weight="bold"
+                  className={walletAddress ? 'text-[#00A30E]' : ''}
+                />
+                {walletAddress ? (
+                  <span className="hidden md:inline tabular-mono">
+                    {shortHex(walletAddress, 4, 3)}
+                  </span>
+                ) : (
+                  <>
+                    <span className="hidden lg:inline">Connect Wallet</span>
+                    <span className="hidden sm:inline lg:hidden">Wallet</span>
+                  </>
+                )}
               </GlyphButton>
             )}
 
@@ -352,7 +366,8 @@ export function HeaderBar({
               className="tabular-mono"
             >
               <GearSix
-                size={13}
+                size={14}
+                weight="bold"
                 className="text-[#00E013] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:rotate-90"
               />
               <span className="hidden xl:inline">
@@ -361,11 +376,6 @@ export function HeaderBar({
               <span className="hidden sm:inline xl:hidden">
                 {chainCache.networkKey === 'qday_aevum' ? 'QDay' : 'Anvil'}
               </span>
-              {walletAddress && (
-                <span className="hidden md:inline text-white/70 border-l border-white/20 pl-1.5">
-                  {shortHex(walletAddress, 4, 3)}
-                </span>
-              )}
             </GlyphButton>
 
             <motion.button

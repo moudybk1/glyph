@@ -123,14 +123,87 @@ export async function fetchPocketTokenBalance(
   });
 }
 
-interface Eip1193Provider {
+export interface Eip1193Provider {
   request: (args: { method: string; params?: unknown[] }) => Promise<unknown>;
   on?: (event: string, listener: (...args: unknown[]) => void) => void;
   removeListener?: (event: string, listener: (...args: unknown[]) => void) => void;
 }
 
+export interface DiscoveredWallet {
+  id: string;
+  name: string;
+  icon?: string;
+  rdns?: string;
+  provider: Eip1193Provider;
+}
+
+interface Eip6963AnnounceEvent extends Event {
+  detail?: {
+    info?: { uuid?: string; name?: string; icon?: string; rdns?: string };
+    provider?: Eip1193Provider;
+  };
+}
+
+let activeInjectedProvider: Eip1193Provider | undefined;
+
 function getInjectedProvider(): Eip1193Provider | undefined {
-  return (globalThis as unknown as { ethereum?: Eip1193Provider }).ethereum;
+  return activeInjectedProvider ?? (globalThis as unknown as { ethereum?: Eip1193Provider }).ethereum;
+}
+
+export function clearActiveWalletProvider(): void {
+  activeInjectedProvider = undefined;
+}
+
+/**
+ * Discovers ALL installed EVM wallets via the EIP-6963 multi-wallet standard
+ * (Rabby, OKX, Coinbase, Trust, Phantom, Rainbow, Brave, MetaMask, etc.),
+ * falling back to legacy `window.ethereum` when no EIP-6963 providers announce.
+ */
+export function subscribeDiscoveredWallets(
+  onUpdate: (wallets: DiscoveredWallet[]) => void
+): () => void {
+  if (typeof window === 'undefined') return () => undefined;
+
+  const found = new Map<string, DiscoveredWallet>();
+
+  const emit = () => {
+    if (found.size === 0) {
+      const legacy = (globalThis as unknown as { ethereum?: Eip1193Provider }).ethereum;
+      if (legacy) {
+        onUpdate([
+          {
+            id: 'legacy-ethereum',
+            name: 'Browser Web3 Wallet',
+            provider: legacy,
+          },
+        ]);
+        return;
+      }
+    }
+    onUpdate(Array.from(found.values()));
+  };
+
+  const handleAnnounce = (event: Event) => {
+    const detail = (event as Eip6963AnnounceEvent).detail;
+    if (!detail?.provider || !detail.info?.name) return;
+    const key = detail.info.rdns || detail.info.uuid || detail.info.name;
+    found.set(key, {
+      id: key,
+      name: detail.info.name,
+      icon: detail.info.icon,
+      rdns: detail.info.rdns,
+      provider: detail.provider,
+    });
+    emit();
+  };
+
+  window.addEventListener('eip6963:announceProvider', handleAnnounce);
+  window.dispatchEvent(new Event('eip6963:requestProvider'));
+  emit();
+
+  return () => {
+    window.removeEventListener('eip6963:announceProvider', handleAnnounce);
+  };
 }
 
 export function subscribeInjectedWalletEvents(handlers: {
@@ -223,13 +296,18 @@ async function ensureInjectedChain(ethereum: Eip1193Provider, cache: ChainCacheR
 
 export async function connectInjectedWallet(
   cache: ChainCacheRecord,
-  airGapLocked: boolean
+  airGapLocked: boolean,
+  explicitProvider?: Eip1193Provider
 ): Promise<Address> {
-  assertOnline(airGapLocked, 'Connect Browser Wallet');
-  const ethereum = getInjectedProvider();
+  assertOnline(airGapLocked, 'Connect Web3 Wallet');
+  const ethereum = explicitProvider ?? getInjectedProvider();
   if (!ethereum) {
-    throw new Error('No injected browser wallet found. Use Local Signer or install MetaMask.');
+    throw new Error(
+      'No browser Web3 wallet detected. Open Glyph inside any mobile Web3 wallet browser (OKX, Trust, Coinbase, Rabby, MetaMask) or fund your Pocket Key directly via QR.'
+    );
   }
+
+  activeInjectedProvider = ethereum;
 
   const accounts = (await ethereum.request({ method: 'eth_requestAccounts' })) as string[];
   if (!accounts?.length) {

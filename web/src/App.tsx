@@ -8,6 +8,8 @@ import {
   type TabId,
   type ViewMode,
 } from './components/HeaderBar';
+import { ConnectWalletModal } from './components/ConnectWalletModal';
+import { FlowGuideBar } from './components/FlowGuideBar';
 import { LandingPage } from './components/LandingPage';
 import { NavigationOverlay } from './components/NavigationOverlay';
 import { NetworkConfigModal } from './components/NetworkConfigModal';
@@ -51,6 +53,7 @@ import {
 import {
   cancelAuthorizationGaslessOnChain,
   cancelGlyphOnChain,
+  clearActiveWalletProvider,
   connectInjectedWallet,
   fetchPocketTokenBalance,
   fetchSettledReceiptsFromRpc,
@@ -62,6 +65,7 @@ import {
   syncTokenDomainFromRpc,
   topUpPocketKey,
   withdrawPocketGaslessOnChain,
+  type Eip1193Provider,
   type ExecutionSigner,
   type OnChainReceiptItem,
 } from './lib/settlement';
@@ -120,6 +124,8 @@ export default function App() {
     getPosMerchantAddress(getActiveNetworkKey())
   );
   const [walletAddress, setWalletAddress] = useState<Address | null>(null);
+  const [walletLabel, setWalletLabel] = useState<string>('');
+  const [walletModalOpen, setWalletModalOpen] = useState(false);
 
   const [queuedItems, setQueuedItems] = useState<QueuedGlyphRecord[]>([]);
   const [signedOutbox, setSignedOutbox] = useState<SignedOutboxRecord[]>([]);
@@ -199,7 +205,7 @@ export default function App() {
     return () => window.removeEventListener('glyph:sw-ready', onSwReady);
   }, []);
 
-  // Keep MetaMask account/chain changes synced
+  // Keep active Web3 wallet (EIP-6963 or injected) account/chain changes synced
   useEffect(() => {
     return subscribeInjectedWalletEvents({
       onAccountsChanged: (addr) => {
@@ -222,7 +228,7 @@ export default function App() {
         }
       },
     });
-  }, []);
+  }, [walletLabel]);
 
   // Load network-scoped IndexedDB state on startup and network switch
   const reloadIndexedDb = useCallback(async (netKey: NetworkProfile['key']) => {
@@ -265,7 +271,7 @@ export default function App() {
       }
       if (chainCache.networkKey === 'qday_aevum') {
         throw new Error(
-          'Connect your browser wallet (MetaMask) to submit transactions on QDay Aevum Testnet.'
+          'Connect any EVM Web3 wallet (Rabby, OKX, Trust, Coinbase, MetaMask, etc.) to submit transactions on QDay Aevum Testnet.'
         );
       }
       return { mode: 'local_key', privateKey: pocket.privateKey };
@@ -328,13 +334,20 @@ export default function App() {
     setChainCache(updated);
   };
 
-  const handleConnectWallet = async () => {
-    const addr = await connectInjectedWallet(chainCache, airGapLocked);
+  const handleConnectWallet = async (provider?: Eip1193Provider, label?: string) => {
+    const addr = await connectInjectedWallet(chainCache, airGapLocked, provider);
     setWalletAddress(addr);
+    setWalletLabel(label || 'Web3 Wallet');
     if (!posMerchantAddress) {
       setPosMerchantAddress(chainCache.networkKey, addr);
       setPosMerchantState(addr);
     }
+  };
+
+  const handleDisconnectWallet = () => {
+    clearActiveWalletProvider();
+    setWalletAddress(null);
+    setWalletLabel('');
   };
 
   const handleRefreshBalance = async () => {
@@ -624,7 +637,7 @@ export default function App() {
           onToggleAirGapLock={handleToggleAirGapLock}
           chainCache={chainCache}
           walletAddress={walletAddress}
-          onConnectWallet={handleConnectWallet}
+          onOpenWalletModal={() => setWalletModalOpen(true)}
           onOpenNetworkModal={() => setNetworkModalOpen(true)}
         />
 
@@ -658,8 +671,18 @@ export default function App() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.24, ease: CASH_EASE }}
-              className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-24 md:pb-14"
+              className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-24 md:pb-14"
             >
+              <FlowGuideBar
+                activeTab={activeTab}
+                onSelectTab={(tab) => navigateToApp(tab)}
+                hasFunds={availableBalance > 0n}
+                hasSigned={signedOutbox.length > 0}
+                hasPosMerchant={Boolean(posMerchantAddress)}
+                queuedCount={queuedCount}
+                settledCount={localSettled.length + onChainReceipts.length}
+              />
+
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={activeTab}
@@ -680,7 +703,7 @@ export default function App() {
                       walletAddress={walletAddress}
                       pendingPosRequestUri={pendingPosRequestUri}
                       onRefreshBalance={handleRefreshBalance}
-                      onConnectWallet={handleConnectWallet}
+                      onOpenWalletModal={() => setWalletModalOpen(true)}
                       onFaucetMint={handleFaucetMint}
                       onTopUpPocket={handleTopUpPocket}
                       onWithdrawFromPocket={handleWithdrawFromPocket}
@@ -703,6 +726,7 @@ export default function App() {
                     <PosTab
                       posMerchantAddress={posMerchantAddress}
                       walletAddress={walletAddress}
+                      onOpenWalletModal={() => setWalletModalOpen(true)}
                       onChangePosMerchant={(addr) => {
                         setPosMerchantAddress(chainCache.networkKey, addr);
                         setPosMerchantState(addr);
@@ -713,6 +737,10 @@ export default function App() {
                       incomingGlyphFromPay={incomingGlyphFromPay}
                       onConsumeIncomingGlyph={() => setIncomingGlyphFromPay(null)}
                       onPublishRequestUri={(uri) => setPendingPosRequestUri(uri)}
+                      onOpenPayWithRequest={(uri) => {
+                        setPendingPosRequestUri(uri);
+                        navigateToApp('pay');
+                      }}
                       onQueueForBatch={handleQueueForBatch}
                       onSettleNow={handleSettleNow}
                     />
@@ -763,6 +791,18 @@ export default function App() {
           syncedReceiptCount={onChainReceipts.length}
         />
 
+        <ConnectWalletModal
+          open={walletModalOpen}
+          onClose={() => setWalletModalOpen(false)}
+          chainCache={chainCache}
+          pocketAddress={pocket.address}
+          walletAddress={walletAddress}
+          walletLabel={walletLabel}
+          isOffline={isOffline}
+          onSelectProvider={(provider, label) => handleConnectWallet(provider, label)}
+          onDisconnect={handleDisconnectWallet}
+        />
+
         <NetworkConfigModal
           open={networkModalOpen}
           networkKey={networkKey}
@@ -772,7 +812,11 @@ export default function App() {
           onSelectNetwork={handleSelectNetwork}
           onSaveAddresses={handleSaveAddresses}
           onSyncRpc={handleSyncRpc}
-          onConnectWallet={handleConnectWallet}
+          onConnectWallet={() => {
+            setNetworkModalOpen(false);
+            setWalletModalOpen(true);
+            return Promise.resolve();
+          }}
           onClose={() => setNetworkModalOpen(false)}
         />
       </div>

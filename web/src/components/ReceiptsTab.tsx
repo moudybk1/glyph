@@ -5,9 +5,14 @@ import {
   ArrowCounterClockwise,
   ArrowSquareOut,
   ArrowsClockwise,
+  Check,
+  Copy,
   Prohibit,
+  QrCode,
   Receipt as ReceiptIcon,
 } from '@phosphor-icons/react';
+import { QrPlate } from './QrPlate';
+import { GLYPH_BYTE_LENGTH } from '../lib/glyphCodec';
 import { AnimatedAlert, AppCard, CASH_EASE, GlyphButton } from './MotionPrimitives';
 import type {
   ChainCacheRecord,
@@ -16,6 +21,7 @@ import type {
 } from '../lib/pocketKey';
 import type { OnChainReceiptItem } from '../lib/settlement';
 import {
+  copyToClipboard,
   extractErrorMessage,
   formatTimestamp,
   formatTokenAmount,
@@ -51,6 +57,8 @@ export function ReceiptsTab({
   const reduceMotion = useReducedMotion();
   const [manualNonce, setManualNonce] = useState('');
   const [busyId, setBusyId] = useState<string>('');
+  const [expandedQrNonce, setExpandedQrNonce] = useState<string | null>(null);
+  const [copiedNonce, setCopiedNonce] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -358,62 +366,122 @@ export function ReceiptsTab({
                 Glyphs signed in the Pay Tab appear here for one-click emergency cancellation.
               </div>
             ) : (
-              <div className="flex flex-col gap-2 max-h-96 overflow-y-auto pr-1">
+              <div className="flex flex-col gap-2 max-h-[32rem] overflow-y-auto pr-1">
                 {signedOutbox.map((item) => {
                   const isSettled = settledNonces.has(item.commitmentNonce.toLowerCase());
                   const signedByCurrentPocket =
                     item.payload.from.toLowerCase() === pocketAddress.toLowerCase();
+                  const qrOpen = expandedQrNonce === item.commitmentNonce;
 
                   return (
                     <div
                       key={item.commitmentNonce}
-                      className="rounded-2xl bg-[#F5F6F7] border border-black/[0.05] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                      className="rounded-2xl bg-[#F5F6F7] border border-black/[0.05] p-3.5 flex flex-col gap-3"
                     >
-                      <div className="min-w-0">
-                        <div className="text-xs font-semibold tabular-sans text-black">
-                          {formatTokenAmount(BigInt(item.payload.amount), chainCache.decimals)}{' '}
-                          {chainCache.symbol}
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold tabular-sans text-black">
+                            {formatTokenAmount(BigInt(item.payload.amount), chainCache.decimals)}{' '}
+                            {chainCache.symbol}
+                          </div>
+                          <div className="text-[11px] tabular-mono text-[#71717A] truncate">
+                            {item.memo || 'No memo'} · {shortHex(item.commitmentNonce, 5, 4)}
+                          </div>
                         </div>
-                        <div className="text-[11px] tabular-mono text-[#71717A] truncate">
-                          {item.memo || 'No memo'} · {shortHex(item.commitmentNonce, 5, 4)}
+
+                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                          {!item.cancelled && !isSettled && (
+                            <>
+                              <GlyphButton
+                                variant={qrOpen ? 'obsidian' : 'surface'}
+                                size="xs"
+                                onClick={() =>
+                                  setExpandedQrNonce(qrOpen ? null : item.commitmentNonce)
+                                }
+                              >
+                                <QrCode size={13} className={qrOpen ? 'text-[#00E013]' : ''} />
+                                <span>{qrOpen ? 'Hide QR' : 'Show QR'}</span>
+                              </GlyphButton>
+
+                              <GlyphButton
+                                variant="surface"
+                                size="xs"
+                                onClick={async () => {
+                                  const ok = await copyToClipboard(item.rawGlyph);
+                                  if (ok) {
+                                    setCopiedNonce(item.commitmentNonce);
+                                    window.setTimeout(() => setCopiedNonce(null), 1500);
+                                  }
+                                }}
+                              >
+                                {copiedNonce === item.commitmentNonce ? (
+                                  <Check size={12} weight="bold" className="text-[#00A30E]" />
+                                ) : (
+                                  <Copy size={12} />
+                                )}
+                                <span>{copiedNonce === item.commitmentNonce ? 'Copied' : 'Copy'}</span>
+                              </GlyphButton>
+                            </>
+                          )}
+
+                          {item.cancelled ? (
+                            <span className="text-[10px] font-semibold uppercase tabular-mono px-2.5 py-0.5 rounded-full bg-[#FEE2E2] text-[#991B1B] border border-[#EF4444]/35">
+                              CANCELLED
+                            </span>
+                          ) : isSettled ? (
+                            <span className="text-[10px] font-semibold uppercase tabular-mono px-2.5 py-0.5 rounded-full bg-[#00E013]/20 text-[#006B0A] border border-[#00E013]/50">
+                              SETTLED
+                            </span>
+                          ) : (
+                            <GlyphButton
+                              variant="danger-soft"
+                              size="xs"
+                              disabled={
+                                isOffline ||
+                                routerMissing ||
+                                busyId === item.commitmentNonce ||
+                                !signedByCurrentPocket
+                              }
+                              title={
+                                signedByCurrentPocket
+                                  ? 'Sign 0-gas EIP-3009 cancelAuthorization with Pocket Key'
+                                  : `Signed by rotated key ${shortHex(item.payload.from, 5, 4)}`
+                              }
+                              onClick={() => handleCancel(item.commitmentNonce, item.payload.from)}
+                            >
+                              <Prohibit size={13} />
+                              <span>
+                                {busyId === item.commitmentNonce
+                                  ? 'Cancelling...'
+                                  : signedByCurrentPocket
+                                    ? 'Cancel'
+                                    : 'Old Key'}
+                              </span>
+                            </GlyphButton>
+                          )}
                         </div>
                       </div>
 
-                      {item.cancelled ? (
-                        <span className="text-[10px] font-semibold uppercase tabular-mono px-2.5 py-0.5 rounded-full bg-[#FEE2E2] text-[#991B1B] border border-[#EF4444]/35">
-                          CANCELLED
-                        </span>
-                      ) : isSettled ? (
-                        <span className="text-[10px] font-semibold uppercase tabular-mono px-2.5 py-0.5 rounded-full bg-[#00E013]/20 text-[#006B0A] border border-[#00E013]/50">
-                          SETTLED
-                        </span>
-                      ) : (
-                        <GlyphButton
-                          variant="danger-soft"
-                          size="xs"
-                          disabled={
-                            isOffline ||
-                            routerMissing ||
-                            busyId === item.commitmentNonce ||
-                            !signedByCurrentPocket
-                          }
-                          title={
-                            signedByCurrentPocket
-                              ? 'Sign 0-gas EIP-3009 cancelAuthorization with Pocket Key'
-                              : `Signed by rotated key ${shortHex(item.payload.from, 5, 4)}`
-                          }
-                          onClick={() => handleCancel(item.commitmentNonce, item.payload.from)}
-                        >
-                          <Prohibit size={13} />
-                          <span>
-                            {busyId === item.commitmentNonce
-                              ? 'Cancelling...'
-                              : signedByCurrentPocket
-                                ? 'Cancel Unused'
-                                : 'Old Pocket Key'}
-                          </span>
-                        </GlyphButton>
-                      )}
+                      <AnimatePresence initial={false}>
+                        {qrOpen && !item.cancelled && !isSettled && (
+                          <motion.div
+                            initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+                            animate={{ height: 'auto', opacity: 1 }}
+                            exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
+                            transition={{ duration: 0.25, ease: CASH_EASE }}
+                            className="overflow-hidden"
+                          >
+                            <QrPlate
+                              value={item.rawGlyph}
+                              label="Saved Offline Payment QR"
+                              sublabel={item.memo || shortHex(item.commitmentNonce, 6, 4)}
+                              size={172}
+                              byteLength={GLYPH_BYTE_LENGTH}
+                              downloadName={`glyph-${item.commitmentNonce.slice(2, 10)}.png`}
+                            />
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </div>
                   );
                 })}

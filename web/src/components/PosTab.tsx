@@ -2,21 +2,16 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { getAddress, isAddress, type Address } from 'viem';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
-  AnimatedAlert,
-  AppCard,
-  CASH_EASE,
-  GlyphButton,
-  HEAVY_SPRING,
-  StandbyVerificationBay,
-} from './MotionPrimitives';
-import {
+  ArrowRight,
   Camera,
   CheckCircle,
   PaperPlaneTilt,
+  PlugsConnected,
   QrCode,
   ShieldCheck,
   ShieldWarning,
   StackPlus,
+  Storefront,
   WarningCircle,
 } from '@phosphor-icons/react';
 import { QrPlate } from './QrPlate';
@@ -35,12 +30,22 @@ import {
   tryParseTokenAmount,
 } from '../lib/format';
 import { ANVIL_DEMO_MERCHANT_ADDRESS, explorerTxUrl, ZERO_ADDRESS } from '../lib/networks';
+import {
+  AnimatedAlert,
+  AppCard,
+  CASH_EASE,
+  GlyphButton,
+  HEAVY_SPRING,
+  StandbyVerificationBay,
+  TACTILE_SPRING,
+} from './MotionPrimitives';
 
 const QrScannerModal = lazy(() => import('./QrScannerModal'));
 
 interface PosTabProps {
   posMerchantAddress: Address | '';
   walletAddress: Address | null;
+  onOpenWalletModal: () => void;
   onChangePosMerchant: (addr: Address | '') => void;
   chainCache: ChainCacheRecord;
   isOffline: boolean;
@@ -48,6 +53,7 @@ interface PosTabProps {
   incomingGlyphFromPay: string | null;
   onConsumeIncomingGlyph: () => void;
   onPublishRequestUri: (uri: string) => void;
+  onOpenPayWithRequest: (uri: string) => void;
   onQueueForBatch: (
     verification: OfflineVerificationResult,
     rawGlyph: string,
@@ -65,6 +71,7 @@ interface PosTabProps {
 export function PosTab({
   posMerchantAddress,
   walletAddress,
+  onOpenWalletModal,
   onChangePosMerchant,
   chainCache,
   isOffline,
@@ -72,10 +79,13 @@ export function PosTab({
   incomingGlyphFromPay,
   onConsumeIncomingGlyph,
   onPublishRequestUri,
+  onOpenPayWithRequest,
   onQueueForBatch,
   onSettleNow,
 }: PosTabProps) {
   const reduceMotion = useReducedMotion();
+  const [posMode, setPosMode] = useState<'verify' | 'invoice'>('verify');
+
   const [merchantDraft, setMerchantDraft] = useState<string>(posMerchantAddress);
   const [reqAmountInput, setReqAmountInput] = useState<string>('');
   const [reqMaxFeeInput, setReqMaxFeeInput] = useState<string>('0');
@@ -88,6 +98,7 @@ export function PosTab({
   const [scannerOpen, setScannerOpen] = useState(false);
   const [verification, setVerification] = useState<OfflineVerificationResult | null>(null);
   const [decodeError, setDecodeError] = useState<string>('');
+  const [invoiceError, setInvoiceError] = useState<string>('');
   const [actionStatus, setActionStatus] = useState<{ text: string; txHash?: string } | null>(null);
   const [actionError, setActionError] = useState<string>('');
   const [settling, setSettling] = useState(false);
@@ -100,6 +111,7 @@ export function PosTab({
   useEffect(() => {
     setVerification(null);
     setGeneratedReqUri('');
+    setInvoiceError('');
     setActionStatus(null);
     setActionError('');
   }, [chainCache.networkKey]);
@@ -136,6 +148,7 @@ export function PosTab({
       setVerification(res);
       setRawGlyphInput(trimmed);
       setActualFeeInput('0');
+      setPosMode('verify');
     } catch (err) {
       setVerification(null);
       setDecodeError(extractErrorMessage(err));
@@ -144,6 +157,7 @@ export function PosTab({
 
   useEffect(() => {
     if (incomingGlyphFromPay) {
+      setPosMode('verify');
       runVerify(incomingGlyphFromPay);
       onConsumeIncomingGlyph();
     }
@@ -158,12 +172,13 @@ export function PosTab({
 
   const handleGenerateRequest = (e: React.FormEvent) => {
     e.preventDefault();
-    setActionError('');
-    if (!isAddress(merchantDraft.trim())) {
-      setActionError('Enter a valid POS merchant address.');
+    setInvoiceError('');
+    const trimmedMerchant = merchantDraft.trim();
+    if (!isAddress(trimmedMerchant) || getAddress(trimmedMerchant) === ZERO_ADDRESS) {
+      setInvoiceError('Set a valid non-zero Receiving Merchant Address in Step 1 first.');
       return;
     }
-    const cleanMerchant = getAddress(merchantDraft.trim());
+    const cleanMerchant = getAddress(trimmedMerchant);
     onChangePosMerchant(cleanMerchant);
 
     const amountRaw = tryParseTokenAmount(reqAmountInput, chainCache.decimals);
@@ -176,11 +191,11 @@ export function PosTab({
       !Number.isFinite(ttlNum) ||
       ttlNum <= 0
     ) {
-      setActionError('Check request amount, fee, and TTL values.');
+      setInvoiceError('Enter a valid amount, fee ceiling, and TTL.');
       return;
     }
     if (feeRaw >= amountRaw) {
-      setActionError('Max relayer fee must be less than the payment amount.');
+      setInvoiceError('Max relayer fee must be less than the payment amount.');
       return;
     }
 
@@ -250,15 +265,20 @@ export function PosTab({
   const liveFailureReasons: string[] = [];
   if (verification) {
     for (const r of verification.failureReasons) {
-      // Skip stale merchant-mismatch/unset message if merchant address was updated live
-      if (liveMerchantMatch && (r.startsWith('Merchant mismatch:') || r.startsWith('POS Receiving Merchant'))) {
+      if (
+        liveMerchantMatch &&
+        (r.startsWith('Merchant mismatch:') || r.startsWith('POS Receiving Merchant'))
+      ) {
         continue;
       }
       liveFailureReasons.push(r);
     }
-    if (!merchantConfigured && !liveFailureReasons.some((r) => r.startsWith('POS Receiving Merchant'))) {
+    if (
+      !merchantConfigured &&
+      !liveFailureReasons.some((r) => r.startsWith('POS Receiving Merchant'))
+    ) {
       liveFailureReasons.push(
-        'POS Receiving Merchant Address is not configured. Set your merchant address on the left before accepting payments.'
+        'POS Receiving Merchant Address is not configured. Set your merchant address in Step 1 before accepting payments.'
       );
     } else if (
       merchantConfigured &&
@@ -332,183 +352,292 @@ export function PosTab({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      {/* Left 7 cols: Request QR Generator + Incoming Scanner */}
+      {/* Left 7 cols: Step 1 Merchant Identity Lock + Step 2 Clean Mode Switcher */}
       <div className="lg:col-span-7 flex flex-col gap-5">
-        {/* Request QR Generator */}
-        <AppCard index={0} className="p-5 sm:p-6 flex flex-col gap-4">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h2 className="text-lg font-medium tracking-tight text-black">
-                Merchant POS terminal
-              </h2>
-              <p className="text-xs text-[#52525B] mt-0.5">
-                Generate a compact glyphreq1: invoice QR or scan an incoming glyph1: payment.
-              </p>
+        {/* Step 1: Merchant Receiving Address Lock */}
+        <AppCard index={0} className="p-5 sm:p-6 flex flex-col gap-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-black text-[#00E013] flex items-center justify-center shrink-0">
+                <Storefront size={18} weight="bold" />
+              </div>
+              <div>
+                <h2 className="text-sm font-semibold text-black">
+                  Step 1 · Merchant Receiving Address
+                </h2>
+                <p className="text-[11px] text-[#52525B]">
+                  Locks this POS so only QR payments addressed to you are accepted.
+                </p>
+              </div>
             </div>
-            <span className="tabular-mono text-[11px] px-2.5 py-1 rounded-full bg-[#F2F3F4] border border-black/[0.06] text-black">
-              {posMerchantAddress ? `POS: ${shortHex(posMerchantAddress, 5, 4)}` : 'POS: Unset'}
+            <span
+              className={`tabular-mono text-[11px] font-medium px-2.5 py-1 rounded-full border ${
+                merchantConfigured
+                  ? 'bg-[#00E013]/15 border-[#00E013]/45 text-[#007A0B]'
+                  : 'bg-[#FEF3C7] border-[#F59E0B]/40 text-[#92400E]'
+              }`}
+            >
+              {merchantConfigured
+                ? `POS: ${shortHex(posMerchantAddress as Address, 5, 4)}`
+                : 'POS: Unset'}
             </span>
           </div>
 
-          <form onSubmit={handleGenerateRequest} className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <label htmlFor="pos-merchant" className="text-xs font-medium text-black">
-                  Receiving Merchant Address
-                </label>
-                {walletAddress && (
-                  <button
-                    type="button"
-                    onClick={() => handleApplyMerchantAddress(walletAddress)}
-                    className="text-[11px] font-medium text-[#008A0C] hover:underline cursor-pointer"
-                  >
-                    Use Connected Wallet ({shortHex(walletAddress, 5, 4)})
-                  </button>
-                )}
-              </div>
-              <input
-                id="pos-merchant"
-                type="text"
-                value={merchantDraft}
-                onChange={(e) => {
-                  const next = e.target.value;
-                  setMerchantDraft(next);
-                  const trimmed = next.trim();
-                  if (!trimmed) {
-                    onChangePosMerchant('');
-                  } else if (isAddress(trimmed) && getAddress(trimmed) !== ZERO_ADDRESS) {
-                    onChangePosMerchant(getAddress(trimmed));
-                  }
-                }}
-                placeholder="0x... merchant receiving address (required to accept QR)"
-                className="cash-input text-xs tabular-mono"
-              />
-              {!merchantConfigured && (
-                <span className="text-[11px] text-[#92400E]">
-                  Set your receiving merchant address before accepting payments so buyer QRs cannot
-                  redirect funds to another address.
-                </span>
-              )}
-              {isAnvilMerchantOnQday && (
-                <span className="text-[11px] text-[#92400E]">
-                  Warning: Avoid using Anvil&apos;s public test account #1 on QDay Aevum Testnet.
-                </span>
-              )}
-            </div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              id="pos-merchant"
+              type="text"
+              value={merchantDraft}
+              onChange={(e) => {
+                const next = e.target.value;
+                setMerchantDraft(next);
+                const trimmed = next.trim();
+                if (!trimmed) {
+                  onChangePosMerchant('');
+                } else if (isAddress(trimmed) && getAddress(trimmed) !== ZERO_ADDRESS) {
+                  onChangePosMerchant(getAddress(trimmed));
+                }
+              }}
+              placeholder="0x... merchant receiving address (required)"
+              aria-label="Receiving Merchant Address"
+              className="cash-input text-xs tabular-mono flex-1"
+            />
+            {walletAddress ? (
+              <GlyphButton
+                variant="surface"
+                size="sm"
+                onClick={() => handleApplyMerchantAddress(walletAddress)}
+              >
+                <span>Use Wallet ({shortHex(walletAddress, 4, 3)})</span>
+              </GlyphButton>
+            ) : (
+              !isOffline && (
+                <GlyphButton variant="surface" size="sm" onClick={onOpenWalletModal}>
+                  <PlugsConnected size={14} />
+                  <span>Connect Wallet</span>
+                </GlyphButton>
+              )
+            )}
+          </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="pos-amt" className="text-xs font-medium text-black">
-                  Amount ({chainCache.symbol})
-                </label>
-                <input
-                  id="pos-amt"
-                  type="text"
-                  value={reqAmountInput}
-                  onChange={(e) => setReqAmountInput(e.target.value)}
-                  placeholder="0.00"
-                  className="cash-input text-xs tabular-mono font-medium"
-                />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="pos-fee" className="text-xs font-medium text-black">
-                  Max Fee
-                </label>
-                <input
-                  id="pos-fee"
-                  type="text"
-                  value={reqMaxFeeInput}
-                  onChange={(e) => setReqMaxFeeInput(e.target.value)}
-                  placeholder="0"
-                  className="cash-input text-xs tabular-mono"
-                />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="pos-ttl" className="text-xs font-medium text-black">
-                  TTL (sec)
-                </label>
-                <input
-                  id="pos-ttl"
-                  type="text"
-                  value={reqTtlInput}
-                  onChange={(e) => setReqTtlInput(e.target.value)}
-                  className="cash-input text-xs tabular-mono"
-                />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="pos-memo" className="text-xs font-medium text-black">
-                  Memo
-                </label>
-                <input
-                  id="pos-memo"
-                  type="text"
-                  value={reqMemoInput}
-                  onChange={(e) => setReqMemoInput(e.target.value)}
-                  placeholder="Optional"
-                  className="cash-input text-xs"
-                />
-              </div>
-            </div>
-
-            <GlyphButton type="submit" variant="obsidian" size="md" fullWidth>
-              <QrCode size={15} className="text-[#00E013]" />
-              <span>Generate Request QR (glyphreq1:)</span>
-            </GlyphButton>
-          </form>
-
-          {generatedReqUri && (
-            <div className="pt-2">
-              <QrPlate
-                value={generatedReqUri}
-                label="Merchant Request QR (glyphreq1:)"
-                sublabel="Scan on Buyer Pay Tab"
-                size={172}
-                downloadName="glyph-request-qr.png"
-              />
-            </div>
+          {!merchantConfigured && (
+            <span className="text-[11px] text-[#92400E]">
+              Enter your address (or connect any Web3 wallet) before scanning buyer QRs.
+            </span>
+          )}
+          {isAnvilMerchantOnQday && (
+            <span className="text-[11px] text-[#92400E]">
+              Warning: Avoid using Anvil&apos;s public test account #1 on QDay Aevum Testnet.
+            </span>
           )}
         </AppCard>
 
-        {/* Incoming Payment QR Scanner & Paste */}
-        <AppCard index={1} className="p-5 sm:p-6 flex flex-col gap-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-base font-medium text-black">Accept &amp; verify payment QR</h3>
-            <GlyphButton variant="primary" size="sm" onClick={() => setScannerOpen(true)}>
-              <Camera size={15} weight="fill" />
-              <span>Scan glyph1: QR</span>
-            </GlyphButton>
+        {/* Step 2: Clean 2-Mode POS Counter (Scan & Verify OR Create Invoice) */}
+        <AppCard index={1} className="p-5 sm:p-6 flex flex-col gap-4">
+          {/* Spring Sliding Mode Switcher */}
+          <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#F2F3F4] border border-black/[0.05] p-1">
+            {(
+              [
+                { id: 'verify' as const, label: 'Scan & Verify Payment', icon: Camera },
+                { id: 'invoice' as const, label: 'Create Invoice QR', icon: QrCode },
+              ] as const
+            ).map((opt) => {
+              const Icon = opt.icon;
+              const active = posMode === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setPosMode(opt.id)}
+                  className={`relative rounded-full py-2 px-3 text-xs font-medium transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+                    active ? 'text-white' : 'text-[#52525B] hover:text-black'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="pos-counter-mode-pill"
+                      transition={TACTILE_SPRING}
+                      className="absolute inset-0 rounded-full bg-black"
+                    />
+                  )}
+                  <Icon size={14} weight={active ? 'fill' : 'regular'} className="relative z-10" />
+                  <span className="relative z-10">{opt.label}</span>
+                </button>
+              );
+            })}
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="pos-glyph-paste" className="text-xs font-medium text-black">
-              Paste or Decode Incoming glyph1: Payload
-            </label>
-            <textarea
-              id="pos-glyph-paste"
-              rows={3}
-              value={rawGlyphInput}
-              onChange={(e) => setRawGlyphInput(e.target.value)}
-              placeholder="glyph1:..."
-              className="cash-input text-xs tabular-mono"
-            />
-          </div>
+          <AnimatePresence mode="wait" initial={false}>
+            {posMode === 'verify' ? (
+              <motion.div
+                key="pos-mode-verify"
+                initial={reduceMotion ? false : { opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={reduceMotion ? undefined : { opacity: 0, x: 10 }}
+                transition={{ duration: 0.2, ease: CASH_EASE }}
+                className="flex flex-col gap-3.5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-base font-medium text-black">
+                      Accept &amp; verify buyer QR
+                    </h3>
+                    <p className="text-xs text-[#52525B] mt-0.5">
+                      Verifies EIP-712 signature, merchant binding, TTL &amp; nonce locally with 0
+                      RPC.
+                    </p>
+                  </div>
+                  <GlyphButton variant="primary" size="sm" onClick={() => setScannerOpen(true)}>
+                    <Camera size={15} weight="fill" />
+                    <span>Scan glyph1: QR</span>
+                  </GlyphButton>
+                </div>
 
-          <GlyphButton
-            variant="surface"
-            size="md"
-            fullWidth
-            onClick={() => runVerify(rawGlyphInput)}
-            disabled={!rawGlyphInput.trim()}
-          >
-            <ShieldCheck size={15} className="text-[#00A30E]" />
-            <span>Run Local EIP-712 Verification (0 RPC)</span>
-          </GlyphButton>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="pos-glyph-paste" className="text-xs font-medium text-black">
+                    Or Paste Incoming glyph1: Code
+                  </label>
+                  <textarea
+                    id="pos-glyph-paste"
+                    rows={3}
+                    value={rawGlyphInput}
+                    onChange={(e) => setRawGlyphInput(e.target.value)}
+                    placeholder="glyph1:..."
+                    className="cash-input text-xs tabular-mono"
+                  />
+                </div>
 
-          <AnimatePresence>
-            {decodeError && (
-              <AnimatedAlert key="pos-decode-err" tone="error">
-                {decodeError}
-              </AnimatedAlert>
+                <GlyphButton
+                  variant="surface"
+                  size="md"
+                  fullWidth
+                  onClick={() => runVerify(rawGlyphInput)}
+                  disabled={!rawGlyphInput.trim()}
+                >
+                  <ShieldCheck size={15} className="text-[#00A30E]" />
+                  <span>Run Local EIP-712 Verification (0 RPC)</span>
+                </GlyphButton>
+
+                <AnimatePresence>
+                  {decodeError && (
+                    <AnimatedAlert key="pos-decode-err" tone="error">
+                      {decodeError}
+                    </AnimatedAlert>
+                  )}
+                </AnimatePresence>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="pos-mode-invoice"
+                initial={reduceMotion ? false : { opacity: 0, x: 10 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={reduceMotion ? undefined : { opacity: 0, x: -10 }}
+                transition={{ duration: 0.2, ease: CASH_EASE }}
+                className="flex flex-col gap-4"
+              >
+                <div>
+                  <h3 className="text-base font-medium text-black">
+                    Create merchant invoice QR (optional)
+                  </h3>
+                  <p className="text-xs text-[#52525B] mt-0.5">
+                    Buyer scans this QR in their Pay tab so amount &amp; merchant auto-fill.
+                  </p>
+                </div>
+
+                <form onSubmit={handleGenerateRequest} className="flex flex-col gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="pos-amt" className="text-xs font-medium text-black">
+                        Amount ({chainCache.symbol})
+                      </label>
+                      <input
+                        id="pos-amt"
+                        type="text"
+                        value={reqAmountInput}
+                        onChange={(e) => setReqAmountInput(e.target.value)}
+                        placeholder="0.00"
+                        className="cash-input text-sm tabular-mono font-semibold"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="pos-memo" className="text-xs font-medium text-black">
+                        Memo <span className="text-[#71717A] font-normal">(optional)</span>
+                      </label>
+                      <input
+                        id="pos-memo"
+                        type="text"
+                        value={reqMemoInput}
+                        onChange={(e) => setReqMemoInput(e.target.value)}
+                        placeholder="Order # or item"
+                        className="cash-input text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="pos-fee" className="text-xs font-medium text-black">
+                        Max Relayer Fee
+                      </label>
+                      <input
+                        id="pos-fee"
+                        type="text"
+                        value={reqMaxFeeInput}
+                        onChange={(e) => setReqMaxFeeInput(e.target.value)}
+                        placeholder="0"
+                        className="cash-input text-xs tabular-mono"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="pos-ttl" className="text-xs font-medium text-black">
+                        TTL (seconds)
+                      </label>
+                      <input
+                        id="pos-ttl"
+                        type="text"
+                        value={reqTtlInput}
+                        onChange={(e) => setReqTtlInput(e.target.value)}
+                        className="cash-input text-xs tabular-mono"
+                      />
+                    </div>
+                  </div>
+
+                  <GlyphButton type="submit" variant="obsidian" size="md" fullWidth>
+                    <QrCode size={15} className="text-[#00E013]" />
+                    <span>Generate Invoice QR (glyphreq1:)</span>
+                  </GlyphButton>
+                </form>
+
+                <AnimatePresence>
+                  {invoiceError && (
+                    <AnimatedAlert key="pos-invoice-err" tone="error">
+                      {invoiceError}
+                    </AnimatedAlert>
+                  )}
+                </AnimatePresence>
+
+                {generatedReqUri && (
+                  <div className="pt-1">
+                    <QrPlate
+                      value={generatedReqUri}
+                      label="Merchant Invoice QR (glyphreq1:)"
+                      sublabel="Buyer scans this in Pay Tab"
+                      size={172}
+                      downloadName="glyph-invoice-qr.png"
+                      actionSlot={
+                        <GlyphButton
+                          variant="primary"
+                          size="sm"
+                          trailingArrow
+                          onClick={() => onOpenPayWithRequest(generatedReqUri)}
+                        >
+                          <span>Pay on This Device</span>
+                        </GlyphButton>
+                      }
+                    />
+                  </div>
+                )}
+              </motion.div>
             )}
           </AnimatePresence>
         </AppCard>
@@ -566,7 +695,7 @@ export function PosTab({
               </div>
             )}
 
-            {/* 4 Cryptographic Check Pills with Spring Cascade */}
+            {/* 4 Cryptographic Check Pills */}
             <div className="grid grid-cols-2 gap-2 text-[11px] tabular-mono">
               {[
                 {
@@ -666,7 +795,7 @@ export function PosTab({
               </div>
             </div>
 
-            {/* Relayer Fee Override Input */}
+            {/* Relayer Fee Override */}
             <div className="flex flex-col gap-1.5">
               <label htmlFor="pos-actual-fee" className="text-xs font-medium text-black">
                 Actual Relayer Fee (0 for merchant self-relay)
@@ -680,7 +809,7 @@ export function PosTab({
               />
             </div>
 
-            {/* Machined Settlement Actions */}
+            {/* Settlement Actions */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
               <GlyphButton
                 variant="primary"
@@ -721,9 +850,10 @@ export function PosTab({
                         href={explorerTxUrl(chainCache.explorerUrl, actionStatus.txHash)}
                         target="_blank"
                         rel="noreferrer"
-                        className="underline tabular-mono font-semibold text-black"
+                        className="inline-flex items-center gap-1 underline tabular-mono font-semibold text-black"
                       >
-                        View on Explorer: {shortHex(actionStatus.txHash, 8, 6)}
+                        <span>View on Explorer: {shortHex(actionStatus.txHash, 8, 6)}</span>
+                        <ArrowRight size={12} />
                       </a>
                     )}
                   </div>
