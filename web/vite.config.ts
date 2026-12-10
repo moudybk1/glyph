@@ -7,7 +7,7 @@ export default defineConfig(() => {
   const base = process.env.VITE_BASE_PATH || '/';
   const siteUrl = (
     process.env.VITE_SITE_URL ||
-    (base === '/' ? 'https://glyph.bayu9yoga2.workers.dev' : 'https://moudybk1.github.io/glyph')
+    (base === '/' ? 'https://easyglyph.fun' : 'https://moudybk1.github.io/glyph')
   ).replace(/\/+$/, '');
 
   return {
