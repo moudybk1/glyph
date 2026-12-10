@@ -2,7 +2,9 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { getAddress, isAddress, type Address } from 'viem';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
+  AirplaneTilt,
   ArrowRight,
+  ArrowsClockwise,
   Camera,
   CheckCircle,
   PaperPlaneTilt,
@@ -22,6 +24,10 @@ import {
   type OfflineVerificationResult,
 } from '../lib/eip3009';
 import type { ChainCacheRecord } from '../lib/pocketKey';
+import {
+  checkGlyphOnChainPreflight,
+  type OnChainPreflightResult,
+} from '../lib/settlement';
 import {
   extractErrorMessage,
   formatCountdown,
@@ -103,6 +109,9 @@ export function PosTab({
   const [actionError, setActionError] = useState<string>('');
   const [settling, setSettling] = useState(false);
   const [nowSec, setNowSec] = useState<number>(() => Math.floor(Date.now() / 1000));
+  const [preflight, setPreflight] = useState<OnChainPreflightResult | null>(null);
+  const [preflightLoading, setPreflightLoading] = useState(false);
+  const [preflightError, setPreflightError] = useState('');
 
   useEffect(() => {
     setMerchantDraft(posMerchantAddress);
@@ -110,6 +119,9 @@ export function PosTab({
 
   useEffect(() => {
     setVerification(null);
+    setPreflight(null);
+    setPreflightLoading(false);
+    setPreflightError('');
     setGeneratedReqUri('');
     setInvoiceError('');
     setActionStatus(null);
@@ -125,6 +137,8 @@ export function PosTab({
     setDecodeError('');
     setActionStatus(null);
     setActionError('');
+    setPreflight(null);
+    setPreflightError('');
     const trimmed = payload.trim();
     if (!trimmed) {
       setVerification(null);
@@ -337,6 +351,59 @@ export function PosTab({
 
   const routerMissing =
     !chainCache.routerAddress || getAddress(chainCache.routerAddress) === ZERO_ADDRESS;
+
+  // Hybrid Online Pre-Check: when POS is online & local EIP-712 verification passed,
+  // verify buyer balance and on-chain nonce status before handing over goods.
+  // Strictly skipped when offline / Air-Gap Locked (0 RPC).
+  useEffect(() => {
+    if (isOffline || !liveValid || routerMissing || !verification) {
+      setPreflight(null);
+      setPreflightLoading(false);
+      setPreflightError('');
+      return;
+    }
+
+    let active = true;
+    setPreflight(null);
+    setPreflightError('');
+    setPreflightLoading(true);
+
+    checkGlyphOnChainPreflight({
+      cache: chainCache,
+      from: verification.glyph.from,
+      amount: verification.glyph.amount,
+      commitmentNonce: verification.commitmentNonce,
+      airGapLocked: false,
+    })
+      .then((res) => {
+        if (!active) return;
+        setPreflight(res);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setPreflightError(extractErrorMessage(err));
+      })
+      .finally(() => {
+        if (active) setPreflightLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [
+    isOffline,
+    liveValid,
+    routerMissing,
+    verification,
+    chainCache.networkKey,
+    chainCache.rpcUrl,
+    chainCache.tokenAddress,
+    chainCache.routerAddress,
+  ]);
+
+  const onChainBlocked = Boolean(
+    preflight && (preflight.authorizationUsed || preflight.routerCancelled)
+  );
   const feeRawPreview = tryParseTokenAmount(actualFeeInput || '0', chainCache.decimals) ?? 0n;
   const merchantNetPreview =
     verification && verification.glyph.amount > feeRawPreview
@@ -707,6 +774,93 @@ export function PosTab({
               </div>
             )}
 
+            {/* Hybrid Online On-Chain Pre-Check Strip (0 RPC when offline) */}
+            {liveValid && (
+              <div
+                className={`rounded-xl px-3.5 py-2.5 border text-[11px] leading-snug flex items-start gap-2 ${
+                  isOffline || routerMissing || preflightLoading || preflightError
+                    ? 'bg-[#F5F6F7] border-black/[0.06] text-[#52525B]'
+                    : preflight?.readyToSettle
+                      ? 'bg-[#10B981]/12 border-[#10B981]/40 text-[#0F766E]'
+                      : onChainBlocked
+                        ? 'bg-[#FEE2E2] border-[#EF4444]/40 text-[#991B1B]'
+                        : 'bg-[#FEF3C7] border-[#F59E0B]/40 text-[#92400E]'
+                }`}
+              >
+                {isOffline ? (
+                  <>
+                    <AirplaneTilt size={14} weight="fill" className="text-[#0F766E] shrink-0 mt-0.5" />
+                    <span>
+                      <strong className="font-semibold text-[#090D16]">
+                        OFFLINE AIR-GAPPED READY
+                      </strong>{' '}
+                      · On-chain pre-check skipped (0 RPC). Queue safely for batch settlement.
+                    </span>
+                  </>
+                ) : routerMissing ? (
+                  <>
+                    <WarningCircle size={14} weight="fill" className="text-[#B45309] shrink-0 mt-0.5" />
+                    <span>Router address not configured — on-chain pre-check skipped.</span>
+                  </>
+                ) : preflightLoading ? (
+                  <>
+                    <ArrowsClockwise
+                      size={14}
+                      className="text-[#0F766E] animate-spin shrink-0 mt-0.5"
+                    />
+                    <span>
+                      Hybrid Pre-Check · Verifying buyer {chainCache.symbol} balance &amp; nonce
+                      on-chain...
+                    </span>
+                  </>
+                ) : preflight ? (
+                  preflight.readyToSettle ? (
+                    <>
+                      <CheckCircle size={14} weight="fill" className="text-[#10B981] shrink-0 mt-0.5" />
+                      <span className="tabular-mono">
+                        <strong className="font-sans font-semibold text-[#090D16]">
+                          ON-CHAIN READY
+                        </strong>{' '}
+                        · Buyer holds{' '}
+                        {formatTokenAmount(preflight.buyerBalance, chainCache.decimals)}{' '}
+                        {chainCache.symbol} · Nonce unused ({preflight.checkedLatencyMs} ms)
+                      </span>
+                    </>
+                  ) : onChainBlocked ? (
+                    <>
+                      <ShieldWarning size={14} weight="fill" className="text-[#DC2626] shrink-0 mt-0.5" />
+                      <span className="tabular-mono">
+                        <strong className="font-sans font-semibold">ON-CHAIN REJECT</strong> · Nonce
+                        already{' '}
+                        {preflight.routerCancelled ? 'cancelled' : 'settled / cancelled'} on-chain (
+                        {preflight.checkedLatencyMs} ms)
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <WarningCircle size={14} weight="fill" className="text-[#D97706] shrink-0 mt-0.5" />
+                      <span className="tabular-mono">
+                        <strong className="font-sans font-semibold">LOW BUYER BALANCE</strong> ·
+                        Pocket holds{' '}
+                        {formatTokenAmount(preflight.buyerBalance, chainCache.decimals)}{' '}
+                        {chainCache.symbol} (needs{' '}
+                        {formatTokenAmount(verification.glyph.amount, chainCache.decimals)}{' '}
+                        {chainCache.symbol})
+                      </span>
+                    </>
+                  )
+                ) : preflightError ? (
+                  <>
+                    <WarningCircle size={14} className="text-[#71717A] shrink-0 mt-0.5" />
+                    <span>
+                      Hybrid pre-check unreachable ({preflightError.slice(0, 72)}) · Local
+                      cryptographic proof remains valid.
+                    </span>
+                  </>
+                ) : null}
+              </div>
+            )}
+
             {/* 4 Cryptographic Check Pills */}
             <div className="grid grid-cols-2 gap-2 text-[11px] tabular-mono">
               {[
@@ -827,16 +981,20 @@ export function PosTab({
                 variant="primary"
                 size="md"
                 fullWidth
-                disabled={!canExecuteVerification || isOffline || settling || routerMissing}
+                disabled={
+                  !canExecuteVerification || isOffline || settling || routerMissing || onChainBlocked
+                }
                 onClick={handleSettleNow}
               >
                 <PaperPlaneTilt size={15} weight="fill" />
                 <span>
                   {settling
                     ? 'Settling...'
-                    : alreadyRecorded
-                      ? 'Already Recorded'
-                      : 'Settle Now'}
+                    : onChainBlocked
+                      ? 'Already Used'
+                      : alreadyRecorded
+                        ? 'Already Recorded'
+                        : 'Settle Now'}
                 </span>
               </GlyphButton>
 

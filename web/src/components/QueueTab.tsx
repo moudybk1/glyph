@@ -115,7 +115,7 @@ export function QueueTab({
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5 min-w-0 max-w-full overflow-x-clip">
       {/* Pitch-Black Machined Batch Telemetry Hardware Banner */}
       <SpotlightHardwareCard index={0} className="p-5 sm:p-7">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 sm:gap-6">
@@ -256,7 +256,7 @@ export function QueueTab({
                   animate={{ opacity: 1, y: 0 }}
                   exit={reduceMotion ? undefined : { opacity: 0, x: -16, scale: 0.97 }}
                   transition={{ duration: 0.3, delay: Math.min(idx * 0.04, 0.2), ease: CASH_EASE }}
-                  className="cash-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  className="cash-card p-5 min-w-0 max-w-full overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
                 <div className="flex flex-col gap-1.5 min-w-0">
                   <div className="flex flex-wrap items-center gap-2.5">
@@ -296,7 +296,7 @@ export function QueueTab({
                   </div>
 
                   {item.errorReason && (
-                    <div className="text-[11px] text-[#991B1B] tabular-mono">
+                    <div className="text-[11px] text-[#991B1B] tabular-mono break-words">
                       Fault isolated: {item.errorReason}
                     </div>
                   )}

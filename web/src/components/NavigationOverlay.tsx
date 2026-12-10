@@ -5,6 +5,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   CheckCircle,
+  DownloadSimple,
   GearSix,
   Prohibit,
   QrCode,
@@ -33,6 +34,8 @@ interface NavigationOverlayProps {
   availableBalance: bigint;
   queuedCount: number;
   syncedReceiptCount: number;
+  canInstallPwa?: boolean;
+  onInstallPwa?: () => void;
 }
 
 export function NavigationOverlay({
@@ -47,6 +50,8 @@ export function NavigationOverlay({
   availableBalance,
   queuedCount,
   syncedReceiptCount,
+  canInstallPwa = false,
+  onInstallPwa,
 }: NavigationOverlayProps) {
   const reduceMotion = useReducedMotion();
 
@@ -118,6 +123,20 @@ export function NavigationOverlay({
             </motion.button>
 
             <div className="flex items-center gap-2">
+              {canInstallPwa && onInstallPwa && (
+                <GlyphButton
+                  variant="dark-glass"
+                  size="sm"
+                  onClick={() => {
+                    onClose();
+                    onInstallPwa();
+                  }}
+                >
+                  <DownloadSimple size={14} weight="bold" className="text-[#14B8A6]" />
+                  <span className="hidden sm:inline">Install App</span>
+                </GlyphButton>
+              )}
+
               <GlyphButton
                 variant="primary"
                 size="sm"

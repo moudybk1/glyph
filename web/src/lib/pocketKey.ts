@@ -281,6 +281,29 @@ export function recordOfflineSpend(
   );
 }
 
+/**
+ * Computes active unsettled offline commitment for a Pocket Key directly from
+ * non-cancelled, non-settled, non-expired outbox glyphs.
+ */
+export function computeActiveOfflineSpent(params: {
+  outbox: readonly SignedOutboxRecord[];
+  pocketAddress: Address;
+  settledNonces: ReadonlySet<string>;
+  nowSec?: number;
+}): bigint {
+  const now = BigInt(params.nowSec ?? Math.floor(Date.now() / 1000));
+  const targetPocket = params.pocketAddress.toLowerCase();
+  let total = 0n;
+  for (const item of params.outbox) {
+    if (item.cancelled) continue;
+    if (item.payload.from.toLowerCase() !== targetPocket) continue;
+    if (params.settledNonces.has(item.commitmentNonce.toLowerCase())) continue;
+    if (BigInt(item.payload.validBefore) <= now) continue;
+    total += BigInt(item.payload.amount);
+  }
+  return total;
+}
+
 export function getAirGapLock(): boolean {
   return localStorage.getItem(STORAGE_KEYS.AIRGAP_LOCK) === 'true';
 }

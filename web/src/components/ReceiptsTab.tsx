@@ -37,6 +37,7 @@ interface ReceiptsTabProps {
   onChainReceipts: OnChainReceiptItem[];
   localSettled: QueuedGlyphRecord[];
   signedOutbox: SignedOutboxRecord[];
+  autoSyncing?: boolean;
   onRefreshReceipts: () => Promise<void>;
   onRefundReceipt: (receiptId: Hex, amount: bigint) => Promise<Hex>;
   onCancelNonce: (nonce: Hex, authorizer?: Address) => Promise<Hex>;
@@ -50,6 +51,7 @@ export function ReceiptsTab({
   onChainReceipts,
   localSettled,
   signedOutbox,
+  autoSyncing = false,
   onRefreshReceipts,
   onRefundReceipt,
   onCancelNonce,
@@ -64,6 +66,7 @@ export function ReceiptsTab({
 
   const routerMissing =
     !chainCache.routerAddress || getAddress(chainCache.routerAddress) === ZERO_ADDRESS;
+  const isSyncing = busyId === 'refresh' || autoSyncing;
 
   const activeMerchantSigner: Address | null =
     walletAddress ??
@@ -169,14 +172,14 @@ export function ReceiptsTab({
             variant="obsidian"
             size="sm"
             className="w-full sm:w-auto shrink-0"
-            disabled={isOffline || routerMissing || busyId === 'refresh'}
+            disabled={isOffline || routerMissing || isSyncing}
             onClick={handleRefresh}
           >
             <ArrowsClockwise
               size={14}
-              className={`text-[#14B8A6] ${busyId === 'refresh' ? 'animate-spin' : ''}`}
+              className={`text-[#14B8A6] ${isSyncing ? 'animate-spin' : ''}`}
             />
-            <span>{busyId === 'refresh' ? 'Syncing...' : 'Sync Logs'}</span>
+            <span>{isSyncing ? 'Syncing...' : 'Sync Logs'}</span>
           </GlyphButton>
         </AppCard>
 
@@ -203,11 +206,19 @@ export function ReceiptsTab({
               transition={{ duration: 3.6, repeat: Infinity, ease: 'easeInOut' }}
               className="w-12 h-12 rounded-2xl bg-[#F5F6F7] border border-black/[0.06] flex items-center justify-center text-black/45"
             >
-              <ReceiptIcon size={24} />
+              {isSyncing ? (
+                <ArrowsClockwise size={22} className="text-[#0F766E] animate-spin" />
+              ) : (
+                <ReceiptIcon size={24} />
+              )}
             </motion.div>
-            <div className="text-sm font-medium text-black">No settled receipts loaded</div>
+            <div className="text-sm font-medium text-black">
+              {isSyncing ? 'Syncing on-chain receipts...' : 'No settled receipts loaded'}
+            </div>
             <p className="text-xs text-[#52525B] max-w-xs leading-relaxed">
-              Settle a glyph from POS or Queue, or click Sync Logs to pull full on-chain history.
+              {isSyncing
+                ? 'Pulling immutable GlyphSettled records from chain explorer / RPC.'
+                : 'Settle a glyph from POS or Queue, or click Sync Logs to pull full on-chain history.'}
             </p>
           </AppCard>
         ) : (

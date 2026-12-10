@@ -123,6 +123,70 @@ export async function fetchPocketTokenBalance(
   });
 }
 
+export interface OnChainPreflightResult {
+  authorizationUsed: boolean;
+  routerCancelled: boolean;
+  buyerBalance: bigint;
+  sufficientBalance: boolean;
+  readyToSettle: boolean;
+  checkedLatencyMs: number;
+}
+
+/**
+ * Hybrid-mode read-only pre-flight check (runs ONLY when POS is online).
+ * Queries tUSD8.authorizationState, GlyphRouter.cancelledNonces, and tUSD8.balanceOf
+ * in a single parallel RPC burst so an online merchant immediately detects
+ * already-used/cancelled nonces or unfunded Pocket Keys before sending gas.
+ */
+export async function checkGlyphOnChainPreflight(params: {
+  cache: ChainCacheRecord;
+  from: Address;
+  amount: bigint;
+  commitmentNonce: Hex;
+  airGapLocked: boolean;
+}): Promise<OnChainPreflightResult> {
+  assertRouterConfigured(params.cache.routerAddress);
+  const start = performance.now();
+  const client = makePublicClient(params.cache, params.airGapLocked);
+  const tokenAddr = getAddress(params.cache.tokenAddress);
+  const routerAddr = getAddress(params.cache.routerAddress);
+  const fromAddr = getAddress(params.from);
+
+  const [authorizationUsed, routerCancelled, buyerBalance] = await Promise.all([
+    client.readContract({
+      address: tokenAddr,
+      abi: ERC3009_ABI,
+      functionName: 'authorizationState',
+      args: [fromAddr, params.commitmentNonce],
+    }),
+    client.readContract({
+      address: routerAddr,
+      abi: GLYPH_ROUTER_ABI,
+      functionName: 'cancelledNonces',
+      args: [fromAddr, params.commitmentNonce],
+    }),
+    client.readContract({
+      address: tokenAddr,
+      abi: ERC3009_ABI,
+      functionName: 'balanceOf',
+      args: [fromAddr],
+    }),
+  ]);
+
+  const sufficientBalance = buyerBalance >= params.amount;
+  const readyToSettle = !authorizationUsed && !routerCancelled && sufficientBalance;
+  const checkedLatencyMs = Math.max(1, Math.round(performance.now() - start));
+
+  return {
+    authorizationUsed,
+    routerCancelled,
+    buyerBalance,
+    sufficientBalance,
+    readyToSettle,
+    checkedLatencyMs,
+  };
+}
+
 export interface Eip1193Provider {
   request: (args: { method: string; params?: unknown[] }) => Promise<unknown>;
   on?: (event: string, listener: (...args: unknown[]) => void) => void;

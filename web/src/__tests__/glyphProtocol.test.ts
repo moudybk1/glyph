@@ -21,7 +21,8 @@ import {
   GLYPH_BYTE_LENGTH,
   inspectGlyphBytes,
 } from '../lib/glyphCodec';
-import { formatTokenAmount } from '../lib/format';
+import { formatTimestamp, formatTokenAmount } from '../lib/format';
+import { computeActiveOfflineSpent, type SignedOutboxRecord } from '../lib/pocketKey';
 import {
   computeCommitmentNonce,
   signCancelAuthorizationOffline,
@@ -32,6 +33,7 @@ import {
 import {
   assertReceiptSucceeded,
   buildLogBlockRanges,
+  checkGlyphOnChainPreflight,
   chunkBatchItems,
   decodeBatchFailureReason,
   fetchSettledReceiptsFromRpc,
@@ -306,6 +308,70 @@ describe('Glyph 186-byte binary codec & local EIP-3009 cryptography', () => {
     expect(formatTokenAmount(0n, 6)).toBe('0');
   });
 
+  it('formats unix timestamps with compact date and 24-hour time', () => {
+    expect(formatTimestamp(0)).toBe('-');
+    expect(formatTimestamp(-5)).toBe('-');
+    const formatted = formatTimestamp(1_796_900_000);
+    expect(formatted).toMatch(/[A-Za-z]{3}\s+\d{1,2},\s+\d{2}:\d{2}/);
+  });
+
+  it('computes active offline spend strictly from unsettled, non-cancelled, non-expired outbox glyphs', () => {
+    const nowSec = 1_790_000_000;
+    const makeOutbox = (
+      nonceHex: Hex,
+      amount: bigint,
+      opts: { from?: Address; validBefore?: bigint; cancelled?: boolean } = {}
+    ): SignedOutboxRecord => ({
+      commitmentNonce: nonceHex,
+      networkKey: 'qday_aevum',
+      receiptId: nonceHex,
+      rawGlyph: 'glyph1:test',
+      memo: 'test',
+      createdAt: nowSec * 1000,
+      cancelled: opts.cancelled ?? false,
+      payload: {
+        version: 1,
+        from: opts.from ?? BUYER_ADDR,
+        merchant: MERCHANT_ADDR,
+        amount: amount.toString(),
+        maxRelayerFee: '0',
+        validAfter: String(nowSec - 300),
+        validBefore: String(opts.validBefore ?? BigInt(nowSec + 3600)),
+        memoHash: (`0x${'11'.repeat(32)}`) as Hex,
+        salt: (`0x${'22'.repeat(16)}`) as Hex,
+        v: 27,
+        r: (`0x${'33'.repeat(32)}`) as Hex,
+        s: (`0x${'44'.repeat(32)}`) as Hex,
+      },
+    });
+
+    const settledNonce = (`0x${'aa'.repeat(32)}`) as Hex;
+    const outbox: SignedOutboxRecord[] = [
+      // Active #1 -> counted (+2.50 tUSD8)
+      makeOutbox((`0x${'01'.repeat(32)}`) as Hex, 2_500_000n),
+      // Active #2 -> counted (+1.25 tUSD8)
+      makeOutbox((`0x${'02'.repeat(32)}`) as Hex, 1_250_000n),
+      // Cancelled -> excluded
+      makeOutbox((`0x${'03'.repeat(32)}`) as Hex, 9_000_000n, { cancelled: true }),
+      // Settled on-chain -> excluded (case-insensitive check)
+      makeOutbox(settledNonce.toUpperCase().replace('0X', '0x') as Hex, 8_000_000n),
+      // Expired -> excluded
+      makeOutbox((`0x${'04'.repeat(32)}`) as Hex, 7_000_000n, {
+        validBefore: BigInt(nowSec),
+      }),
+      // Different rotated Pocket Key -> excluded
+      makeOutbox((`0x${'05'.repeat(32)}`) as Hex, 6_000_000n, { from: MERCHANT_ADDR }),
+    ];
+
+    const spent = computeActiveOfflineSpent({
+      outbox,
+      pocketAddress: BUYER_ADDR,
+      settledNonces: new Set([settledNonce.toLowerCase()]),
+      nowSec,
+    });
+    expect(spent).toBe(3_750_000n);
+  });
+
   it('rejects ZERO_ADDRESS and invalid fees across glyphreq1 URIs and offline signers', async () => {
     expect(() =>
       encodeGlyphRequest({
@@ -439,6 +505,54 @@ describe('Glyph 186-byte binary codec & local EIP-3009 cryptography', () => {
     });
     expect(solNonce.toLowerCase()).toBe(verifiedSingle.commitmentNonce.toLowerCase());
 
+    const anvilCache = {
+      networkKey: 'local_anvil' as const,
+      chainId,
+      rpcUrl,
+      explorerUrl: '',
+      tokenAddress,
+      routerAddress,
+      deployBlock: 0,
+      domain,
+      decimals: LOCAL_ANVIL_NETWORK.defaultDecimals,
+      symbol: 'tUSD8',
+      syncedAt: Date.now(),
+    };
+
+    // Hybrid online pre-check passes before settlement & blocks RPC when airGapLocked
+    await expect(
+      checkGlyphOnChainPreflight({
+        cache: anvilCache,
+        from: verifiedSingle.glyph.from,
+        amount: verifiedSingle.glyph.amount,
+        commitmentNonce: verifiedSingle.commitmentNonce,
+        airGapLocked: true,
+      })
+    ).rejects.toThrow(/air-gapped offline mode/i);
+
+    const preBefore = await checkGlyphOnChainPreflight({
+      cache: anvilCache,
+      from: verifiedSingle.glyph.from,
+      amount: verifiedSingle.glyph.amount,
+      commitmentNonce: verifiedSingle.commitmentNonce,
+      airGapLocked: false,
+    });
+    expect(preBefore.readyToSettle).toBe(true);
+    expect(preBefore.sufficientBalance).toBe(true);
+    expect(preBefore.authorizationUsed).toBe(false);
+    expect(preBefore.routerCancelled).toBe(false);
+
+    // Hybrid pre-check flags insufficient balance cleanly for an unfunded buyer
+    const preUnfunded = await checkGlyphOnChainPreflight({
+      cache: anvilCache,
+      from: '0x000000000000000000000000000000000000dEaD' as Address,
+      amount: verifiedSingle.glyph.amount,
+      commitmentNonce: verifiedSingle.commitmentNonce,
+      airGapLocked: false,
+    });
+    expect(preUnfunded.sufficientBalance).toBe(false);
+    expect(preUnfunded.readyToSettle).toBe(false);
+
     const settleTx = await merchantWallet.writeContract({
       chain: null,
       address: routerAddress,
@@ -463,6 +577,17 @@ describe('Glyph 186-byte binary codec & local EIP-3009 cryptography', () => {
     });
     const settleReceipt = await publicClient.waitForTransactionReceipt({ hash: settleTx });
     expect(settleReceipt.status).toBe('success');
+
+    // Hybrid pre-check detects already-settled nonce immediately after settlement
+    const preAfterSettle = await checkGlyphOnChainPreflight({
+      cache: anvilCache,
+      from: verifiedSingle.glyph.from,
+      amount: verifiedSingle.glyph.amount,
+      commitmentNonce: verifiedSingle.commitmentNonce,
+      airGapLocked: false,
+    });
+    expect(preAfterSettle.authorizationUsed).toBe(true);
+    expect(preAfterSettle.readyToSettle).toBe(false);
 
     // 2. Test fault-isolated batching (2 valid + 1 gasless EIP-3009 cancelAuthorization)
     const b1 = await signOfflineGlyph({
@@ -510,6 +635,16 @@ describe('Glyph 186-byte binary codec & local EIP-3009 cryptography', () => {
       args: [cancelSig.authorizer, cancelSig.nonce, cancelSig.v, cancelSig.r, cancelSig.s],
     });
     await publicClient.waitForTransactionReceipt({ hash: cancelTx });
+
+    const preAfterCancel = await checkGlyphOnChainPreflight({
+      cache: anvilCache,
+      from: b2.glyph.from,
+      amount: b2.glyph.amount,
+      commitmentNonce: b2.commitmentNonce,
+      airGapLocked: false,
+    });
+    expect(preAfterCancel.authorizationUsed).toBe(true);
+    expect(preAfterCancel.readyToSettle).toBe(false);
 
     const batchPayload = [b1.glyph, b2.glyph, b3.glyph].map((g, idx) => ({
       from: g.from,

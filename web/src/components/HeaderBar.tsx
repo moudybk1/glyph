@@ -4,6 +4,7 @@ import {
   AirplaneTilt,
   ArrowRight,
   CellSignalFull,
+  DownloadSimple,
   GearSix,
   PlugsConnected,
   QrCode,
@@ -37,6 +38,8 @@ interface HeaderBarProps {
   onToggleAirGapLock: () => void;
   chainCache: ChainCacheRecord;
   walletAddress: Address | null;
+  canInstallPwa?: boolean;
+  onInstallPwa?: () => void;
   onOpenWalletModal: () => void;
   onOpenNetworkModal: () => void;
 }
@@ -82,6 +85,8 @@ export function HeaderBar({
   onToggleAirGapLock,
   chainCache,
   walletAddress,
+  canInstallPwa = false,
+  onInstallPwa,
   onOpenWalletModal,
   onOpenNetworkModal,
 }: HeaderBarProps) {
@@ -151,6 +156,18 @@ export function HeaderBar({
 
           {/* Compact Machined Cash-style Pill Cluster (uniform 36px height) */}
           <div className="flex items-center gap-2 shrink-0">
+            {canInstallPwa && onInstallPwa && (
+              <GlyphButton
+                variant={onDark ? 'dark-glass' : 'obsidian'}
+                size="sm"
+                className="hidden sm:inline-flex h-9 !shadow-none"
+                onClick={onInstallPwa}
+              >
+                <DownloadSimple size={14} weight="bold" className="text-[#14B8A6]" />
+                <span>Install</span>
+              </GlyphButton>
+            )}
+
             <GlyphButton
               variant={onGreen ? 'white' : 'primary'}
               size="sm"
@@ -380,6 +397,20 @@ export function HeaderBar({
                     <span className="xl:hidden">Wallet</span>
                   </>
                 )}
+              </motion.button>
+            )}
+
+            {canInstallPwa && onInstallPwa && (
+              <motion.button
+                type="button"
+                whileTap={reduceMotion ? undefined : { scale: 0.94 }}
+                transition={TACTILE_SPRING}
+                onClick={onInstallPwa}
+                aria-label="Install GLYPH Offline PWA"
+                title="Install GLYPH Offline PWA"
+                className="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-[#F3F4F6] hover:bg-[#E9EBEF] border border-[#090D16]/[0.07] text-[#090D16] flex items-center justify-center transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6]"
+              >
+                <DownloadSimple size={14} weight="bold" className="text-[#0F766E]" />
               </motion.button>
             )}
 

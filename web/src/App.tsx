@@ -22,9 +22,11 @@ import {
   ANVIL_DEMO_MERCHANT_PK,
   ANVIL_DEMO_RELAYER_PK,
   NETWORK_PRESETS,
+  ZERO_ADDRESS,
   type NetworkProfile,
 } from './lib/networks';
 import {
+  computeActiveOfflineSpent,
   deserializeGlyphPayload,
   getActiveNetworkKey,
   getAirGapLock,
@@ -69,6 +71,11 @@ import {
   type ExecutionSigner,
   type OnChainReceiptItem,
 } from './lib/settlement';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
 
 function parseHashRoute(): { viewMode: ViewMode; tab: TabId } {
   if (typeof window === 'undefined') return { viewMode: 'landing', tab: 'pay' };
@@ -130,6 +137,11 @@ export default function App() {
   const [queuedItems, setQueuedItems] = useState<QueuedGlyphRecord[]>([]);
   const [signedOutbox, setSignedOutbox] = useState<SignedOutboxRecord[]>([]);
   const [onChainReceipts, setOnChainReceipts] = useState<OnChainReceiptItem[]>([]);
+  const [receiptsAutoSyncing, setReceiptsAutoSyncing] = useState(false);
+  const [nowSec, setNowSec] = useState<number>(() => Math.floor(Date.now() / 1000));
+  const [installPromptEvent, setInstallPromptEvent] = useState<BeforeInstallPromptEvent | null>(
+    null
+  );
 
   const [networkModalOpen, setNetworkModalOpen] = useState(false);
   const [pendingPosRequestUri, setPendingPosRequestUri] = useState<string | null>(null);
@@ -189,10 +201,19 @@ export default function App() {
     };
   }, []);
 
-  // Track PWA Service Worker offline-ready status
+  // Track PWA Service Worker offline-ready status & native install prompt
   useEffect(() => {
     const onSwReady = () => setSwReady(true);
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPromptEvent(e as BeforeInstallPromptEvent);
+    };
+    const onAppInstalled = () => {
+      setInstallPromptEvent(null);
+    };
     window.addEventListener('glyph:sw-ready', onSwReady);
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onAppInstalled);
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
       if (navigator.serviceWorker.controller) {
         setSwReady(true);
@@ -202,21 +223,46 @@ export default function App() {
           .catch(() => undefined);
       }
     }
-    return () => window.removeEventListener('glyph:sw-ready', onSwReady);
+    return () => {
+      window.removeEventListener('glyph:sw-ready', onSwReady);
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onAppInstalled);
+    };
   }, []);
+
+  // Periodic 15s clock tick so expired outbox glyphs drop cleanly from active offline commitments
+  useEffect(() => {
+    const id = window.setInterval(() => setNowSec(Math.floor(Date.now() / 1000)), 15_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const handleInstallPwa = useCallback(async () => {
+    if (!installPromptEvent) return;
+    try {
+      await installPromptEvent.prompt();
+      await installPromptEvent.userChoice;
+    } catch {
+      // Ignore user cancellation
+    } finally {
+      setInstallPromptEvent(null);
+    }
+  }, [installPromptEvent]);
 
   // Keep active Web3 wallet (EIP-6963 or injected) account/chain changes synced
   useEffect(() => {
     return subscribeInjectedWalletEvents({
       onAccountsChanged: (addr) => {
         setWalletAddress(addr);
-        if (addr) {
-          setPosMerchantState((prev) => {
-            if (prev) return prev;
-            setPosMerchantAddress(getActiveNetworkKey(), addr);
-            return addr;
-          });
+        if (!addr) {
+          setWalletLabel('');
+          clearActiveWalletProvider();
+          return;
         }
+        setPosMerchantState((prev) => {
+          if (prev) return prev;
+          setPosMerchantAddress(getActiveNetworkKey(), addr);
+          return addr;
+        });
       },
       onChainChanged: (chainId) => {
         if (chainId === NETWORK_PRESETS.qday_aevum.chainId) {
@@ -231,6 +277,8 @@ export default function App() {
   }, [walletLabel]);
 
   const reloadSeqRef = useRef(0);
+  const autoSyncBalSeqRef = useRef(0);
+  const autoSyncedReceiptsNetRef = useRef<string>('');
 
   // Load network-scoped IndexedDB state on startup and network switch (race-guarded)
   const reloadIndexedDb = useCallback(async (netKey: NetworkProfile['key']) => {
@@ -245,6 +293,7 @@ export default function App() {
     setQueuedItems(queue);
     setSignedOutbox(outbox);
     setOnChainReceipts([]);
+    autoSyncedReceiptsNetRef.current = '';
     setPosMerchantState(getPosMerchantAddress(netKey));
     setPendingPosRequestUri(null);
   }, []);
@@ -259,6 +308,63 @@ export default function App() {
   }, [networkKey, pocket.address]);
 
   const isOffline = !browserOnline || airGapLocked;
+
+  // Silent background Pocket Key balance sync when online & not air-gap locked (0 RPC when offline)
+  useEffect(() => {
+    if (isOffline) return;
+    if (chainCache.networkKey !== networkKey) return;
+    if (!chainCache.tokenAddress || chainCache.tokenAddress === ZERO_ADDRESS) return;
+
+    const seq = ++autoSyncBalSeqRef.current;
+    let active = true;
+
+    fetchPocketTokenBalance(chainCache, pocket.address, airGapLocked)
+      .then((bal) => {
+        if (!active || seq !== autoSyncBalSeqRef.current) return;
+        setCachedPocketBalance(chainCache.networkKey, pocket.address, bal, false);
+        setBalanceState((prev) => ({ ...prev, cached: bal }));
+      })
+      .catch(() => {
+        // Silent fallback to cached IndexedDB/localStorage balance
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isOffline, airGapLocked, networkKey, chainCache, pocket.address]);
+
+  // Silent auto-sync of on-chain GlyphSettled receipts when online in App mode (especially Receipts tab)
+  useEffect(() => {
+    if (isOffline || viewMode !== 'app') return;
+    if (chainCache.networkKey !== networkKey) return;
+    if (!chainCache.routerAddress || chainCache.routerAddress === ZERO_ADDRESS) return;
+    const syncScope = `${chainCache.networkKey}:${chainCache.routerAddress.toLowerCase()}`;
+    if (autoSyncedReceiptsNetRef.current === syncScope) return;
+    if (activeTab !== 'receipts' && chainCache.networkKey !== 'qday_aevum') return;
+
+    let active = true;
+    autoSyncedReceiptsNetRef.current = syncScope;
+    setReceiptsAutoSyncing(true);
+
+    fetchSettledReceiptsFromRpc(chainCache, airGapLocked)
+      .then((items) => {
+        if (!active) return;
+        setOnChainReceipts(items);
+      })
+      .catch(() => {
+        // Allow retry if initial fetch failed (e.g. local Anvil offline)
+        if (active && autoSyncedReceiptsNetRef.current === syncScope) {
+          autoSyncedReceiptsNetRef.current = '';
+        }
+      })
+      .finally(() => {
+        if (active) setReceiptsAutoSyncing(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isOffline, airGapLocked, viewMode, activeTab, networkKey, chainCache]);
 
   const getExecutionSigner = useCallback(
     (role: 'buyer' | 'relayer' | 'merchant' = 'buyer'): ExecutionSigner => {
@@ -297,10 +403,26 @@ export default function App() {
     [queuedItems]
   );
 
+  const settledNonces = useMemo(() => {
+    const set = new Set<string>();
+    for (const r of onChainReceipts) set.add(r.nonce.toLowerCase());
+    for (const q of localSettled) set.add(q.commitmentNonce.toLowerCase());
+    return set;
+  }, [onChainReceipts, localSettled]);
+
+  const activeOfflineSpent = useMemo(
+    () =>
+      computeActiveOfflineSpent({
+        outbox: signedOutbox,
+        pocketAddress: pocket.address,
+        settledNonces,
+        nowSec,
+      }),
+    [signedOutbox, pocket.address, settledNonces, nowSec]
+  );
+
   const availableBalance =
-    balanceState.cached > balanceState.offlineSpent
-      ? balanceState.cached - balanceState.offlineSpent
-      : 0n;
+    balanceState.cached > activeOfflineSpent ? balanceState.cached - activeOfflineSpent : 0n;
 
   const handleToggleAirGapLock = () => {
     const next = !airGapLocked;
@@ -356,8 +478,9 @@ export default function App() {
 
   const handleRefreshBalance = async () => {
     const bal = await fetchPocketTokenBalance(chainCache, pocket.address, airGapLocked);
-    setCachedPocketBalance(chainCache.networkKey, pocket.address, bal, true);
-    setBalanceState({ cached: bal, offlineSpent: 0n });
+    // Preserve active unsettled offline commitments derived from signedOutbox
+    setCachedPocketBalance(chainCache.networkKey, pocket.address, bal, false);
+    setBalanceState((prev) => ({ ...prev, cached: bal }));
   };
 
   const handleTopUpPocket = async (amountRaw: bigint) => {
@@ -672,6 +795,8 @@ export default function App() {
           walletAddress={walletAddress}
           onOpenWalletModal={() => setWalletModalOpen(true)}
           onOpenNetworkModal={() => setNetworkModalOpen(true)}
+          canInstallPwa={Boolean(installPromptEvent)}
+          onInstallPwa={handleInstallPwa}
         />
 
         <AnimatePresence mode="wait" initial={false}>
@@ -689,7 +814,7 @@ export default function App() {
                 onSurfaceToneChange={setSurfaceTone}
                 pocketAddress={pocket.address}
                 availableBalance={availableBalance}
-                offlineSpent={balanceState.offlineSpent}
+                offlineSpent={activeOfflineSpent}
                 chainCache={chainCache}
                 isOffline={isOffline}
                 swReady={swReady}
@@ -704,7 +829,7 @@ export default function App() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.24, ease: CASH_EASE }}
-              className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-24 md:pb-14"
+              className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-24 md:pb-14 min-w-0 overflow-x-clip"
             >
               <FlowGuideBar
                 activeTab={activeTab}
@@ -730,7 +855,7 @@ export default function App() {
                       pocketPrivateKey={pocket.privateKey}
                       posMerchantAddress={posMerchantAddress}
                       cachedBalance={balanceState.cached}
-                      offlineSpent={balanceState.offlineSpent}
+                      offlineSpent={activeOfflineSpent}
                       chainCache={chainCache}
                       isOffline={isOffline}
                       walletAddress={walletAddress}
@@ -800,6 +925,7 @@ export default function App() {
                       onChainReceipts={onChainReceipts}
                       localSettled={localSettled}
                       signedOutbox={signedOutbox}
+                      autoSyncing={receiptsAutoSyncing}
                       onRefreshReceipts={handleRefreshReceipts}
                       onRefundReceipt={handleRefundReceipt}
                       onCancelNonce={handleCancelNonce}
@@ -823,6 +949,8 @@ export default function App() {
           availableBalance={availableBalance}
           queuedCount={queuedCount}
           syncedReceiptCount={onChainReceipts.length}
+          canInstallPwa={Boolean(installPromptEvent)}
+          onInstallPwa={handleInstallPwa}
         />
 
         <ConnectWalletModal

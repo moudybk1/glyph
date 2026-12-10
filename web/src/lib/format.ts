@@ -57,9 +57,15 @@ export function formatCountdown(validBefore: bigint, nowSec: number): {
 }
 
 export function formatTimestamp(unixSec: number): string {
-  if (!unixSec) return '-';
+  if (!Number.isFinite(unixSec) || unixSec <= 0) return '-';
   const d = new Date(unixSec * 1000);
-  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  return d.toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
 }
 
 export function extractErrorMessage(err: unknown): string {
