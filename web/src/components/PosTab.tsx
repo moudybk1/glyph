@@ -358,14 +358,14 @@ export function PosTab({
         <AppCard index={0} className="p-4 sm:p-6 flex flex-col gap-3.5">
           <div className="flex items-start justify-between gap-2.5">
             <div className="flex items-start gap-2.5 min-w-0 flex-1">
-              <div className="w-9 h-9 rounded-xl bg-black text-[#00E013] flex items-center justify-center shrink-0 mt-0.5">
+              <div className="w-9 h-9 rounded-xl bg-[#090D16] border border-[#1E293B] text-[#14B8A6] flex items-center justify-center shrink-0 mt-0.5">
                 <Storefront size={18} weight="bold" />
               </div>
               <div className="min-w-0">
-                <h2 className="text-sm font-semibold text-black leading-snug">
+                <h2 className="font-display text-sm font-semibold text-white leading-snug">
                   Step 1 · Merchant Address
                 </h2>
-                <p className="text-[11px] text-[#52525B] mt-0.5 leading-snug">
+                <p className="text-[11px] text-[#CBD5E1]/80 mt-0.5 leading-snug">
                   Locks this POS so only QR payments addressed to you are accepted.
                 </p>
               </div>
@@ -373,8 +373,8 @@ export function PosTab({
             <span
               className={`tabular-mono text-[10px] sm:text-[11px] font-medium px-2.5 py-1 rounded-full border shrink-0 whitespace-nowrap ${
                 merchantConfigured
-                  ? 'bg-[#00E013]/15 border-[#00E013]/45 text-[#007A0B]'
-                  : 'bg-[#FEF3C7] border-[#F59E0B]/40 text-[#92400E]'
+                  ? 'bg-[#10B981]/14 border-[#10B981]/40 text-[#10B981]'
+                  : 'bg-[#F59E0B]/14 border-[#F59E0B]/40 text-[#FDE68A]'
               }`}
             >
               {merchantConfigured
@@ -427,12 +427,12 @@ export function PosTab({
           </div>
 
           {!merchantConfigured && (
-            <span className="text-[11px] text-[#92400E]">
+            <span className="text-[11px] text-[#FDE68A]">
               Enter your address (or connect any Web3 wallet) before scanning buyer QRs.
             </span>
           )}
           {isAnvilMerchantOnQday && (
-            <span className="text-[11px] text-[#92400E]">
+            <span className="text-[11px] text-[#FDE68A]">
               Warning: Avoid using Anvil&apos;s public test account #1 on QDay Aevum Testnet.
             </span>
           )}
@@ -441,7 +441,7 @@ export function PosTab({
         {/* Step 2: Clean 2-Mode POS Counter (Scan & Verify OR Create Invoice) */}
         <AppCard index={1} className="p-4 sm:p-6 flex flex-col gap-4">
           {/* Spring Sliding Mode Switcher */}
-          <div className="grid grid-cols-2 gap-1 rounded-full bg-[#F2F3F4] border border-black/[0.05] p-1">
+          <div className="grid grid-cols-2 gap-1 rounded-full bg-[#090D16] border border-[#1E293B] p-1">
             {(
               [
                 { id: 'verify' as const, label: 'Scan & Verify', icon: Camera },
@@ -455,15 +455,15 @@ export function PosTab({
                   key={opt.id}
                   type="button"
                   onClick={() => setPosMode(opt.id)}
-                  className={`relative rounded-full py-2 px-2.5 sm:px-3 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer flex items-center justify-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E013] ${
-                    active ? 'text-white' : 'text-[#52525B] hover:text-black'
+                  className={`relative rounded-full py-2 px-2.5 sm:px-3 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer flex items-center justify-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6] ${
+                    active ? 'text-[#090D16] font-semibold' : 'text-[#CBD5E1] hover:text-white'
                   }`}
                 >
                   {active && (
                     <motion.span
                       layoutId="pos-counter-mode-pill"
                       transition={TACTILE_SPRING}
-                      className="absolute inset-0 rounded-full bg-black"
+                      className="absolute inset-0 rounded-full bg-[#14B8A6]"
                     />
                   )}
                   <Icon size={14} weight={active ? 'fill' : 'regular'} className="relative z-10 shrink-0" />
@@ -485,10 +485,10 @@ export function PosTab({
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-base font-medium text-black">
+                    <h3 className="font-display text-base font-semibold text-white">
                       Accept &amp; verify buyer QR
                     </h3>
-                    <p className="text-xs text-[#52525B] mt-0.5">
+                    <p className="text-xs text-[#CBD5E1]/80 mt-0.5">
                       Verifies EIP-712 signature, merchant binding, TTL &amp; nonce locally with 0
                       RPC.
                     </p>
@@ -505,7 +505,7 @@ export function PosTab({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="pos-glyph-paste" className="text-xs font-medium text-black">
+                  <label htmlFor="pos-glyph-paste" className="text-xs font-medium text-white">
                     Or Paste Incoming glyph1: Code
                   </label>
                   <textarea
@@ -525,7 +525,7 @@ export function PosTab({
                   onClick={() => runVerify(rawGlyphInput)}
                   disabled={!rawGlyphInput.trim()}
                 >
-                  <ShieldCheck size={15} className="text-[#00A30E]" />
+                  <ShieldCheck size={15} className="text-[#14B8A6]" />
                   <span>Run Local EIP-712 Verification (0 RPC)</span>
                 </GlyphButton>
 
@@ -547,10 +547,10 @@ export function PosTab({
                 className="flex flex-col gap-4"
               >
                 <div>
-                  <h3 className="text-base font-medium text-black">
+                  <h3 className="font-display text-base font-semibold text-white">
                     Create merchant invoice QR (optional)
                   </h3>
-                  <p className="text-xs text-[#52525B] mt-0.5">
+                  <p className="text-xs text-[#CBD5E1]/80 mt-0.5">
                     Buyer scans this QR in their Pay tab so amount &amp; merchant auto-fill.
                   </p>
                 </div>
@@ -558,7 +558,7 @@ export function PosTab({
                 <form onSubmit={handleGenerateRequest} className="flex flex-col gap-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="flex flex-col gap-1.5">
-                      <label htmlFor="pos-amt" className="text-xs font-medium text-black min-h-[20px] flex items-center">
+                      <label htmlFor="pos-amt" className="text-xs font-medium text-white min-h-[20px] flex items-center">
                         Amount ({chainCache.symbol})
                       </label>
                       <input
@@ -571,9 +571,9 @@ export function PosTab({
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label htmlFor="pos-memo" className="text-xs font-medium text-black min-h-[20px] flex items-center gap-1">
+                      <label htmlFor="pos-memo" className="text-xs font-medium text-white min-h-[20px] flex items-center gap-1">
                         <span>Memo</span>
-                        <span className="text-[#71717A] font-normal">(optional)</span>
+                        <span className="text-[#64748B] font-normal">(optional)</span>
                       </label>
                       <input
                         id="pos-memo"
@@ -588,7 +588,7 @@ export function PosTab({
 
                   <div className="grid grid-cols-2 gap-3">
                     <div className="flex flex-col gap-1.5">
-                      <label htmlFor="pos-fee" className="text-xs font-medium text-black">
+                      <label htmlFor="pos-fee" className="text-xs font-medium text-white">
                         Max Relayer Fee
                       </label>
                       <input
@@ -601,7 +601,7 @@ export function PosTab({
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label htmlFor="pos-ttl" className="text-xs font-medium text-black">
+                      <label htmlFor="pos-ttl" className="text-xs font-medium text-white">
                         TTL (seconds)
                       </label>
                       <input
@@ -615,7 +615,7 @@ export function PosTab({
                   </div>
 
                   <GlyphButton type="submit" variant="obsidian" size="md" fullWidth>
-                    <QrCode size={15} className="text-[#00E013]" />
+                    <QrCode size={15} className="text-[#14B8A6]" />
                     <span>Generate Invoice QR (glyphreq1:)</span>
                   </GlyphButton>
                 </form>
@@ -663,17 +663,17 @@ export function PosTab({
             initial={reduceMotion ? false : { opacity: 0, y: 16, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={HEAVY_SPRING}
-            className="cash-card p-5 sm:p-6 flex flex-col gap-4 shadow-[0_18px_48px_rgba(0,0,0,0.06)]"
+            className="cash-card p-5 sm:p-6 flex flex-col gap-4 shadow-[0_20px_52px_rgba(0,0,0,0.45)]"
           >
-            {/* Verification Seal Banner */}
+            {/* Verification Seal Banner — Verified Emerald (#10B981) strictly reserved */}
             {liveValid ? (
-              <div className="relative overflow-hidden rounded-2xl bg-[#00E013] text-black px-4 py-3.5 flex items-center gap-2.5">
+              <div className="relative overflow-hidden rounded-2xl bg-[#10B981] text-[#090D16] px-4 py-3.5 flex items-center gap-2.5">
                 <ShieldCheck size={22} weight="fill" className="shrink-0" />
                 <div>
-                  <div className="text-xs font-bold tracking-wide">
+                  <div className="font-display text-xs font-bold tracking-wide">
                     CRYPTOGRAPHICALLY VERIFIED (OFFLINE)
                   </div>
-                  <div className="text-[11px] tabular-mono text-black/75">
+                  <div className="text-[11px] tabular-mono text-[#090D16]/80">
                     Verified in {verification.verifiedLatencyMs} ms · 0 RPC calls
                   </div>
                 </div>
@@ -683,13 +683,13 @@ export function PosTab({
                     initial={{ x: '-120%' }}
                     animate={{ x: '220%' }}
                     transition={{ duration: 0.95, ease: CASH_EASE, delay: 0.12 }}
-                    className="pointer-events-none absolute inset-y-0 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/55 to-transparent"
+                    className="pointer-events-none absolute inset-y-0 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/45 to-transparent"
                   />
                 )}
               </div>
             ) : (
-              <div className="rounded-2xl bg-[#FEE2E2] border border-[#EF4444]/40 px-4 py-3.5 flex flex-col gap-1.5">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#991B1B]">
+              <div className="rounded-2xl bg-[#EF4444]/14 border border-[#EF4444]/40 px-4 py-3.5 flex flex-col gap-1.5">
+                <div className="flex items-center gap-2 font-display text-xs font-bold text-[#FCA5A5]">
                   <ShieldWarning size={19} weight="fill" className="shrink-0" />
                   <span>
                     {!merchantConfigured
@@ -699,7 +699,7 @@ export function PosTab({
                         : 'VERIFICATION REJECTED'}
                   </span>
                 </div>
-                <ul className="text-[11px] text-[#991B1B] space-y-1 pl-5 list-disc">
+                <ul className="text-[11px] text-[#FECACA] space-y-1 pl-5 list-disc">
                   {liveFailureReasons.map((r) => (
                     <li key={r}>{r}</li>
                   ))}
@@ -736,14 +736,14 @@ export function PosTab({
                   }}
                   className={`flex items-center gap-1.5 rounded-xl px-2.5 py-2 border ${
                     item.ok
-                      ? 'bg-[#F5F6F7] border-black/[0.06] text-black'
-                      : 'bg-[#FEE2E2] border-[#EF4444]/35 text-[#991B1B]'
+                      ? 'bg-[#090D16] border-[#1E293B] text-white'
+                      : 'bg-[#EF4444]/14 border-[#EF4444]/35 text-[#FECACA]'
                   }`}
                 >
                   {item.ok ? (
-                    <CheckCircle size={14} weight="fill" className="text-[#00B810] shrink-0" />
+                    <CheckCircle size={14} weight="fill" className="text-[#10B981] shrink-0" />
                   ) : (
-                    <WarningCircle size={14} weight="fill" className="text-[#DC2626] shrink-0" />
+                    <WarningCircle size={14} weight="fill" className="text-[#F87171] shrink-0" />
                   )}
                   <span className="truncate">{item.label}</span>
                 </motion.div>
@@ -751,37 +751,37 @@ export function PosTab({
             </div>
 
             {/* Payment Breakdown */}
-            <div className="rounded-2xl bg-[#F5F6F7] border border-black/[0.05] p-4 flex flex-col gap-2 text-xs tabular-mono">
+            <div className="rounded-2xl bg-[#090D16] border border-[#1E293B] p-4 flex flex-col gap-2 text-xs tabular-mono">
               <div className="flex justify-between">
-                <span className="text-[#71717A]">From Buyer</span>
-                <span className="text-black font-medium">
+                <span className="text-[#64748B]">From Buyer</span>
+                <span className="text-white font-medium">
                   {shortHex(verification.glyph.from, 7, 5)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#71717A]">To Merchant</span>
-                <span className="text-black font-medium">
+                <span className="text-[#64748B]">To Merchant</span>
+                <span className="text-white font-medium">
                   {shortHex(verification.glyph.merchant, 7, 5)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#71717A]">Gross Amount</span>
-                <span className="text-black font-semibold">
+                <span className="text-[#64748B]">Gross Amount</span>
+                <span className="text-white font-semibold">
                   {formatTokenAmount(verification.glyph.amount, chainCache.decimals)}{' '}
                   {chainCache.symbol}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#71717A]">Max Relayer Fee</span>
-                <span className="text-[#52525B]">
+                <span className="text-[#64748B]">Max Relayer Fee</span>
+                <span className="text-[#CBD5E1]">
                   {formatTokenAmount(verification.glyph.maxRelayerFee, chainCache.decimals)}{' '}
                   {chainCache.symbol}
                 </span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[#71717A]">Memo</span>
+                <span className="text-[#64748B]">Memo</span>
                 <span
-                  className="text-[#52525B] truncate max-w-[180px]"
+                  className="text-[#CBD5E1] truncate max-w-[180px]"
                   title={verification.glyph.memoHash}
                 >
                   {memoMatched
@@ -790,18 +790,18 @@ export function PosTab({
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#71717A]">Expires In</span>
+                <span className="text-[#64748B]">Expires In</span>
                 <span
                   className={
-                    countdown?.expired ? 'text-[#B91C1C] font-medium' : 'text-[#008A0C] font-medium'
+                    countdown?.expired ? 'text-[#F87171] font-medium' : 'text-[#10B981] font-medium'
                   }
                 >
                   {countdown?.label}
                 </span>
               </div>
-              <div className="flex justify-between border-t border-black/[0.08] pt-2.5">
-                <span className="text-[#52525B] font-medium">Net Merchant Payout</span>
-                <span className="text-black font-bold">
+              <div className="flex justify-between border-t border-[#1E293B] pt-2.5">
+                <span className="text-[#CBD5E1] font-medium">Net Merchant Payout</span>
+                <span className="text-white font-bold">
                   {formatTokenAmount(merchantNetPreview, chainCache.decimals)} {chainCache.symbol}
                 </span>
               </div>
@@ -809,7 +809,7 @@ export function PosTab({
 
             {/* Relayer Fee Override */}
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="pos-actual-fee" className="text-xs font-medium text-black">
+              <label htmlFor="pos-actual-fee" className="text-xs font-medium text-white">
                 Actual Relayer Fee (0 for merchant self-relay)
               </label>
               <input
@@ -847,7 +847,7 @@ export function PosTab({
                 disabled={!canExecuteVerification}
                 onClick={handleQueue}
               >
-                <StackPlus size={15} className="text-[#00E013]" />
+                <StackPlus size={15} className="text-[#14B8A6]" />
                 <span>{alreadyRecorded ? 'In Local Queue' : 'Queue for Batch'}</span>
               </GlyphButton>
             </div>
@@ -862,7 +862,7 @@ export function PosTab({
                         href={explorerTxUrl(chainCache.explorerUrl, actionStatus.txHash)}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 underline tabular-mono font-semibold text-black"
+                        className="inline-flex items-center gap-1 underline tabular-mono font-semibold text-[#10B981] hover:text-white transition-colors"
                       >
                         <span>View on Explorer: {shortHex(actionStatus.txHash, 8, 6)}</span>
                         <ArrowRight size={12} />

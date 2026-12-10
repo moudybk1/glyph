@@ -1,20 +1,40 @@
 @import "tailwindcss";
-@import "@fontsource-variable/geist";
-@import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+
+/* Official GLYPH Brand Identity Guidelines v1.0 — Production Design Tokens (Section 3.1) */
+:root {
+  --glyph-bg-obsidian: #090d16;
+  --glyph-surface-elevated: #111827;
+  --glyph-border-subtle: #1e293b;
+  --glyph-text-primary: #ffffff;
+  --glyph-text-secondary: #cbd5e1;
+  --glyph-text-muted: #64748b;
+  --glyph-accent-primary: #14b8a6;
+  --glyph-accent-hover: #0f766e;
+  --glyph-status-verified: #10b981;
+  --glyph-qr-surface: #ffffff;
+}
 
 @theme {
-  --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, monospace;
-  --color-cash: #00e013;
-  --color-cash-hover: #00c811;
-  --color-cash-soft: #e6fde8;
-  --color-canvas: #f5f6f7;
+  --font-display: "Space Grotesk Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
+  --color-obsidian: #090d16;
+  --color-slate-elevated: #111827;
+  --color-slate-border: #1e293b;
+  --color-platinum: #cbd5e1;
+  --color-slate-muted: #64748b;
+  --color-teal-pulse: #14b8a6;
+  --color-teal-deep: #0f766e;
+  --color-emerald-verified: #10b981;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
-    color-scheme: light;
+    color-scheme: dark;
   }
 
   html,
@@ -22,16 +42,21 @@
     font-family: var(--font-sans);
     min-height: 100dvh;
     overflow-x: hidden;
-    background-color: #ffffff;
-    color: #000000;
+    background-color: var(--glyph-bg-obsidian);
+    color: var(--glyph-text-primary);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 }
 
-/* Cash App inspired geometric display typography: regular/medium weight, tight tracking */
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Display typography: Space Grotesk SemiBold/Bold, tight architectural tracking */
 .cash-display {
-  font-weight: 400;
+  font-family: var(--font-display);
+  font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.06;
   text-wrap: balance;
@@ -43,57 +68,59 @@
 }
 
 .tabular-sans {
+  font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
 }
 
-/* Machined squircle surface system */
+/* Machined Obsidian & Elevated Slate squircle surface system */
 .cash-card {
-  background-color: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.075);
+  background-color: var(--glyph-surface-elevated);
+  color: var(--glyph-text-primary);
+  border: 1px solid var(--glyph-border-subtle);
   border-radius: 1.75rem;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 1px 2px rgba(0, 0, 0, 0.035),
-    0 10px 28px -14px rgba(0, 0, 0, 0.08);
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 1px 2px rgba(0, 0, 0, 0.35),
+    0 14px 36px -16px rgba(0, 0, 0, 0.65);
   transition:
     border-color 280ms cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 340ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .cash-card:hover {
-  border-color: rgba(0, 0, 0, 0.11);
+  border-color: rgba(203, 213, 225, 0.2);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    0 2px 4px rgba(0, 0, 0, 0.04),
-    0 16px 36px -16px rgba(0, 0, 0, 0.11);
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 2px 6px rgba(0, 0, 0, 0.4),
+    0 18px 42px -18px rgba(0, 0, 0, 0.78);
 }
 
 .cash-card-muted {
-  background-color: #f5f6f7;
-  border: 1px solid rgba(0, 0, 0, 0.055);
+  background-color: rgba(9, 13, 22, 0.65);
+  border: 1px solid var(--glyph-border-subtle);
   border-radius: 1.5rem;
 }
 
 .cash-card-dark {
-  background: linear-gradient(180deg, #121316 0%, #09090b 100%);
+  background: linear-gradient(180deg, #0e1424 0%, #090d16 100%);
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--glyph-border-subtle);
   border-radius: 1.75rem;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.09),
-    0 20px 48px -18px rgba(0, 0, 0, 0.45);
+    inset 0 1px 0 rgba(203, 213, 225, 0.08),
+    0 20px 48px -18px rgba(0, 0, 0, 0.72);
 }
 
 .cash-input {
   width: 100%;
   min-height: 2.75rem;
   border-radius: 0.9rem;
-  background-color: #f5f6f7;
-  border: 1px solid rgba(0, 0, 0, 0.09);
+  background-color: var(--glyph-bg-obsidian);
+  border: 1px solid var(--glyph-border-subtle);
   padding: 0.625rem 0.9rem;
-  color: #000000;
+  color: #ffffff;
   line-height: 1.35;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
   transition:
     border-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
     background-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -107,25 +134,25 @@ textarea.cash-input {
 }
 
 .cash-input::placeholder {
-  color: #71717a;
+  color: var(--glyph-text-muted);
 }
 
 .cash-input:hover:not(:focus) {
-  border-color: rgba(0, 0, 0, 0.18);
-  background-color: #f8f9fa;
+  border-color: rgba(203, 213, 225, 0.25);
+  background-color: #0c1220;
 }
 
 .cash-input:focus {
   outline: none;
-  background-color: #ffffff;
-  border-color: #000000;
+  background-color: #0c1220;
+  border-color: var(--glyph-accent-primary);
   box-shadow:
-    0 0 0 3px rgba(0, 224, 19, 0.24),
-    0 2px 8px -2px rgba(0, 0, 0, 0.08);
+    0 0 0 3px rgba(20, 184, 166, 0.24),
+    0 2px 8px -2px rgba(0, 0, 0, 0.35);
 }
 
 /* ============================================================================
-   MACHINED LUXURY BUTTON SYSTEM (Multi-layer bevel, specular rim & hover sheen)
+   MACHINED LUXURY BUTTON SYSTEM — OBSIDIAN PLATINUM & PULSE TEAL
    ============================================================================ */
 .glyph-btn {
   position: relative;
@@ -154,52 +181,46 @@ textarea.cash-input {
 }
 
 .glyph-btn-primary:disabled {
-  background: #e4e4e7;
-  color: #71717a;
-  border-color: rgba(0, 0, 0, 0.08);
+  background: #1e293b;
+  color: #64748b;
+  border-color: rgba(203, 213, 225, 0.08);
 }
 
 .cash-card-dark .glyph-btn-primary:disabled {
-  background: rgba(255, 255, 255, 0.11);
-  color: rgba(255, 255, 255, 0.52);
-  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(30, 41, 59, 0.85);
+  color: #64748b;
+  border-color: rgba(203, 213, 225, 0.1);
 }
 
 .glyph-btn-obsidian:disabled {
-  background: #e4e4e7;
-  color: #71717a;
-  border-color: rgba(0, 0, 0, 0.08);
-}
-
-.cash-card-dark .glyph-btn-obsidian:disabled {
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.45);
-  border-color: rgba(255, 255, 255, 0.1);
+  background: #1a2234;
+  color: #64748b;
+  border-color: rgba(203, 213, 225, 0.08);
 }
 
 .glyph-btn-surface:disabled,
 .glyph-btn-white:disabled {
-  background: #f4f4f5;
-  color: #71717a;
-  border-color: rgba(0, 0, 0, 0.07);
+  background: #131b2c;
+  color: #64748b;
+  border-color: rgba(203, 213, 225, 0.08);
 }
 
 .glyph-btn-dark-glass:disabled {
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.05);
+  color: #64748b;
   border-color: rgba(255, 255, 255, 0.08);
 }
 
 .glyph-btn-danger:disabled,
 .glyph-btn-danger-soft:disabled {
-  background: #f4f4f5;
-  color: #71717a;
-  border-color: rgba(0, 0, 0, 0.08);
+  background: #1a2234;
+  color: #64748b;
+  border-color: rgba(203, 213, 225, 0.08);
 }
 
 .glyph-btn:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(0, 224, 19, 0.42);
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.42);
 }
 
 /* Hover specular light sweep (GPU transform only) */
@@ -210,7 +231,7 @@ textarea.cash-input {
   background: linear-gradient(
     110deg,
     transparent 20%,
-    rgba(255, 255, 255, 0.38) 48%,
+    rgba(255, 255, 255, 0.28) 48%,
     transparent 76%
   );
   transform: translateX(-135%) skewX(-16deg);
@@ -222,154 +243,166 @@ textarea.cash-input {
   transform: translateX(135%) skewX(-16deg);
 }
 
-/* Electric Cash Emerald Primary */
+/* Pulse Teal Primary (#14B8A6 -> Deep Signal Teal #0F766E hover) */
 .glyph-btn-primary {
-  background: linear-gradient(180deg, #1ef230 0%, #00e013 52%, #00cb11 100%);
-  color: #000000;
+  background: linear-gradient(180deg, #1bc5b2 0%, #14b8a6 55%, #11a393 100%);
+  color: #090d16;
   font-weight: 600;
-  border: 1px solid rgba(0, 128, 12, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.52),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.14),
-    0 1px 2px rgba(0, 0, 0, 0.12),
-    0 10px 24px -8px rgba(0, 224, 19, 0.58);
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(9, 13, 22, 0.2),
+    0 1px 2px rgba(0, 0, 0, 0.28),
+    0 10px 24px -10px rgba(20, 184, 166, 0.55);
 }
 
 .glyph-btn-primary:hover:not(:disabled) {
-  background: linear-gradient(180deg, #2cf63d 0%, #06e519 52%, #00d212 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.65),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.14),
-    0 2px 4px rgba(0, 0, 0, 0.14),
-    0 14px 30px -8px rgba(0, 224, 19, 0.72);
-}
-
-/* Machined Obsidian Black */
-.glyph-btn-obsidian {
-  background: linear-gradient(180deg, #27292f 0%, #131418 52%, #08090b 100%);
+  background: linear-gradient(180deg, #128e84 0%, #0f766e 100%);
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-color: rgba(20, 184, 166, 0.5);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.65),
-    0 1px 2px rgba(0, 0, 0, 0.25),
-    0 10px 24px -10px rgba(0, 0, 0, 0.55);
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 4px 12px rgba(0, 0, 0, 0.35),
+    0 12px 28px -10px rgba(15, 118, 110, 0.65);
+}
+
+/* Machined Obsidian Vault / Elevated Slate Secondary CTA */
+.glyph-btn-obsidian {
+  background: linear-gradient(180deg, #1e293b 0%, #111827 55%, #0c1220 100%);
+  color: #ffffff;
+  border: 1px solid rgba(203, 213, 225, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+    0 1px 2px rgba(0, 0, 0, 0.35),
+    0 10px 24px -12px rgba(0, 0, 0, 0.65);
 }
 
 .glyph-btn-obsidian:hover:not(:disabled) {
-  background: linear-gradient(180deg, #32353d 0%, #1a1c21 52%, #0c0d10 100%);
-  border-color: rgba(255, 255, 255, 0.22);
+  background: linear-gradient(180deg, #27354c 0%, #172033 100%);
+  border-color: rgba(20, 184, 166, 0.45);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.26),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.65),
-    0 3px 8px rgba(0, 0, 0, 0.24),
-    0 14px 28px -10px rgba(0, 0, 0, 0.62);
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 4px 12px rgba(0, 0, 0, 0.4),
+    0 12px 26px -12px rgba(20, 184, 166, 0.3);
 }
 
 .glyph-btn-obsidian.glyph-btn-sheen::after {
   background: linear-gradient(
     110deg,
     transparent 20%,
-    rgba(255, 255, 255, 0.16) 48%,
+    rgba(20, 184, 166, 0.22) 48%,
     transparent 76%
   );
 }
 
-/* Porcelain Tactile Surface (replaces cheap flat white/gray wireframe buttons) */
+/* Elevated Slate Tactile Surface (default dark-theme secondary button) */
 .glyph-btn-surface {
-  background: linear-gradient(180deg, #ffffff 0%, #f4f5f7 100%);
-  color: #09090b;
-  border: 1px solid rgba(0, 0, 0, 0.11);
+  background: linear-gradient(180deg, #1b2436 0%, #131b2b 100%);
+  color: #ffffff;
+  border: 1px solid #28354d;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 1),
-    0 1px 2px rgba(0, 0, 0, 0.05),
-    0 4px 12px -6px rgba(0, 0, 0, 0.12);
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 1px 2px rgba(0, 0, 0, 0.28);
 }
 
 .glyph-btn-surface:hover:not(:disabled) {
-  background: linear-gradient(180deg, #ffffff 0%, #eceef2 100%);
-  border-color: rgba(0, 0, 0, 0.22);
+  background: linear-gradient(180deg, #232f46 0%, #192336 100%);
+  border-color: rgba(20, 184, 166, 0.42);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 1),
-    0 2px 5px rgba(0, 0, 0, 0.07),
-    0 8px 18px -8px rgba(0, 0, 0, 0.15);
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 6px 16px -8px rgba(0, 0, 0, 0.55);
 }
 
-/* Pure White Hero Capsule (for electric-green background) */
-.glyph-btn-white {
-  background: linear-gradient(180deg, #ffffff 0%, #f7f8fa 100%);
-  color: #000000;
-  border: 1px solid rgba(0, 0, 0, 0.08);
+/* Light-Mode Porcelain Surface (specifically for white contrast sections on Landing Page) */
+.glyph-btn-light-surface {
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+  color: #090d16;
+  border: 1px solid #cbd5e1;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 1),
-    0 2px 6px rgba(0, 0, 0, 0.08),
-    0 12px 26px -10px rgba(0, 0, 0, 0.22);
+    inset 0 1px 0 #ffffff,
+    0 2px 6px rgba(9, 13, 22, 0.06);
+}
+
+.glyph-btn-light-surface:hover:not(:disabled) {
+  background: #ffffff;
+  border-color: #0f766e;
+  color: #0f766e;
+  box-shadow: 0 8px 20px -10px rgba(15, 118, 110, 0.25);
+}
+
+/* Pure White High-Contrast Capsule (on Obsidian Vault / Teal surfaces) */
+.glyph-btn-white {
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+  color: #090d16;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 2px 8px rgba(0, 0, 0, 0.24),
+    0 12px 28px -10px rgba(0, 0, 0, 0.45);
 }
 
 .glyph-btn-white:hover:not(:disabled) {
   background: #ffffff;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 1),
-    0 4px 10px rgba(0, 0, 0, 0.1),
-    0 16px 32px -10px rgba(0, 0, 0, 0.26);
+    inset 0 1px 0 #ffffff,
+    0 4px 12px rgba(0, 0, 0, 0.3),
+    0 16px 32px -10px rgba(20, 184, 166, 0.28);
 }
 
-/* Dark Anodized Glass (for buttons inside pitch-black hardware panels like QrPlate) */
+/* Dark Anodized Glass (for buttons inside deep Obsidian hardware panels) */
 .glyph-btn-dark-glass {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.05) 100%);
+  background: linear-gradient(180deg, rgba(203, 213, 225, 0.12) 0%, rgba(203, 213, 225, 0.05) 100%);
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(203, 213, 225, 0.16);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
     0 4px 14px -6px rgba(0, 0, 0, 0.65);
 }
 
 .glyph-btn-dark-glass:hover:not(:disabled) {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.09) 100%);
-  border-color: rgba(0, 224, 19, 0.48);
+  background: linear-gradient(180deg, rgba(20, 184, 166, 0.18) 0%, rgba(20, 184, 166, 0.08) 100%);
+  border-color: rgba(20, 184, 166, 0.5);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 8px 20px -8px rgba(0, 224, 19, 0.24);
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 8px 20px -8px rgba(20, 184, 166, 0.24);
 }
 
 /* Machined Crimson Destructive */
 .glyph-btn-danger {
-  background: linear-gradient(180deg, #e12d2d 0%, #b91c1c 100%);
+  background: linear-gradient(180deg, #dc2626 0%, #b91c1c 100%);
   color: #ffffff;
-  border: 1px solid rgba(127, 29, 29, 0.35);
+  border: 1px solid rgba(248, 113, 113, 0.35);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    0 1px 2px rgba(0, 0, 0, 0.18),
-    0 8px 20px -8px rgba(185, 28, 28, 0.55);
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 1px 2px rgba(0, 0, 0, 0.3),
+    0 8px 20px -8px rgba(185, 28, 28, 0.5);
 }
 
 .glyph-btn-danger:hover:not(:disabled) {
-  background: linear-gradient(180deg, #ef3434 0%, #c81e1e 100%);
+  background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 2px 4px rgba(0, 0, 0, 0.2),
-    0 12px 24px -8px rgba(185, 28, 28, 0.68);
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 4px 10px rgba(0, 0, 0, 0.32),
+    0 12px 24px -8px rgba(220, 38, 38, 0.6);
 }
 
-/* Tactile Soft Rose Destructive */
+/* Tactile Dark-Mode Soft Rose Destructive */
 .glyph-btn-danger-soft {
-  background: linear-gradient(180deg, #ffffff 0%, #fff5f5 100%);
-  color: #b91c1c;
-  border: 1px solid rgba(220, 38, 38, 0.22);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    0 1px 2px rgba(185, 28, 28, 0.06);
+  background: rgba(239, 68, 68, 0.12);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.32);
 }
 
 .glyph-btn-danger-soft:hover:not(:disabled) {
-  background: linear-gradient(180deg, #fee2e2 0%, #fecaca 100%);
-  border-color: rgba(220, 38, 38, 0.42);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.7),
-    0 6px 14px -6px rgba(185, 28, 28, 0.24);
+  background: rgba(239, 68, 68, 0.22);
+  color: #ffffff;
+  border-color: rgba(248, 113, 113, 0.55);
 }
 
-/* Subtle custom scrollbar */
+/* Subtle dark-calibrated custom scrollbar */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
@@ -378,9 +411,9 @@ textarea.cash-input {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.18);
+  background: rgba(148, 163, 184, 0.28);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.32);
+  background: rgba(20, 184, 166, 0.55);
 }

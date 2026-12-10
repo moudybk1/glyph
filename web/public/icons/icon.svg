@@ -1,13 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <rect width="512" height="512" rx="124" fill="#00E013"/>
-  <rect x="116" y="116" width="112" height="112" rx="22" stroke="#000000" stroke-width="28"/>
-  <rect x="156" y="156" width="32" height="32" rx="8" fill="#000000"/>
-  <rect x="284" y="116" width="112" height="112" rx="22" stroke="#000000" stroke-width="28"/>
-  <rect x="324" y="156" width="32" height="32" rx="8" fill="#000000"/>
-  <rect x="116" y="284" width="112" height="112" rx="22" stroke="#000000" stroke-width="28"/>
-  <rect x="156" y="324" width="32" height="32" rx="8" fill="#000000"/>
-  <rect x="274" y="274" width="52" height="52" rx="14" fill="#000000"/>
-  <rect x="348" y="274" width="52" height="52" rx="14" fill="#000000"/>
-  <rect x="274" y="348" width="52" height="52" rx="14" fill="#000000"/>
-  <rect x="348" y="348" width="52" height="52" rx="26" fill="#000000"/>
+  <defs>
+    <mask id="glyph-airgap-cuts">
+      <rect x="0" y="0" width="512" height="512" fill="white" />
+      <polygon points="288,0 352,0 512,160 512,224" fill="black" />
+      <polygon points="0,288 0,352 160,512 224,512" fill="black" />
+    </mask>
+  </defs>
+  <!-- Obsidian Vault Canvas (#090D16) -->
+  <rect width="512" height="512" fill="#090D16" />
+  <!-- Maskable Safe-Zone Centered Monogram -->
+  <g transform="translate(80 80) scale(5.5)">
+    <!-- Outer QR-Grid G Frame (Platinum Silver #CBD5E1) with Dual 45° Air-Gap Cuts -->
+    <g transform="scale(0.125)">
+      <path
+        mask="url(#glyph-airgap-cuts)"
+        d="M48 48 H464 V160 H416 V96 H96 V416 H416 V288 H464 V464 H48 Z"
+        fill="#CBD5E1"
+      />
+    </g>
+    <!-- Inner Geometric G Chamber (Pure White #FFFFFF) -->
+    <path d="M17 17 H47 V22 H22 V42 H42 V34 H39 V29 H47 V47 H17 Z" fill="#FFFFFF" />
+    <!-- Pulse Teal Focal Square (#14B8A6) at Exact Optical Center -->
+    <rect x="27" y="27" width="10" height="10" fill="#14B8A6" />
+  </g>
 </svg>

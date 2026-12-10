@@ -14,6 +14,7 @@ import {
 import { motion, useReducedMotion, useScroll, useSpring } from 'motion/react';
 import type { ChainCacheRecord } from '../lib/pocketKey';
 import { shortHex } from '../lib/format';
+import { GlyphLockup } from './GlyphLogo';
 import { GlyphButton, TACTILE_SPRING } from './MotionPrimitives';
 
 export type TabId = 'pay' | 'pos' | 'queue' | 'receipts';
@@ -47,7 +48,7 @@ const TABS: Array<{ id: TabId; label: string; icon: typeof QrCode }> = [
   { id: 'receipts', label: 'Receipts', icon: Receipt },
 ];
 
-/** Geometric 2-bar Cash App menu trigger that smoothly morphs into an X when open. */
+/** Geometric 2-bar menu trigger that smoothly morphs into an X when open. */
 function MorphingMenuBars({ open, barColor }: { open: boolean; barColor: string }) {
   return (
     <span className="relative w-4 h-3 flex items-center justify-center" aria-hidden="true">
@@ -67,7 +68,7 @@ function MorphingMenuBars({ open, barColor }: { open: boolean; barColor: string 
 
 export function HeaderBar({
   viewMode,
-  surfaceTone = 'green',
+  surfaceTone = 'dark',
   menuOpen = false,
   activeTab,
   onSelectTab,
@@ -106,19 +107,21 @@ export function HeaderBar({
     return () => window.removeEventListener('scroll', onScroll);
   }, [viewMode]);
 
-  // Cash App signature floating minimal header on the Landing Page
+  // Polarity-adaptive minimal floating header on the Landing Page
   if (viewMode === 'landing') {
-    const onGreen = surfaceTone === 'green';
-    const onDark = surfaceTone === 'dark';
-    const showBackdrop = landingScrolled || !onGreen;
+    const onLight = surfaceTone === 'light';
+    const onTeal = surfaceTone === 'green';
+    const showBackdrop = landingScrolled || onLight;
 
     const headerBackdropClass = !showBackdrop
       ? 'bg-transparent border-b border-transparent'
-      : onDark
-        ? 'bg-black/88 backdrop-blur-md border-b border-white/[0.08]'
-        : onGreen
-          ? 'bg-[#00E013]/90 backdrop-blur-md border-b border-black/[0.06]'
-          : 'bg-white/92 backdrop-blur-md border-b border-black/[0.07]';
+      : onLight
+        ? 'bg-white/94 backdrop-blur-md border-b border-[#E2E8F0]'
+        : onTeal
+          ? 'bg-[#14B8A6]/92 backdrop-blur-md border-b border-[#090D16]/10'
+          : 'bg-[#090D16]/92 backdrop-blur-md border-b border-[#1E293B]';
+
+    const logoPolarity: 'dark' | 'light' = onLight || onTeal ? 'light' : 'dark';
 
     return (
       <header
@@ -129,40 +132,23 @@ export function HeaderBar({
             showBackdrop ? 'h-16' : 'h-[72px]'
           }`}
         >
-          {/* Polarity-adaptive Brand Tile */}
+          {/* Official GLYPH Polarity-Adaptive Lockup (Zero shadows / glows) */}
           <motion.button
             type="button"
-            whileHover={{ scale: 1.03 }}
-            whileTap={{ scale: 0.96 }}
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.97 }}
             transition={TACTILE_SPRING}
             onClick={onGoLanding}
-            aria-label="Glyph Home"
-            className="inline-flex items-center gap-2.5 cursor-pointer group shrink-0"
+            aria-label="GLYPH Home"
+            className="inline-flex items-center cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6] rounded-lg"
           >
-            {onGreen ? (
-              <span className="w-9 h-9 rounded-[10px] bg-black flex items-center justify-center">
-                <QrCode size={20} weight="bold" className="text-[#00E013]" />
-              </span>
-            ) : (
-              <img
-                src={`${import.meta.env.BASE_URL}icons/icon.svg`}
-                alt="Glyph"
-                className="w-9 h-9 rounded-[10px]"
-              />
-            )}
-            <span
-              className={`text-sm font-semibold tracking-tight transition-colors duration-200 ${
-                onDark ? 'text-white' : 'text-black'
-              }`}
-            >
-              Glyph
-            </span>
+            <GlyphLockup polarity={logoPolarity} iconSize={32} />
           </motion.button>
 
-          {/* Compact Machined Cash-style Pill Cluster (uniform 36px height) */}
+          {/* Compact Machined Pill Cluster (uniform 36px height) */}
           <div className="flex items-center gap-2 shrink-0">
             <GlyphButton
-              variant={onGreen ? 'white' : 'primary'}
+              variant={onTeal ? 'white' : 'primary'}
               size="sm"
               sheen
               className="h-9 !shadow-none"
@@ -184,7 +170,7 @@ export function HeaderBar({
             </GlyphButton>
 
             <GlyphButton
-              variant={onDark ? 'dark-glass' : 'obsidian'}
+              variant={onLight ? 'obsidian' : 'dark-glass'}
               size="sm"
               className="h-9 !shadow-none"
               onClick={() => onGoApp('pos')}
@@ -199,8 +185,8 @@ export function HeaderBar({
               transition={TACTILE_SPRING}
               onClick={onOpenMenu}
               aria-label="Open navigation menu"
-              className={`w-9 h-9 rounded-full flex items-center justify-center cursor-pointer !shadow-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E013] ${
-                onDark ? 'glyph-btn-dark-glass' : 'glyph-btn-obsidian'
+              className={`w-9 h-9 rounded-full flex items-center justify-center cursor-pointer !shadow-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6] ${
+                onLight ? 'glyph-btn-obsidian' : 'glyph-btn-dark-glass'
               }`}
             >
               <MorphingMenuBars open={menuOpen} barColor="bg-white" />
@@ -208,53 +194,48 @@ export function HeaderBar({
           </div>
         </div>
 
-        {/* Hairline electric-green scroll progress indicator */}
+        {/* Hairline Pulse Teal scroll progress indicator */}
         {showBackdrop && !reduceMotion && (
           <motion.div
             aria-hidden="true"
             style={{ scaleX: smoothProgress, transformOrigin: '0% 50%' }}
-            className={`h-[2px] w-full ${onGreen ? 'bg-black/40' : 'bg-[#00E013]'}`}
+            className="h-[2px] w-full bg-[#14B8A6]"
           />
         )}
       </header>
     );
   }
 
-  // Interactive Terminal App Header (optically centered 3-column desktop grid + calm monochrome utility bar)
+  // Interactive Terminal App Header (Obsidian Vault #090D16 + Elevated Slate #111827 + Dead-Center 3-col grid)
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-black/[0.07] bg-white/94 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[#1E293B] bg-[#090D16]/94 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 sm:gap-3">
-          {/* Left Column: Brand -> returns to Landing */}
-          <div className="flex items-center lg:justify-self-start shrink-0">
+          {/* Left Column: Official Dark Mode GLYPH Lockup */}
+          <div className="flex items-center gap-2 lg:justify-self-start shrink-0">
             <motion.button
               type="button"
               whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.96 }}
+              whileTap={{ scale: 0.97 }}
               transition={TACTILE_SPRING}
               onClick={onGoLanding}
-              title="Back to Glyph Landing Page"
-              className="flex items-center gap-2.5 cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E013] rounded-xl"
+              title="Back to GLYPH Landing Page"
+              className="flex items-center gap-2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6] rounded-lg"
             >
-              <img
-                src={`${import.meta.env.BASE_URL}icons/icon.svg`}
-                alt="Glyph"
-                className="w-8 h-8 rounded-[9px]"
-              />
-              <span className="text-sm font-semibold tracking-tight text-black">Glyph</span>
+              <GlyphLockup polarity="dark" iconSize={30} />
               {swReady && (
                 <span
-                  title="Service Worker cached: ready for Airplane Mode"
-                  className="hidden sm:inline-block w-1.5 h-1.5 rounded-full bg-[#00C811]"
+                  title="Service Worker cached: OFFLINE AIR-GAPPED READY"
+                  className="hidden sm:inline-block w-1.5 h-1.5 rounded-full bg-[#10B981]"
                 />
               )}
             </motion.button>
           </div>
 
-          {/* Center Column: Optically Dead-Center 4-Tab Capsule Rail */}
+          {/* Center Column: Optically Dead-Center 4-Tab Elevated Slate Capsule */}
           <nav
             aria-label="Primary terminal navigation"
-            className="hidden md:flex lg:justify-self-center items-center gap-0.5 rounded-full bg-[#F3F4F6] border border-black/[0.06] p-1 h-10"
+            className="hidden md:flex lg:justify-self-center items-center gap-0.5 rounded-full bg-[#111827] border border-[#1E293B] p-1 h-10"
           >
             {TABS.map((tab) => {
               const Icon = tab.icon;
@@ -264,23 +245,19 @@ export function HeaderBar({
                   key={tab.id}
                   type="button"
                   onClick={() => onSelectTab(tab.id)}
-                  className={`relative h-8 inline-flex items-center gap-1.5 rounded-full px-2.5 lg:px-3.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E013] ${
-                    active ? 'text-white' : 'text-[#52525B] hover:text-black'
+                  className={`relative h-8 inline-flex items-center gap-1.5 rounded-full px-2.5 lg:px-3.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6] ${
+                    active ? 'text-[#090D16] font-semibold' : 'text-[#CBD5E1] hover:text-white'
                   }`}
                 >
                   {active && (
                     <motion.span
                       layoutId="glyph-cash-tab-pill"
                       transition={TACTILE_SPRING}
-                      className="absolute inset-0 rounded-full bg-black shadow-[0_2px_6px_rgba(0,0,0,0.18)]"
+                      className="absolute inset-0 rounded-full bg-[#14B8A6]"
                     />
                   )}
                   <span className="relative z-10 inline-flex items-center gap-1.5">
-                    <Icon
-                      size={14}
-                      weight={active ? 'fill' : 'regular'}
-                      className={active ? 'text-[#00E013]' : ''}
-                    />
+                    <Icon size={14} weight={active ? 'fill' : 'regular'} />
                     <span>{tab.label}</span>
                     {tab.id === 'queue' && queuedCount > 0 && (
                       <motion.span
@@ -289,7 +266,7 @@ export function HeaderBar({
                         animate={{ scale: 1 }}
                         transition={TACTILE_SPRING}
                         className={`tabular-mono text-[10px] font-semibold px-1.5 py-0.2 rounded-full ${
-                          active ? 'bg-[#00E013] text-black' : 'bg-black text-white'
+                          active ? 'bg-[#090D16] text-[#14B8A6]' : 'bg-[#14B8A6] text-[#090D16]'
                         }`}
                       >
                         {queuedCount}
@@ -301,7 +278,7 @@ export function HeaderBar({
             })}
           </nav>
 
-          {/* Right Column: Restrained, Uniform-Height Utility Controls + Single Focal Wallet CTA */}
+          {/* Right Column: Uniform-Height Slate Utility Controls + Single Pulse Teal Wallet CTA */}
           <div className="flex items-center lg:justify-self-end gap-1.5 shrink-0">
             <motion.button
               type="button"
@@ -310,15 +287,15 @@ export function HeaderBar({
               onClick={onToggleAirGapLock}
               title={
                 !browserOnline
-                  ? 'OS network is offline'
+                  ? 'OS network is offline — OFFLINE AIR-GAPPED READY'
                   : airGapLocked
                     ? 'Click to disengage Air-Gap Lock'
                     : 'Click to engage Air-Gap Lock (blocks all RPC calls)'
               }
-              className={`h-8 sm:h-9 px-2.5 sm:px-3 rounded-full inline-flex items-center justify-center gap-1.5 text-[11px] font-medium tabular-mono transition-colors cursor-pointer whitespace-nowrap border focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E013] ${
+              className={`h-8 sm:h-9 px-2.5 sm:px-3 rounded-full inline-flex items-center justify-center gap-1.5 text-[11px] font-medium tabular-mono transition-colors cursor-pointer whitespace-nowrap border focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6] ${
                 isOffline
-                  ? 'bg-[#00E013] text-black border-[#00B810]/40 font-semibold'
-                  : 'bg-[#F3F4F6] hover:bg-[#E9EBEF] text-black border-black/[0.07]'
+                  ? 'bg-[#14B8A6] text-[#090D16] border-[#14B8A6] font-semibold'
+                  : 'bg-[#111827] hover:bg-[#1E293B] text-[#CBD5E1] border-[#1E293B]'
               }`}
             >
               {isOffline ? (
@@ -328,7 +305,7 @@ export function HeaderBar({
                 </>
               ) : (
                 <>
-                  <CellSignalFull size={13} className="text-[#00A80E]" />
+                  <CellSignalFull size={13} className="text-[#10B981]" />
                   <span>ONLINE</span>
                 </>
               )}
@@ -345,12 +322,12 @@ export function HeaderBar({
                   ? 'QDay Aevum Testnet (Chain 44005) · Network Settings'
                   : `Local Anvil EVM (Chain ${chainCache.chainId}) · Network Settings`
               }
-              className="group h-8 w-8 sm:h-9 sm:w-9 lg:w-auto lg:px-3 rounded-full bg-[#F3F4F6] hover:bg-[#E9EBEF] border border-black/[0.07] text-black inline-flex items-center justify-center gap-1.5 text-[11px] font-medium tabular-mono transition-colors cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E013]"
+              className="group h-8 w-8 sm:h-9 sm:w-9 lg:w-auto lg:px-3 rounded-full bg-[#111827] hover:bg-[#1E293B] border border-[#1E293B] text-[#CBD5E1] hover:text-white inline-flex items-center justify-center gap-1.5 text-[11px] font-medium tabular-mono transition-colors cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6]"
             >
               <GearSix
                 size={14}
                 weight="bold"
-                className="text-[#00A30E] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:rotate-90 shrink-0"
+                className="text-[#14B8A6] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:rotate-90 shrink-0"
               />
               <span className="hidden lg:inline">
                 {chainCache.networkKey === 'qday_aevum' ? 'QDay' : 'Anvil'}
@@ -369,16 +346,16 @@ export function HeaderBar({
                     ? 'Manage connected Web3 wallet or fund Pocket Key'
                     : 'Connect any EVM Web3 wallet or fund Pocket Key via QR'
                 }
-                className={`h-8 sm:h-9 px-2.5 sm:px-3.5 rounded-full inline-flex items-center justify-center gap-1.5 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer whitespace-nowrap border focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E013] ${
+                className={`h-8 sm:h-9 px-2.5 sm:px-3.5 rounded-full inline-flex items-center justify-center gap-1.5 text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap border focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6] ${
                   walletAddress
-                    ? 'bg-[#00E013]/14 hover:bg-[#00E013]/22 border-[#00E013]/45 text-black'
-                    : 'bg-black hover:bg-[#1B1C20] border-black text-white'
+                    ? 'bg-[#10B981]/14 hover:bg-[#10B981]/22 border-[#10B981]/45 text-[#D1FAE5]'
+                    : 'bg-[#14B8A6] hover:bg-[#0F766E] border-[#14B8A6] hover:border-[#0F766E] text-[#090D16] hover:text-white'
                 }`}
               >
                 <PlugsConnected
                   size={14}
                   weight="bold"
-                  className={walletAddress ? 'text-[#008A0C]' : 'text-[#00E013]'}
+                  className={walletAddress ? 'text-[#10B981]' : ''}
                 />
                 {walletAddress ? (
                   <>
@@ -404,18 +381,18 @@ export function HeaderBar({
               transition={TACTILE_SPRING}
               onClick={onOpenMenu}
               aria-label="Open navigation menu"
-              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-[#F3F4F6] hover:bg-[#E9EBEF] border border-black/[0.07] text-black flex items-center justify-center transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E013]"
+              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-[#111827] hover:bg-[#1E293B] border border-[#1E293B] text-[#CBD5E1] flex items-center justify-center transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6]"
             >
-              <MorphingMenuBars open={menuOpen} barColor="bg-black" />
+              <MorphingMenuBars open={menuOpen} barColor="bg-[#CBD5E1]" />
             </motion.button>
           </div>
         </div>
       </header>
 
-      {/* Mobile bottom Cash-App navigation dock */}
+      {/* Mobile bottom navigation dock (Obsidian Vault + Pulse Teal active capsule) */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-black/[0.08] bg-white/95 backdrop-blur-md shadow-[0_-8px_24px_rgba(0,0,0,0.06)] px-2.5 pb-[env(safe-area-inset-bottom)]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[#1E293B] bg-[#090D16]/96 backdrop-blur-md shadow-[0_-8px_24px_rgba(0,0,0,0.55)] px-2.5 pb-[env(safe-area-inset-bottom)]"
       >
         <div className="grid grid-cols-4 gap-1.5 py-2">
           {TABS.map((tab) => {
@@ -426,27 +403,23 @@ export function HeaderBar({
                 key={tab.id}
                 type="button"
                 onClick={() => onSelectTab(tab.id)}
-                className={`relative flex flex-col items-center justify-center gap-0.5 rounded-2xl py-2 text-[11px] font-medium transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E013] ${
-                  active ? 'text-white font-semibold' : 'text-[#52525B]'
+                className={`relative flex flex-col items-center justify-center gap-0.5 rounded-2xl py-2 text-[11px] font-medium transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6] ${
+                  active ? 'text-[#090D16] font-semibold' : 'text-[#CBD5E1]'
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="glyph-mobile-dock-pill"
                     transition={TACTILE_SPRING}
-                    className="absolute inset-0 rounded-2xl bg-black shadow-[0_6px_16px_-6px_rgba(0,0,0,0.45)]"
+                    className="absolute inset-0 rounded-2xl bg-[#14B8A6]"
                   />
                 )}
                 <div className="relative z-10">
-                  <Icon
-                    size={18}
-                    weight={active ? 'fill' : 'regular'}
-                    className={active ? 'text-[#00E013]' : ''}
-                  />
+                  <Icon size={18} weight={active ? 'fill' : 'regular'} />
                   {tab.id === 'queue' && queuedCount > 0 && (
                     <span
                       className={`absolute -top-1 -right-2.5 min-w-[16px] h-4 px-1 rounded-full text-[10px] font-bold tabular-mono flex items-center justify-center ${
-                        active ? 'bg-[#00E013] text-black' : 'bg-black text-[#00E013]'
+                        active ? 'bg-[#090D16] text-[#14B8A6]' : 'bg-[#14B8A6] text-[#090D16]'
                       }`}
                     >
                       {queuedCount}

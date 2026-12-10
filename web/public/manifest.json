@@ -1,13 +1,13 @@
 {
-  "name": "Glyph — Air-Gapped Offline tUSD8 Payments",
-  "short_name": "Glyph",
-  "description": "Zero-internet, zero-gas, zero-approve offline tUSD8 payments via 186-byte EIP-3009 QR codes on QDay Aevum.",
+  "name": "GLYPH — Zero Internet. Zero Gas. Zero Doubt.",
+  "short_name": "GLYPH",
+  "description": "Air-gapped offline tUSD8 payments via 186-byte EIP-3009 QR codes on QDay Aevum.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#000000",
-  "theme_color": "#00E013",
+  "background_color": "#090D16",
+  "theme_color": "#090D16",
   "categories": ["finance", "utilities"],
   "icons": [
     {

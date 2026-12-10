@@ -27,6 +27,7 @@ import {
   Stack,
 } from '@phosphor-icons/react';
 import type { HeaderSurfaceTone, TabId } from './HeaderBar';
+import { GlyphLockup } from './GlyphLogo';
 import { QDAY_AEVUM_TESTNET, explorerAddressUrl, explorerTxUrl } from '../lib/networks';
 import type {
   ChainCacheRecord,
@@ -164,7 +165,7 @@ function PixelZeroGasMatrix() {
                     damping: 22,
                     delay: waveDelay,
                   }}
-                  className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-[2.5px] bg-black group-hover:bg-[#00B810] transition-colors duration-300"
+                  className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-[2.5px] bg-[#090D16] group-hover:bg-[#14B8A6] transition-colors duration-300"
                 />
               ) : (
                 <span key={`${rIdx}-${cIdx}`} className="w-2 h-2 sm:w-2.5 sm:h-2.5" />
@@ -196,7 +197,7 @@ function AnimatedVerificationRing() {
           transition={{ duration: 0.9, ease: CASH_EASE }}
           className="pointer-events-none absolute inset-4 rounded-full"
           style={{
-            background: 'radial-gradient(circle, rgba(0,224,19,0.22) 0%, rgba(0,224,19,0) 70%)',
+            background: 'radial-gradient(circle, rgba(16,185,129,0.22) 0%, rgba(16,185,129,0) 70%)',
           }}
         />
         <svg className="w-full h-full -rotate-90 relative z-10" viewBox="0 0 120 120">
@@ -205,7 +206,7 @@ function AnimatedVerificationRing() {
             cy="60"
             r="50"
             fill="none"
-            stroke="rgba(255,255,255,0.12)"
+            stroke="#1E293B"
             strokeWidth="6"
           />
           <motion.circle
@@ -213,7 +214,7 @@ function AnimatedVerificationRing() {
             cy="60"
             r="50"
             fill="none"
-            stroke="#00E013"
+            stroke="#10B981"
             strokeWidth="6"
             strokeLinecap="round"
             initial={reduceMotion ? false : { pathLength: 0, opacity: 0.25 }}
@@ -222,10 +223,10 @@ function AnimatedVerificationRing() {
           />
         </svg>
         <div className="absolute inset-0 z-10 flex flex-col items-center justify-center text-center">
-          <span className="text-3xl font-semibold tabular-sans text-white">
+          <span className="font-display text-3xl font-semibold tabular-sans text-white">
             <AnimatedCounter to={13} duration={1.15} /> / 13
           </span>
-          <span className="text-[11px] text-white/60 mt-0.5">Foundry + QDay Fork</span>
+          <span className="text-[11px] text-[#CBD5E1]/70 mt-0.5">Foundry + QDay Fork</span>
         </div>
       </div>
     </div>
@@ -356,7 +357,7 @@ export function LandingPage({
       errorCorrectionLevel: 'M',
       margin: 1,
       width: 220,
-      color: { dark: '#000000', light: '#FFFFFF' },
+      color: { dark: '#090D16', light: '#FFFFFF' },
     })
       .then((url) => {
         if (active) setLiveQrDataUrl(url);
@@ -367,14 +368,14 @@ export function LandingPage({
     };
   }, [liveCrypto?.glyphString]);
 
-  // Render real scannable PWA install QR in footer
+  // Render real scannable PWA install QR in footer (dark modules on Pure White quiet zone)
   useEffect(() => {
     let active = true;
     QRCode.toDataURL(LIVE_PWA_URL, {
       errorCorrectionLevel: 'M',
       margin: 1,
       width: 480,
-      color: { dark: '#FFFFFF', light: '#000000' },
+      color: { dark: '#090D16', light: '#FFFFFF' },
     })
       .then((url) => {
         if (active) setFooterQrDataUrl(url);
@@ -439,7 +440,7 @@ export function LandingPage({
           return;
         }
       }
-      onSurfaceToneChange('green');
+      onSurfaceToneChange('dark');
     };
 
     updateTone();
@@ -462,20 +463,28 @@ export function LandingPage({
     }
   };
 
-  const base = import.meta.env.BASE_URL;
   const isQday = chainCache.networkKey === 'qday_aevum';
   const localRecordsCount = queuedItems.length + signedOutbox.length;
 
   return (
-    <div className="w-full overflow-x-clip">
+    <div className="w-full overflow-x-clip bg-[#090D16]">
       {/* =========================================================================
-          SECTION 1: FULL-BLEED ELECTRIC GREEN HERO (100% Real Device & Live Crypto)
+          SECTION 1: OBSIDIAN VAULT HERO (100% Real Device & Live Crypto)
          ========================================================================= */}
       <section
-        ref={registerSection(0, 'green', heroSectionRef)}
-        className="relative min-h-[100dvh] bg-[#00E013] text-black pt-20 pb-10 px-5 sm:px-8 flex items-center"
+        ref={registerSection(0, 'dark', heroSectionRef)}
+        className="relative min-h-[100dvh] bg-[#090D16] text-white pt-20 pb-10 px-5 sm:px-8 flex items-center overflow-hidden"
       >
-        <div className="w-full max-w-[1320px] mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-8 items-center">
+        {/* Subtle top-center Pulse Teal architectural studio sheen */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(ellipse 68% 54% at 50% 24%, rgba(20, 184, 166, 0.13) 0%, rgba(15, 118, 110, 0.04) 45%, rgba(9, 13, 22, 0) 75%)',
+          }}
+        />
+        <div className="relative z-10 w-full max-w-[1320px] mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-8 items-center">
           {/* Left Column: Masked Line-by-Line Display Headline */}
           <motion.div
             style={reduceMotion ? undefined : { y: heroTextY }}
@@ -485,8 +494,8 @@ export function LandingPage({
               as="h1"
               immediate
               delay={0.04}
-              lines={['The way offline', 'money should work']}
-              className="cash-display text-[40px] md:text-[38px] lg:text-[50px] xl:text-[56px] text-black"
+              lines={['Zero Internet.', 'Zero Gas.', 'Zero Doubt.']}
+              className="cash-display text-[40px] md:text-[38px] lg:text-[50px] xl:text-[56px] text-white"
             />
           </motion.div>
 
@@ -500,15 +509,15 @@ export function LandingPage({
           >
             <InteractiveTiltStage
               maxTilt={6}
-              glareTone="light"
+              glareTone="green"
               className="w-full max-w-[280px] lg:max-w-[308px]"
             >
-              <div className="relative rounded-[42px] bg-black/[0.06] p-1.5 ring-1 ring-black/10 shadow-[0_30px_70px_rgba(0,0,0,0.18)]">
-                <div className="relative rounded-[36px] bg-white p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
+              <div className="relative rounded-[42px] bg-[#1E293B]/65 p-1.5 ring-1 ring-[#CBD5E1]/15 shadow-[0_32px_80px_rgba(0,0,0,0.68)]">
+                <div className="relative rounded-[36px] bg-[#111827] border border-[#1E293B] p-3.5 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
                   {/* Live Device Clock & Real Connectivity Pill */}
-                  <div className="flex items-center justify-between px-3 pt-1 pb-3 text-[11px] font-semibold text-black">
+                  <div className="flex items-center justify-between px-3 pt-1 pb-3 text-[11px] font-semibold text-[#CBD5E1]">
                     <span className="tabular-mono">{clockLabel}</span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-black text-[#00E013] px-2 py-0.5 text-[10px] font-medium tabular-mono">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#090D16] border border-[#1E293B] text-[#14B8A6] px-2 py-0.5 text-[10px] font-medium tabular-mono">
                       <AirplaneTilt size={11} weight="fill" />
                       <span>
                         {isOffline
@@ -521,7 +530,7 @@ export function LandingPage({
                   </div>
 
                   {/* Spring Sliding Capsule Pill Toggle */}
-                  <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#F2F3F4] p-1 mb-2.5">
+                  <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#090D16] border border-[#1E293B] p-1 mb-2.5">
                     {(
                       [
                         { idx: 0 as const, label: 'Pocket Key' },
@@ -535,14 +544,14 @@ export function LandingPage({
                           type="button"
                           onClick={() => setHeroScreen(opt.idx)}
                           className={`relative rounded-full py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                            active ? 'text-white' : 'text-black/75 hover:text-black'
+                            active ? 'text-[#090D16] font-semibold' : 'text-[#CBD5E1] hover:text-white'
                           }`}
                         >
                           {active && (
                             <motion.span
                               layoutId="hero-phone-mode-pill"
                               transition={TACTILE_SPRING}
-                              className="absolute inset-0 rounded-full bg-black"
+                              className="absolute inset-0 rounded-full bg-[#14B8A6]"
                             />
                           )}
                           <span className="relative z-10">{opt.label}</span>
@@ -564,38 +573,38 @@ export function LandingPage({
                           className="flex flex-col gap-2.5"
                         >
                           {/* Real Offline / Service Worker Capability Bar */}
-                          <div className="rounded-2xl bg-[#F5F6F7] px-3.5 py-2.5">
+                          <div className="rounded-2xl bg-[#090D16] border border-[#1E293B] px-3.5 py-2.5">
                             <div className="flex items-center justify-between text-[11px] mb-1.5">
-                              <span className="inline-flex items-center gap-1.5 font-medium text-black">
+                              <span className="inline-flex items-center gap-1.5 font-medium text-white">
                                 <span className="relative flex h-2 w-2">
-                                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#00E013] opacity-75" />
-                                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#00C811]" />
+                                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#10B981] opacity-75" />
+                                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#10B981]" />
                                 </span>
-                                {swReady ? 'PWA Cached · Offline' : 'Local Signer Ready'}
+                                {swReady ? 'OFFLINE AIR-GAPPED READY' : 'Local Signer Ready'}
                               </span>
-                              <span className="tabular-mono text-black/55">0 RPC</span>
+                              <span className="tabular-mono text-[#64748B]">0 RPC</span>
                             </div>
-                            <div className="h-1.5 w-full rounded-full bg-black/10 overflow-hidden">
+                            <div className="h-1.5 w-full rounded-full bg-[#1E293B] overflow-hidden">
                               <motion.div
                                 initial={reduceMotion ? false : { scaleX: 0 }}
                                 animate={{ scaleX: 1 }}
                                 transition={{ duration: 0.85, ease: CASH_EASE, delay: 0.12 }}
                                 style={{ transformOrigin: 'left center' }}
-                                className="h-full w-full rounded-full bg-[#00E013]"
+                                className="h-full w-full rounded-full bg-[#14B8A6]"
                               />
                             </div>
                           </div>
 
                           {/* Real Pocket Key Balance on This Device */}
-                          <div className="rounded-2xl bg-[#F5F6F7] p-3.5 flex items-center justify-between">
+                          <div className="rounded-2xl bg-[#090D16] border border-[#1E293B] p-3.5 flex items-center justify-between">
                             <div className="min-w-0">
-                              <div className="text-[11px] text-black/55 font-medium tabular-mono whitespace-nowrap">
+                              <div className="text-[11px] text-[#CBD5E1]/75 font-medium tabular-mono whitespace-nowrap">
                                 Pocket · {shortHex(pocketAddress, 4, 3)}
                               </div>
-                              <div className="text-2xl font-semibold tabular-sans tracking-tight text-black mt-0.5">
+                              <div className="font-display text-2xl font-semibold tabular-sans tracking-tight text-white mt-0.5">
                                 {formatTokenAmount(availableBalance, chainCache.decimals)}
                               </div>
-                              <div className="text-[11px] text-black/55 mt-0.5 tabular-mono">
+                              <div className="text-[11px] text-[#64748B] mt-0.5 tabular-mono">
                                 {chainCache.symbol}
                                 {offlineSpent > 0n
                                   ? ` · ${formatTokenAmount(offlineSpent, chainCache.decimals)} spent`
@@ -605,15 +614,15 @@ export function LandingPage({
                             <motion.div
                               whileHover={reduceMotion ? undefined : { rotate: 12, scale: 1.06 }}
                               transition={TACTILE_SPRING}
-                              className="w-11 h-11 rounded-full border-2 border-[#00E013] flex items-center justify-center text-black font-semibold text-xs tabular-mono shrink-0"
+                              className="w-11 h-11 rounded-full border-2 border-[#14B8A6] bg-[#14B8A6]/10 flex items-center justify-center text-[#14B8A6] font-semibold text-xs tabular-mono shrink-0"
                             >
                               $8
                             </motion.div>
                           </div>
 
                           {/* Real Local Activity OR Real Verified QDay Settlements */}
-                          <div className="rounded-2xl bg-[#F5F6F7] p-3.5 flex flex-col gap-2">
-                            <div className="flex items-center justify-between text-[11px] font-medium text-black/55">
+                          <div className="rounded-2xl bg-[#090D16] border border-[#1E293B] p-3.5 flex flex-col gap-2">
+                            <div className="flex items-center justify-between text-[11px] font-medium text-[#64748B]">
                               <span>
                                 {localRecordsCount > 0 ? 'This Device Activity' : 'Live QDay Proofs'}
                               </span>
@@ -628,17 +637,17 @@ export function LandingPage({
                                   key={item.commitmentNonce}
                                   className="flex items-center justify-between text-xs gap-2"
                                 >
-                                  <span className="inline-flex items-center gap-1.5 font-medium text-black truncate">
+                                  <span className="inline-flex items-center gap-1.5 font-medium text-white truncate">
                                     <CheckCircle
                                       size={14}
                                       weight="fill"
-                                      className="text-[#00C811] shrink-0"
+                                      className="text-[#10B981] shrink-0"
                                     />
                                     <span className="truncate">
                                       {item.memo || shortHex(item.commitmentNonce, 5, 4)}
                                     </span>
                                   </span>
-                                  <span className="tabular-mono font-medium shrink-0">
+                                  <span className="tabular-mono font-medium text-[#CBD5E1] shrink-0">
                                     {formatTokenAmount(
                                       BigInt(item.payload.amount),
                                       chainCache.decimals
@@ -652,17 +661,17 @@ export function LandingPage({
                                   key={item.commitmentNonce}
                                   className="flex items-center justify-between text-xs gap-2"
                                 >
-                                  <span className="inline-flex items-center gap-1.5 font-medium text-black truncate">
+                                  <span className="inline-flex items-center gap-1.5 font-medium text-white truncate">
                                     <CheckCircle
                                       size={14}
                                       weight="fill"
-                                      className="text-[#00C811] shrink-0"
+                                      className="text-[#10B981] shrink-0"
                                     />
                                     <span className="truncate">
                                       {item.memo || shortHex(item.commitmentNonce, 5, 4)}
                                     </span>
                                   </span>
-                                  <span className="tabular-mono font-medium shrink-0">
+                                  <span className="tabular-mono font-medium text-[#CBD5E1] shrink-0">
                                     {formatTokenAmount(
                                       BigInt(item.payload.amount),
                                       chainCache.decimals
@@ -676,45 +685,49 @@ export function LandingPage({
                                   href={explorerTxUrl(QDAY_AEVUM_TESTNET.explorerUrl, SINGLE_SETTLE_TX)}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="flex items-center justify-between text-xs hover:text-[#008A0C] transition-colors"
+                                  className="flex items-center justify-between text-xs text-white hover:text-[#14B8A6] transition-colors"
                                 >
                                   <span className="inline-flex items-center gap-1.5 font-medium">
-                                    <CheckCircle size={14} weight="fill" className="text-[#00C811]" />
+                                    <CheckCircle size={14} weight="fill" className="text-[#10B981]" />
                                     <span>settleGlyph</span>
                                   </span>
-                                  <span className="tabular-mono font-medium">0.20 tUSD8</span>
+                                  <span className="tabular-mono font-medium text-[#CBD5E1]">
+                                    0.20 tUSD8
+                                  </span>
                                 </a>
                                 <a
                                   href={explorerTxUrl(QDAY_AEVUM_TESTNET.explorerUrl, BATCH_PROOF_TX)}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="flex items-center justify-between text-xs hover:text-[#008A0C] transition-colors"
+                                  className="flex items-center justify-between text-xs text-white hover:text-[#14B8A6] transition-colors"
                                 >
                                   <span className="inline-flex items-center gap-1.5 font-medium">
-                                    <CheckCircle size={14} weight="fill" className="text-[#00C811]" />
+                                    <CheckCircle size={14} weight="fill" className="text-[#10B981]" />
                                     <span>settleBatch</span>
                                   </span>
-                                  <span className="tabular-mono font-medium">2 ok · 1 safe</span>
+                                  <span className="tabular-mono font-medium text-[#CBD5E1]">
+                                    2 ok · 1 safe
+                                  </span>
                                 </a>
                               </>
                             )}
                           </div>
 
                           {/* Real Measured Browser EIP-712 Latency & Packet Size */}
-                          <div className="rounded-2xl bg-black text-white p-3.5 flex items-center justify-between gap-2">
+                          <div className="rounded-2xl bg-[#090D16] border border-[#1E293B] text-white p-3.5 flex items-center justify-between gap-2">
                             <div className="min-w-0">
-                              <div className="text-[11px] text-white/60">
+                              <div className="text-[11px] text-[#64748B]">
                                 {liveCrypto?.signingLatencyMs !== null && liveCrypto
                                   ? 'Measured Local Sign'
                                   : 'Verified Router'}
                               </div>
-                              <div className="text-sm sm:text-base font-medium tabular-mono text-[#00E013] truncate">
+                              <div className="text-sm sm:text-base font-medium tabular-mono text-[#14B8A6] truncate">
                                 {liveCrypto?.signingLatencyMs !== null && liveCrypto
                                   ? `${liveCrypto.signingLatencyMs} ms`
                                   : shortHex(chainCache.routerAddress, 5, 4)}
                               </div>
                             </div>
-                            <span className="text-[11px] tabular-mono px-2.5 py-1 rounded-full bg-white/10 text-white shrink-0 whitespace-nowrap">
+                            <span className="text-[11px] tabular-mono px-2.5 py-1 rounded-full bg-[#111827] border border-[#1E293B] text-[#CBD5E1] shrink-0 whitespace-nowrap">
                               {GLYPH_BYTE_LENGTH} B
                             </span>
                           </div>
@@ -728,29 +741,30 @@ export function LandingPage({
                           transition={{ duration: 0.34, ease: CASH_EASE }}
                           className="flex flex-col gap-2.5"
                         >
-                          <div className="rounded-2xl bg-black text-white p-3.5 flex flex-col items-center gap-2.5">
+                          <div className="rounded-2xl bg-[#090D16] border border-[#1E293B] text-white p-3.5 flex flex-col items-center gap-2.5">
                             <div className="w-full flex items-center justify-between text-[11px]">
-                              <span className="text-white/75 font-medium">
+                              <span className="text-[#CBD5E1] font-medium">
                                 {liveCrypto?.source === 'device'
                                   ? 'Your Signed glyph1:'
                                   : 'Live EIP-712 glyph1:'}
                               </span>
-                              <span className="tabular-mono text-[#00E013]">
+                              <span className="tabular-mono text-[#14B8A6]">
                                 {liveCrypto ? `${liveCrypto.glyphString.length} ch` : 'EC Level M'}
                               </span>
                             </div>
-                            <div className="relative bg-white p-2.5 rounded-xl overflow-hidden">
+                            {/* Pure White #FFFFFF 16px (p-4) QR Quiet Zone */}
+                            <div className="relative bg-white p-4 rounded-2xl overflow-hidden">
                               {liveQrDataUrl ? (
                                 <img
                                   src={liveQrDataUrl}
                                   alt="Live EIP-712 signed 186-byte glyph1 QR code"
-                                  width={168}
-                                  height={168}
-                                  className="w-[168px] h-[168px] block"
+                                  width={156}
+                                  height={156}
+                                  className="w-[156px] h-[156px] block"
                                   style={{ imageRendering: 'pixelated' }}
                                 />
                               ) : (
-                                <div className="w-[168px] h-[168px] bg-[#F5F6F7] rounded flex items-center justify-center text-[11px] tabular-mono text-black/50">
+                                <div className="w-[156px] h-[156px] bg-[#F1F5F9] rounded flex items-center justify-center text-[11px] tabular-mono text-[#64748B]">
                                   Signing locally...
                                 </div>
                               )}
@@ -758,30 +772,30 @@ export function LandingPage({
                                 <motion.div
                                   aria-hidden="true"
                                   initial={{ y: -8 }}
-                                  animate={{ y: 180 }}
+                                  animate={{ y: 184 }}
                                   transition={{
                                     duration: 2.1,
                                     repeat: Infinity,
                                     repeatType: 'reverse',
                                     ease: 'easeInOut',
                                   }}
-                                  className="pointer-events-none absolute inset-x-1 top-0 h-[2px] bg-[#00E013] shadow-[0_0_12px_2px_rgba(0,224,19,0.85)]"
+                                  className="pointer-events-none absolute inset-x-2 top-0 h-[2px] bg-[#14B8A6] shadow-[0_0_12px_2px_rgba(20,184,166,0.8)]"
                                 />
                               )}
                             </div>
-                            <div className="w-full flex items-center justify-between text-[11px] tabular-mono text-white/75 pt-0.5">
+                            <div className="w-full flex items-center justify-between text-[11px] tabular-mono text-[#CBD5E1] pt-0.5">
                               <span>
                                 {liveCrypto
                                   ? `${liveCrypto.amountFormatted} ${liveCrypto.symbol}`
                                   : '0.20 tUSD8'}
                               </span>
-                              <span className="text-[#00E013]">186 B · 0 gas</span>
+                              <span className="text-[#14B8A6]">186 B · 0 gas</span>
                             </div>
                           </div>
 
-                          <div className="rounded-2xl bg-[#F5F6F7] px-3.5 py-3 flex items-center justify-between">
-                            <div className="text-xs font-medium text-black">Commitment Nonce</div>
-                            <span className="text-[11px] tabular-mono text-black/65">
+                          <div className="rounded-2xl bg-[#090D16] border border-[#1E293B] px-3.5 py-3 flex items-center justify-between">
+                            <div className="text-xs font-medium text-white">Commitment Nonce</div>
+                            <span className="text-[11px] tabular-mono text-[#CBD5E1]">
                               {liveCrypto ? shortHex(liveCrypto.commitmentNonce, 6, 4) : 'Computing...'}
                             </span>
                           </div>
@@ -790,7 +804,7 @@ export function LandingPage({
                     </AnimatePresence>
                   </div>
 
-                  {/* Cash App circular pause/play motion toggle */}
+                  {/* Tactile circular pause/play motion toggle */}
                   <motion.button
                     type="button"
                     whileHover={{ scale: 1.1 }}
@@ -798,7 +812,7 @@ export function LandingPage({
                     transition={TACTILE_SPRING}
                     onClick={() => setHeroMotionPlaying((v) => !v)}
                     aria-label={heroMotionPlaying ? 'Pause hero preview' : 'Play hero preview'}
-                    className="absolute -bottom-3 -right-3 z-30 w-8 h-8 rounded-full bg-white border border-black/15 text-black shadow-md flex items-center justify-center cursor-pointer"
+                    className="absolute -bottom-3 -right-3 z-30 w-8 h-8 rounded-full bg-[#111827] border border-[#1E293B] hover:border-[#14B8A6] text-white hover:text-[#14B8A6] shadow-lg flex items-center justify-center cursor-pointer transition-colors"
                   >
                     {heroMotionPlaying ? (
                       <Pause size={12} weight="fill" />
@@ -811,7 +825,7 @@ export function LandingPage({
             </InteractiveTiltStage>
           </motion.div>
 
-          {/* Right Column: Concise Subtext + Kinetic Button-in-Button CTA */}
+          {/* Right Column: Concise Subtext + Pulse Teal Kinetic CTA */}
           <motion.div
             style={reduceMotion ? undefined : { y: heroTextY }}
             initial={reduceMotion ? false : { opacity: 0, y: 18 }}
@@ -819,11 +833,11 @@ export function LandingPage({
             transition={{ duration: 0.72, ease: CASH_EASE, delay: 0.18 }}
             className="md:col-span-4 order-2 md:order-3 flex flex-col items-start gap-5 md:max-w-[320px] md:justify-self-end will-change-transform"
           >
-            <p className="text-[15px] leading-relaxed text-black/85">
+            <p className="text-[15px] leading-relaxed text-[#CBD5E1]">
               Sign tUSD8 payments in full Airplane Mode with zero gas and zero approve, then settle
               instantly on QDay Aevum.
             </p>
-            <KineticPillButton variant="white" onClick={() => onOpenApp('pay')}>
+            <KineticPillButton variant="green" onClick={() => onOpenApp('pay')}>
               Open App
             </KineticPillButton>
           </motion.div>
@@ -831,20 +845,20 @@ export function LandingPage({
       </section>
 
       {/* =========================================================================
-          SECTION 2: PURE WHITE CENTERPIECE (Real Live verifyGlyphOffline() Output)
+          SECTION 2: PURE WHITE LIGHT-MODE CONTRAST CENTERPIECE (Live verifyGlyphOffline)
          ========================================================================= */}
       <section
         id="protocol"
         ref={registerSection(1, 'light', verifySectionRef)}
-        className="relative min-h-[82dvh] scroll-mt-16 bg-white text-black py-16 md:py-28 px-5 sm:px-8 flex flex-col justify-center"
+        className="relative min-h-[82dvh] scroll-mt-16 bg-white text-[#090D16] py-16 md:py-28 px-5 sm:px-8 flex flex-col justify-center"
       >
         <div className="w-full max-w-[1320px] mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
-          {/* Left Masked Display Headline */}
+          {/* Left Masked Display Headline (Official Short-Form Tagline) */}
           <div className="md:col-span-4 relative z-10">
             <MaskedHeadline
               as="h2"
-              lines={['Sign, scan, and', 'verify with zero', 'internet']}
-              className="cash-display text-[36px] md:text-[36px] lg:text-[46px] text-black"
+              lines={['Pay offline.', 'Verified', 'anywhere.']}
+              className="cash-display text-[36px] md:text-[36px] lg:text-[46px] text-[#090D16]"
             />
           </div>
 
@@ -862,7 +876,7 @@ export function LandingPage({
                 className="w-full h-full rounded-full"
                 style={{
                   background:
-                    'radial-gradient(circle, rgba(0,224,19,0.16) 0%, rgba(0,224,19,0.05) 46%, rgba(255,255,255,0) 70%)',
+                    'radial-gradient(circle, rgba(20,184,166,0.16) 0%, rgba(16,185,129,0.06) 46%, rgba(255,255,255,0) 70%)',
                 }}
               />
             </motion.div>
@@ -872,12 +886,12 @@ export function LandingPage({
               glareTone="green"
               className="w-full max-w-[300px]"
             >
-              <div className="relative rounded-[42px] bg-black/[0.04] p-1.5 ring-1 ring-black/[0.07] shadow-[0_28px_64px_rgba(0,0,0,0.10)]">
+              <div className="relative rounded-[42px] bg-[#090D16]/[0.05] p-1.5 ring-1 ring-[#090D16]/[0.08] shadow-[0_28px_64px_rgba(9,13,22,0.12)]">
                 <div className="relative rounded-[36px] bg-white overflow-hidden">
-                  <div className="bg-gradient-to-b from-[#07260B] via-[#0B3B12] to-[#0A0A0A] text-white px-5 pt-5 pb-7">
-                    <div className="flex items-center justify-between text-[11px] text-white/75 mb-4">
-                      <span className="font-semibold">Live POS Verify</span>
-                      <span className="tabular-mono text-[#00E013]">
+                  <div className="bg-gradient-to-b from-[#0F766E] via-[#0B3B3A] to-[#090D16] text-white px-5 pt-5 pb-7">
+                    <div className="flex items-center justify-between text-[11px] text-[#CBD5E1] mb-4">
+                      <span className="font-semibold text-white">Live POS Verify</span>
+                      <span className="tabular-mono text-[#14B8A6]">
                         {liveCrypto
                           ? `${liveCrypto.verification.verifiedLatencyMs} ms · 0 RPC`
                           : '0 RPC'}
@@ -887,7 +901,7 @@ export function LandingPage({
                       <span className="text-xs font-medium truncate">
                         {liveCrypto ? shortHex(liveCrypto.commitmentNonce, 6, 4) : 'EIP-3009 Nonce'}
                       </span>
-                      <span className="tabular-mono text-[11px] text-[#00E013] shrink-0">
+                      <span className="tabular-mono text-[11px] text-[#14B8A6] shrink-0">
                         EIP-712
                       </span>
                     </div>
@@ -896,14 +910,14 @@ export function LandingPage({
                   {/* Live Cryptographic Check Output from verifyGlyphOffline() */}
                   <div className="-mt-4 rounded-t-[24px] bg-white px-5 pt-5 pb-6 flex flex-col gap-3.5">
                     <div>
-                      <div className="text-[11px] text-black/50">
+                      <div className="text-[11px] text-[#64748B]">
                         {liveCrypto?.source === 'device'
                           ? 'Latest glyph signed on this device'
                           : 'Live local EIP-712 check (QDay domain)'}
                       </div>
-                      <div className="text-3xl font-semibold tabular-sans tracking-tight text-black">
+                      <div className="font-display text-3xl font-semibold tabular-sans tracking-tight text-[#090D16]">
                         {liveCrypto ? liveCrypto.amountFormatted : '0.20'}{' '}
-                        <span className="text-sm font-medium text-black/50">
+                        <span className="text-sm font-medium text-[#64748B]">
                           {liveCrypto ? liveCrypto.symbol : 'tUSD8'}
                         </span>
                       </div>
@@ -917,13 +931,13 @@ export function LandingPage({
                       className={`relative overflow-hidden rounded-2xl border px-3.5 py-2.5 flex items-center gap-2 text-xs font-semibold ${
                         liveCrypto?.verification.valid === false
                           ? 'bg-[#FEE2E2] border-[#EF4444]/40 text-[#991B1B]'
-                          : 'bg-[#00E013]/15 border-[#00E013]/45 text-black'
+                          : 'bg-[#10B981]/15 border-[#10B981]/45 text-[#090D16]'
                       }`}
                     >
                       {liveCrypto?.verification.valid === false ? (
                         <ShieldWarning size={17} weight="fill" className="text-[#DC2626] shrink-0" />
                       ) : (
-                        <ShieldCheck size={17} weight="fill" className="text-[#00B810] shrink-0" />
+                        <ShieldCheck size={17} weight="fill" className="text-[#10B981] shrink-0" />
                       )}
                       <span>
                         {liveCrypto?.verification.valid === false
@@ -972,12 +986,12 @@ export function LandingPage({
                             damping: 24,
                             delay: 0.12 + idx * 0.06,
                           }}
-                          className="rounded-xl bg-[#F5F6F7] px-2.5 py-2 flex items-center gap-1.5"
+                          className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-2.5 py-2 flex items-center gap-1.5 text-[#090D16]"
                         >
                           <Check
                             size={12}
                             weight="bold"
-                            className={chk.ok ? 'text-[#00B810]' : 'text-[#DC2626]'}
+                            className={chk.ok ? 'text-[#10B981]' : 'text-[#DC2626]'}
                           />
                           <span>{chk.label}</span>
                         </motion.div>
@@ -997,7 +1011,7 @@ export function LandingPage({
             transition={{ duration: 0.65, ease: CASH_EASE, delay: 0.1 }}
             className="md:col-span-4 relative z-10 flex flex-col items-start gap-5 md:max-w-[330px] md:justify-self-end"
           >
-            <p className="text-[15px] leading-relaxed text-[#4B5563]">
+            <p className="text-[15px] leading-relaxed text-[#475569]">
               Every payment binds merchant address, relayer fee ceiling, memo hash, and 128-bit salt
               into one EIP-3009 commitment nonce. No relayer can tamper with terms.
             </p>
@@ -1015,7 +1029,7 @@ export function LandingPage({
             )}
             target="_blank"
             rel="noreferrer"
-            className="text-[11px] tabular-mono text-black/50 hover:text-black underline underline-offset-2 transition-colors leading-relaxed inline-block"
+            className="text-[11px] tabular-mono text-[#64748B] hover:text-[#0F766E] underline underline-offset-2 transition-colors leading-relaxed inline-block"
           >
             *GlyphRouter {shortHex(QDAY_AEVUM_TESTNET.routerAddress, 6, 4)} · Verified on QDay Aevum
             Block {QDAY_AEVUM_TESTNET.deployBlock}
@@ -1024,11 +1038,11 @@ export function LandingPage({
       </section>
 
       {/* =========================================================================
-          SECTION 3: PURE BLACK PROTOCOL ARCHITECTURE DECK (Real 186-Byte Spec & Contracts)
+          SECTION 3: OBSIDIAN VAULT PROTOCOL ARCHITECTURE DECK (186-Byte Spec)
          ========================================================================= */}
       <section
         ref={registerSection(2, 'dark', stackSectionRef)}
-        className="relative min-h-[82dvh] bg-black text-white py-16 md:py-28 px-5 sm:px-8 flex items-center"
+        className="relative min-h-[82dvh] bg-[#090D16] text-white py-16 md:py-28 px-5 sm:px-8 flex items-center"
       >
         <div className="w-full max-w-[1320px] mx-auto grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-8 items-center">
           {/* Left Masked Display Headline */}
@@ -1043,7 +1057,7 @@ export function LandingPage({
           {/* Center Scroll-Scrubbed Layered Protocol Stack (Every layer header 100% readable) */}
           <div className="md:col-span-4 flex justify-center py-2">
             <div className="relative w-full max-w-[330px] pt-[148px]">
-              {/* Back Layer: Real tUSD8 Proxy Contract */}
+              {/* Back Layer: Real tUSD8 Proxy Contract (Pulse Teal) */}
               <motion.a
                 href={explorerAddressUrl(
                   QDAY_AEVUM_TESTNET.explorerUrl,
@@ -1056,22 +1070,22 @@ export function LandingPage({
                     ? undefined
                     : { rotate: backCardRotate, x: backCardX, y: backCardY }
                 }
-                className="absolute inset-x-3 top-0 z-0 rounded-[24px] bg-[#00E013] text-black px-4 py-3.5 pb-6 shadow-[0_18px_42px_rgba(0,224,19,0.22)] flex items-center justify-between gap-2 will-change-transform"
+                className="absolute inset-x-3 top-0 z-0 rounded-[24px] bg-[#14B8A6] text-[#090D16] px-4 py-3.5 pb-6 shadow-[0_18px_42px_rgba(20,184,166,0.22)] flex items-center justify-between gap-2 will-change-transform"
               >
                 <div className="min-w-0">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-black/70">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#090D16]/75">
                     EIP-3009 FiatTokenV2
                   </div>
                   <div className="text-xs font-semibold tabular-mono mt-0.5 truncate">
                     tUSD8 · {shortHex(QDAY_AEVUM_TESTNET.tokenAddress, 6, 4)}
                   </div>
                 </div>
-                <span className="text-[10px] tabular-mono font-bold px-2.5 py-0.5 rounded-full bg-black text-[#00E013] shrink-0">
+                <span className="text-[10px] tabular-mono font-bold px-2.5 py-0.5 rounded-full bg-[#090D16] text-[#14B8A6] shrink-0">
                   v2 · 6 dec
                 </span>
               </motion.a>
 
-              {/* Middle Layer: Real Verified GlyphRouter Contract */}
+              {/* Middle Layer: Real Verified GlyphRouter Contract (Pure White) */}
               <motion.a
                 href={explorerAddressUrl(
                   QDAY_AEVUM_TESTNET.explorerUrl,
@@ -1084,62 +1098,62 @@ export function LandingPage({
                     ? undefined
                     : { rotate: midCardRotate, x: midCardX, y: midCardY }
                 }
-                className="absolute inset-x-1.5 top-[72px] z-[5] rounded-[24px] bg-white text-black px-4 py-3.5 pb-6 shadow-[0_18px_42px_rgba(0,0,0,0.45)] flex items-center justify-between gap-2 will-change-transform"
+                className="absolute inset-x-1.5 top-[72px] z-[5] rounded-[24px] bg-white text-[#090D16] px-4 py-3.5 pb-6 shadow-[0_18px_42px_rgba(0,0,0,0.45)] flex items-center justify-between gap-2 will-change-transform"
               >
                 <div className="min-w-0">
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-black/55">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
                     GlyphRouter.sol · Solc 0.8.24
                   </div>
                   <div className="text-xs font-semibold tabular-mono mt-0.5 truncate">
                     {shortHex(QDAY_AEVUM_TESTNET.routerAddress, 6, 4)} · 4,899 B
                   </div>
                 </div>
-                <span className="text-[10px] tabular-mono font-semibold px-2.5 py-0.5 rounded-full bg-[#00E013]/20 text-[#007A0B] shrink-0">
+                <span className="text-[10px] tabular-mono font-semibold px-2.5 py-0.5 rounded-full bg-[#14B8A6]/18 text-[#0F766E] shrink-0">
                   shanghai
                 </span>
               </motion.a>
 
-              {/* Front Focal Layer: Exact 186-Byte glyph1: Wire Layout */}
+              {/* Front Focal Layer: Exact 186-Byte glyph1: Wire Layout (Elevated Slate) */}
               <motion.div
                 style={reduceMotion ? undefined : { y: frontCardY }}
                 whileHover={reduceMotion ? undefined : { y: -4, scale: 1.01 }}
                 transition={TACTILE_SPRING}
-                className="relative z-10 w-full rounded-[26px] bg-[#111214] border border-white/15 p-4 sm:p-5 shadow-[0_26px_60px_rgba(0,0,0,0.75)] flex flex-col gap-3 will-change-transform"
+                className="relative z-10 w-full rounded-[26px] bg-[#111827] border border-[#1E293B] p-4 sm:p-5 shadow-[0_26px_60px_rgba(0,0,0,0.75)] flex flex-col gap-3 will-change-transform"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="w-7 h-7 rounded-lg bg-[#00E013] text-black flex items-center justify-center shrink-0">
+                    <span className="w-7 h-7 rounded-lg bg-[#14B8A6] text-[#090D16] flex items-center justify-center shrink-0">
                       <QrCode size={15} weight="bold" />
                     </span>
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-white truncate">
+                      <div className="font-display text-xs font-semibold text-white truncate">
                         glyph1: Binary Spec
                       </div>
-                      <div className="text-[10px] tabular-mono text-white/50 truncate">
+                      <div className="text-[10px] tabular-mono text-[#64748B] truncate">
                         Base64URL · QR EC Level M
                       </div>
                     </div>
                   </div>
-                  <span className="text-[11px] tabular-mono font-semibold text-[#00E013] px-2.5 py-0.5 rounded-full bg-[#00E013]/15 border border-[#00E013]/40 shrink-0">
+                  <span className="text-[11px] tabular-mono font-semibold text-[#14B8A6] px-2.5 py-0.5 rounded-full bg-[#14B8A6]/14 border border-[#14B8A6]/40 shrink-0">
                     186 B
                   </span>
                 </div>
 
-                <div className="flex flex-col divide-y divide-white/[0.07] text-[11px] tabular-mono">
+                <div className="flex flex-col divide-y divide-[#1E293B] text-[11px] tabular-mono">
                   {WIRE_FORMAT_ROWS.map((row) => (
                     <div
                       key={row.offset}
                       className="py-1.5 flex items-center justify-between gap-2"
                     >
-                      <span className="text-[#00E013] w-14 shrink-0">{row.offset}</span>
-                      <span className="text-white/90 truncate flex-1">{row.field}</span>
-                      <span className="text-white/50 shrink-0">{row.size}</span>
+                      <span className="text-[#14B8A6] w-14 shrink-0">{row.offset}</span>
+                      <span className="text-white/95 truncate flex-1">{row.field}</span>
+                      <span className="text-[#64748B] shrink-0">{row.size}</span>
                     </div>
                   ))}
                 </div>
 
-                <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] tabular-mono">
-                  <span className="text-white/55">Total encoded URI</span>
+                <div className="pt-2 border-t border-[#1E293B] flex items-center justify-between text-[11px] tabular-mono">
+                  <span className="text-[#64748B]">Total encoded URI</span>
                   <span className="text-white font-semibold">255 chars exact</span>
                 </div>
               </motion.div>
@@ -1148,7 +1162,7 @@ export function LandingPage({
 
           {/* Right Staggered 4 Architecture Facts + Kinetic Outlined Pill CTA */}
           <div className="md:col-span-4 relative z-10 flex flex-col items-start gap-6 md:max-w-[330px] md:justify-self-end">
-            <ul className="space-y-3 text-sm text-white/85">
+            <ul className="space-y-3 text-sm text-[#CBD5E1]">
               {[
                 'Zero gas (0 tQDAY) and zero approve required for buyers',
                 'Exact 186-byte binary packet encodes to 255 Base64URL chars',
@@ -1163,7 +1177,7 @@ export function LandingPage({
                   transition={{ duration: 0.5, ease: CASH_EASE, delay: 0.06 + idx * 0.06 }}
                   className="flex items-start gap-2.5"
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#00E013] mt-2 shrink-0" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#14B8A6] mt-2 shrink-0" />
                   <span>{bullet}</span>
                 </motion.li>
               ))}
@@ -1183,20 +1197,20 @@ export function LandingPage({
       </section>
 
       {/* =========================================================================
-          SECTION 4: PURE BLACK 4-COLUMN EXPRESSIVE BENTO (100% Real Protocol & QDay Data)
+          SECTION 4: OBSIDIAN VAULT 4-COLUMN EXPRESSIVE BENTO (100% Real Data)
          ========================================================================= */}
       <section
         id="offline-bento"
         ref={registerSection(3, 'dark')}
-        className="relative scroll-mt-16 bg-black text-white py-16 md:py-28 px-5 sm:px-8 border-t border-white/[0.06]"
+        className="relative scroll-mt-16 bg-[#090D16] text-white py-16 md:py-28 px-5 sm:px-8 border-t border-[#1E293B]"
       >
         <div className="w-full max-w-[1320px] mx-auto flex flex-col gap-10 md:gap-12">
-          {/* Header Row */}
+          {/* Header Row (Official Technical Tagline) */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
             <div className="max-w-lg">
               <MaskedHeadline
                 as="h2"
-                lines={['Pay anywhere', 'connectivity fails']}
+                lines={['Cryptographic cash', 'for any condition']}
                 className="cash-display text-[36px] sm:text-[46px] text-white"
               />
               <motion.p
@@ -1204,7 +1218,7 @@ export function LandingPage({
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 'some' }}
                 transition={{ duration: 0.6, ease: CASH_EASE, delay: 0.12 }}
-                className="text-sm sm:text-[15px] text-white/65 mt-3 leading-relaxed"
+                className="text-sm sm:text-[15px] text-[#CBD5E1]/75 mt-3 leading-relaxed"
               >
                 Online merchants settle in seconds. Dual-offline terminals queue locally in
                 IndexedDB and batch settle in one transaction.
@@ -1221,7 +1235,7 @@ export function LandingPage({
 
           {/* 4 Visually Diverse Real-Data Squircle Tiles */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {/* Tile 1: Electric Green with Kinetic White Capsule & Ambient Sonar */}
+            {/* Tile 1: Pulse Teal with Kinetic White Capsule & Ambient Sonar */}
             <motion.div
               initial={reduceMotion ? false : { opacity: 0, y: 24, scale: 0.96 }}
               whileInView={{ opacity: 1, y: 0, scale: 1 }}
@@ -1230,27 +1244,27 @@ export function LandingPage({
               whileHover={reduceMotion ? undefined : { y: -6 }}
               className="group flex flex-col gap-3"
             >
-              <div className="aspect-[16/10] sm:aspect-square rounded-[26px] sm:rounded-[28px] bg-[#00E013] p-5 flex items-center justify-center relative overflow-hidden">
+              <div className="aspect-[16/10] sm:aspect-square rounded-[26px] sm:rounded-[28px] bg-[#14B8A6] p-5 flex items-center justify-center relative overflow-hidden">
                 {!reduceMotion && (
                   <motion.div
                     aria-hidden="true"
                     animate={{ scale: [0.85, 1.45], opacity: [0.35, 0] }}
                     transition={{ duration: 2.8, repeat: Infinity, ease: 'easeOut' }}
-                    className="pointer-events-none absolute w-36 h-36 rounded-full border-2 border-black/25"
+                    className="pointer-events-none absolute w-36 h-36 rounded-full border-2 border-[#090D16]/25"
                   />
                 )}
                 <motion.div
                   whileHover={reduceMotion ? undefined : { scale: 1.07, rotate: -2 }}
                   transition={TACTILE_SPRING}
-                  className="relative z-10 rounded-full bg-white text-black px-6 py-3 text-2xl xl:text-4xl font-semibold tabular-mono tracking-tight shadow-[0_12px_28px_rgba(0,0,0,0.12)] whitespace-nowrap"
+                  className="relative z-10 rounded-full bg-white text-[#090D16] px-6 py-3 text-2xl xl:text-4xl font-semibold tabular-mono tracking-tight shadow-[0_12px_28px_rgba(9,13,22,0.18)] whitespace-nowrap"
                 >
                   186 B
                 </motion.div>
-                <span className="absolute bottom-4 right-4 w-7 h-7 rounded-full border border-black/25 text-black/75 flex items-center justify-center transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:rotate-90">
+                <span className="absolute bottom-4 right-4 w-7 h-7 rounded-full border border-[#090D16]/25 text-[#090D16]/80 flex items-center justify-center transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:rotate-90">
                   <QrCode size={14} weight="bold" />
                 </span>
               </div>
-              <p className="text-sm text-white/80 leading-snug sm:max-w-[260px]">
+              <p className="text-sm text-[#CBD5E1] leading-snug sm:max-w-[260px]">
                 Fixed 186-byte binary packet (255 chars) scans cleanly at EC Level M
               </p>
             </motion.div>
@@ -1267,12 +1281,12 @@ export function LandingPage({
               <div className="aspect-[16/10] sm:aspect-square rounded-[26px] sm:rounded-[28px] bg-white flex items-center justify-center overflow-hidden">
                 <PixelZeroGasMatrix />
               </div>
-              <p className="text-sm text-white/80 leading-snug sm:max-w-[260px]">
+              <p className="text-sm text-[#CBD5E1] leading-snug sm:max-w-[260px]">
                 Zero gas tokens (0 tQDAY) and zero ERC-20 approve steps for buyers
               </p>
             </motion.div>
 
-            {/* Tile 3: Real Live QDay Aevum Deployment Telemetry Card */}
+            {/* Tile 3: Real Live QDay Aevum Deployment Telemetry Card (Elevated Slate) */}
             <motion.div
               initial={reduceMotion ? false : { opacity: 0, y: 24, scale: 0.96 }}
               whileInView={{ opacity: 1, y: 0, scale: 1 }}
@@ -1288,42 +1302,42 @@ export function LandingPage({
                 )}
                 target="_blank"
                 rel="noreferrer"
-                className="aspect-[16/10] sm:aspect-square rounded-[26px] sm:rounded-[28px] bg-[#141517] border border-white/12 group-hover:border-[#00E013]/60 p-5 flex flex-col justify-between relative overflow-hidden transition-colors duration-300"
+                className="aspect-[16/10] sm:aspect-square rounded-[26px] sm:rounded-[28px] bg-[#111827] border border-[#1E293B] group-hover:border-[#14B8A6]/60 p-5 flex flex-col justify-between relative overflow-hidden transition-colors duration-300"
               >
                 <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] tabular-mono text-[#00E013] bg-[#00E013]/15 px-2.5 py-1 rounded-full">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#00E013]" />
+                  <span className="inline-flex items-center gap-1.5 text-[11px] tabular-mono text-[#10B981] bg-[#10B981]/14 border border-[#10B981]/30 px-2.5 py-1 rounded-full">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
                     Pass · Verified
                   </span>
                   <ArrowUpRight
                     size={16}
-                    className="text-white/55 group-hover:text-[#00E013] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    className="text-[#CBD5E1]/70 group-hover:text-[#14B8A6] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                   />
                 </div>
 
                 <div>
-                  <div className="text-[11px] text-white/50 tabular-mono">
+                  <div className="text-[11px] text-[#64748B] tabular-mono">
                     QDay Aevum · Chain 44005
                   </div>
-                  <div className="text-2xl xl:text-3xl font-semibold tabular-mono tracking-tight text-white mt-1">
+                  <div className="font-display text-2xl xl:text-3xl font-semibold tabular-mono tracking-tight text-white mt-1">
                     5,310,389
                   </div>
-                  <div className="text-[11px] text-white/55 mt-0.5">
+                  <div className="text-[11px] text-[#CBD5E1]/65 mt-0.5">
                     GlyphRouter deploy block
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-3 border-t border-white/10 text-[11px] tabular-mono text-white/75">
+                <div className="flex items-center justify-between pt-3 border-t border-[#1E293B] text-[11px] tabular-mono text-[#CBD5E1]">
                   <span>{shortHex(QDAY_AEVUM_TESTNET.routerAddress, 5, 4)}</span>
-                  <span className="text-[#00E013]">4,899 B</span>
+                  <span className="text-[#14B8A6]">4,899 B</span>
                 </div>
               </a>
-              <p className="text-sm text-white/80 leading-snug sm:max-w-[260px]">
+              <p className="text-sm text-[#CBD5E1] leading-snug sm:max-w-[260px]">
                 Deployed &amp; Blockscout-verified on QDay Aevum Testnet (Solc 0.8.24 shanghai)
               </p>
             </motion.div>
 
-            {/* Tile 4: Kinetic Blurred Green + Clickable Real QDay settleBatch Proof Card */}
+            {/* Tile 4: Deep Signal Teal -> Pulse Teal + Real QDay settleBatch Proof Card */}
             <motion.div
               initial={reduceMotion ? false : { opacity: 0, y: 24, scale: 0.96 }}
               whileInView={{ opacity: 1, y: 0, scale: 1 }}
@@ -1339,32 +1353,32 @@ export function LandingPage({
                 className="aspect-[16/10] sm:aspect-square rounded-[26px] sm:rounded-[28px] p-4 sm:p-5 flex items-center justify-center relative overflow-hidden"
                 style={{
                   background:
-                    'radial-gradient(circle at 20% 20%, #00E013 0%, #9BF9A2 42%, #00C811 85%)',
+                    'radial-gradient(circle at 20% 20%, #14B8A6 0%, #5EEAD4 42%, #0F766E 88%)',
                 }}
               >
                 <motion.div
                   animate={reduceMotion ? undefined : { y: [0, -5, 0] }}
                   transition={{ duration: 4.2, repeat: Infinity, ease: 'easeInOut' }}
                   whileHover={reduceMotion ? undefined : { scale: 1.03, y: -6 }}
-                  className="w-full rounded-2xl bg-white text-black px-3.5 py-3 shadow-[0_18px_40px_rgba(0,0,0,0.20)] flex items-center gap-2.5 will-change-transform"
+                  className="w-full rounded-2xl bg-white text-[#090D16] px-3.5 py-3 shadow-[0_18px_40px_rgba(9,13,22,0.28)] flex items-center gap-2.5 will-change-transform"
                 >
-                  <div className="relative w-9 h-9 rounded-full bg-[#00E013] text-black flex items-center justify-center shrink-0">
+                  <div className="relative w-9 h-9 rounded-full bg-[#14B8A6] text-[#090D16] flex items-center justify-center shrink-0">
                     <Stack size={17} weight="bold" />
-                    <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-black ring-2 ring-white" />
+                    <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#10B981] ring-2 ring-white" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="text-xs font-semibold text-black leading-tight">
+                    <div className="font-display text-xs font-semibold text-[#090D16] leading-tight">
                       settleBatch · 2 ok
                     </div>
-                    <div className="text-[10px] tabular-mono text-black/65 mt-0.5 leading-tight">
+                    <div className="text-[10px] tabular-mono text-[#64748B] mt-0.5 leading-tight">
                       1 isolated · {shortHex(BATCH_PROOF_TX, 5, 4)}
                     </div>
                   </div>
-                  <ArrowUpRight size={14} className="text-black/60 shrink-0" />
+                  <ArrowUpRight size={14} className="text-[#0F766E] shrink-0" />
                 </motion.div>
               </a>
-              <p className="text-sm text-white/80 leading-snug sm:max-w-[260px]">
-                Fault-isolated <code className="tabular-mono text-[#00E013]">settleBatch</code>{' '}
+              <p className="text-sm text-[#CBD5E1] leading-snug sm:max-w-[260px]">
+                Fault-isolated <code className="tabular-mono text-[#14B8A6]">settleBatch</code>{' '}
                 proven live on QDay Explorer
               </p>
             </motion.div>
@@ -1378,16 +1392,16 @@ export function LandingPage({
       <section
         id="security"
         ref={registerSection(4, 'light')}
-        className="scroll-mt-16 bg-white text-black py-16 md:py-28 px-5 sm:px-8"
+        className="scroll-mt-16 bg-white text-[#090D16] py-16 md:py-28 px-5 sm:px-8"
       >
         <div className="w-full max-w-[1320px] mx-auto flex flex-col gap-14 md:gap-20">
           {/* Double-Bezel Light Security/Trust Container */}
-          <div className="rounded-[30px] sm:rounded-[36px] bg-black/[0.03] p-1.5 sm:p-2 ring-1 ring-black/[0.05]">
-            <div className="rounded-[24px] sm:rounded-[28px] bg-[#F5F6F7] p-6 sm:p-10 lg:p-12">
+          <div className="rounded-[30px] sm:rounded-[36px] bg-[#090D16]/[0.03] p-1.5 sm:p-2 ring-1 ring-[#CBD5E1]/60">
+            <div className="rounded-[24px] sm:rounded-[28px] bg-[#F8FAFC] border border-[#E2E8F0] p-6 sm:p-10 lg:p-12">
               <MaskedHeadline
                 as="h2"
                 lines={['Built natively for QDay Aevum']}
-                className="cash-display text-[30px] sm:text-[42px] text-black mb-8 sm:mb-10"
+                className="cash-display text-[30px] sm:text-[42px] text-[#090D16] mb-8 sm:mb-10"
               />
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-6 sm:gap-y-8">
@@ -1422,11 +1436,11 @@ export function LandingPage({
                       <motion.div
                         whileHover={reduceMotion ? undefined : { scale: 1.1, rotate: -4 }}
                         transition={TACTILE_SPRING}
-                        className="w-10 h-10 rounded-xl bg-[#00E013]/20 text-[#008A0C] flex items-center justify-center shrink-0 mt-0.5"
+                        className="w-10 h-10 rounded-xl bg-[#14B8A6]/15 text-[#0F766E] flex items-center justify-center shrink-0 mt-0.5"
                       >
                         <Icon size={20} weight="bold" />
                       </motion.div>
-                      <p className="text-sm sm:text-[15px] text-black/80 leading-relaxed max-w-[46ch]">
+                      <p className="text-sm sm:text-[15px] text-[#334155] leading-relaxed max-w-[46ch]">
                         {item.text}
                       </p>
                     </motion.div>
@@ -1439,26 +1453,26 @@ export function LandingPage({
           {/* Live Testnet Proof Split (Synchronized SVG Ring Draw + All 6 Real QDay Txs) */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-10 items-center">
             <div className="md:col-span-6 flex flex-col items-start gap-5">
-              <div className="text-[11px] font-medium uppercase tracking-[0.16em] text-black/50">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0F766E]">
                 LIVE ON QDAY AEVUM TESTNET · CHAIN 44005
               </div>
               <MaskedHeadline
                 as="h3"
                 lines={['Verified on-chain,', 'ready to inspect']}
-                className="cash-display text-[32px] sm:text-[44px] text-black"
+                className="cash-display text-[32px] sm:text-[44px] text-[#090D16]"
               />
               <motion.p
                 initial={reduceMotion ? false : { opacity: 0, y: 14 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 'some' }}
                 transition={{ duration: 0.6, ease: CASH_EASE, delay: 0.1 }}
-                className="text-[15px] text-[#4B5563] leading-relaxed max-w-[48ch]"
+                className="text-[15px] text-[#475569] leading-relaxed max-w-[48ch]"
               >
-                <code className="tabular-mono text-black bg-[#F2F3F4] px-1.5 py-0.5 rounded">
+                <code className="tabular-mono text-[#090D16] bg-[#F1F5F9] px-1.5 py-0.5 rounded">
                   GlyphRouter.sol
                 </code>{' '}
                 is deployed and source-verified on QDay Aevum Explorer against live{' '}
-                <code className="tabular-mono text-black bg-[#F2F3F4] px-1.5 py-0.5 rounded">
+                <code className="tabular-mono text-[#090D16] bg-[#F1F5F9] px-1.5 py-0.5 rounded">
                   tUSD8
                 </code>{' '}
                 with 6 real proof transactions signed by a 0-tQDAY Air-Gapped Pocket Key.
@@ -1478,7 +1492,7 @@ export function LandingPage({
                   )}
                   target="_blank"
                   rel="noreferrer"
-                  className="group glyph-btn glyph-btn-surface px-5 py-2.5 text-sm gap-2"
+                  className="group glyph-btn glyph-btn-light-surface px-5 py-2.5 text-sm gap-2"
                 >
                   <span>Verified Contract</span>
                   <ArrowUpRight
@@ -1490,7 +1504,7 @@ export function LandingPage({
               </div>
             </div>
 
-            {/* Double-Bezel Dark Circular Verification Matrix Card */}
+            {/* Double-Bezel Obsidian Circular Verification Matrix Card */}
             <motion.div
               initial={reduceMotion ? false : { opacity: 0, y: 24, scale: 0.96 }}
               whileInView={{ opacity: 1, y: 0, scale: 1 }}
@@ -1498,18 +1512,18 @@ export function LandingPage({
               transition={{ duration: 0.68, ease: CASH_EASE }}
               className="md:col-span-6 flex justify-center md:justify-end"
             >
-              <div className="w-full max-w-[440px] rounded-[34px] sm:rounded-[38px] bg-black/[0.06] p-1.5 ring-1 ring-black/10 shadow-[0_28px_70px_rgba(0,0,0,0.14)]">
-                <div className="rounded-[28px] sm:rounded-[32px] bg-black text-white p-5 sm:p-7 flex flex-col gap-5">
-                  <div className="flex items-center justify-between text-xs text-white/60">
-                    <span className="font-medium text-white">Verification Matrix</span>
-                    <span className="tabular-mono text-[#00E013]">Block 5310389</span>
+              <div className="w-full max-w-[440px] rounded-[34px] sm:rounded-[38px] bg-[#090D16]/[0.06] p-1.5 ring-1 ring-[#090D16]/10 shadow-[0_28px_70px_rgba(9,13,22,0.16)]">
+                <div className="rounded-[28px] sm:rounded-[32px] bg-[#090D16] border border-[#1E293B] text-white p-5 sm:p-7 flex flex-col gap-5">
+                  <div className="flex items-center justify-between text-xs text-[#CBD5E1]/70">
+                    <span className="font-display font-semibold text-white">Verification Matrix</span>
+                    <span className="tabular-mono text-[#14B8A6]">Block 5310389</span>
                   </div>
 
-                  {/* Synchronized Drawing SVG Ring + Rolling 13 / 13 Counter */}
+                  {/* Synchronized Drawing SVG Ring (Verified Emerald) + Rolling 13 / 13 Counter */}
                   <AnimatedVerificationRing />
 
-                  {/* All 6 Real Verified QDay Testnet Proof Tx Rows (Stack cleanly on mobile) */}
-                  <div className="flex flex-col divide-y divide-white/[0.08]">
+                  {/* All 6 Real Verified QDay Testnet Proof Tx Rows */}
+                  <div className="flex flex-col divide-y divide-[#1E293B]">
                     {LIVE_PROOF_TXS.map((item, idx) => (
                       <motion.a
                         key={item.tx}
@@ -1523,16 +1537,16 @@ export function LandingPage({
                         className="py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 group"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="w-2 h-2 rounded-full bg-[#00E013] shrink-0 transition-transform duration-300 group-hover:scale-125" />
-                          <span className="text-xs font-medium text-white group-hover:text-[#00E013] transition-colors">
+                          <span className="w-2 h-2 rounded-full bg-[#10B981] shrink-0 transition-transform duration-300 group-hover:scale-125" />
+                          <span className="text-xs font-medium text-white group-hover:text-[#14B8A6] transition-colors">
                             {item.label}
                           </span>
                         </div>
-                        <div className="pl-4.5 sm:pl-0 inline-flex items-center gap-1.5 text-[11px] tabular-mono text-white/55 shrink-0">
+                        <div className="pl-4.5 sm:pl-0 inline-flex items-center gap-1.5 text-[11px] tabular-mono text-[#CBD5E1]/65 shrink-0">
                           <span>{item.detail}</span>
                           <ArrowUpRight
                             size={12}
-                            className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#00E013]"
+                            className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#14B8A6]"
                           />
                         </div>
                       </motion.a>
@@ -1546,14 +1560,14 @@ export function LandingPage({
       </section>
 
       {/* =========================================================================
-          SECTION 6: PURE BLACK SCULPTURAL QR FOOTER (Live Scannable HTTPS PWA QR)
+          SECTION 6: OBSIDIAN VAULT SCULPTURAL QR FOOTER (Pure White 16px Quiet Zone)
          ========================================================================= */}
       <footer
         ref={registerSection(5, 'dark')}
-        className="bg-black text-white pt-16 pb-14 px-5 sm:px-8 border-t border-white/[0.08]"
+        className="bg-[#090D16] text-white pt-16 pb-14 px-5 sm:px-8 border-t border-[#1E293B]"
       >
         <div className="w-full max-w-[1320px] mx-auto grid grid-cols-1 md:grid-cols-12 gap-12 items-start">
-          {/* Left 6 cols: Live-Scannable PWA QR with Optical Viewfinder Reticle */}
+          {/* Left 6 cols: Live-Scannable PWA QR on Pure White Quiet Zone + Official Brand Lockup */}
           <div className="md:col-span-6 flex flex-col sm:flex-row items-start sm:items-end gap-6">
             <motion.div
               initial={reduceMotion ? false : { opacity: 0, scale: 0.92 }}
@@ -1561,48 +1575,47 @@ export function LandingPage({
               viewport={{ once: true, amount: 'some' }}
               transition={{ duration: 0.65, ease: CASH_EASE }}
               whileHover={reduceMotion ? undefined : { scale: 1.03 }}
-              className="group relative rounded-[26px] border border-white/15 hover:border-[#00E013]/60 bg-black p-4 shrink-0 transition-colors duration-300"
+              className="group relative rounded-[26px] border border-[#1E293B] hover:border-[#14B8A6]/60 bg-[#111827] p-3.5 shrink-0 transition-colors duration-300"
             >
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute top-2 left-2 w-3 h-3 border-t-2 border-l-2 border-[#00E013]/0 group-hover:border-[#00E013] rounded-tl transition-all duration-300"
+                className="pointer-events-none absolute top-2 left-2 w-3 h-3 border-t-2 border-l-2 border-[#14B8A6]/40 group-hover:border-[#14B8A6] rounded-tl transition-all duration-300"
               />
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute top-2 right-2 w-3 h-3 border-t-2 border-r-2 border-[#00E013]/0 group-hover:border-[#00E013] rounded-tr transition-all duration-300"
+                className="pointer-events-none absolute top-2 right-2 w-3 h-3 border-t-2 border-r-2 border-[#14B8A6]/40 group-hover:border-[#14B8A6] rounded-tr transition-all duration-300"
               />
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-2 left-2 w-3 h-3 border-b-2 border-l-2 border-[#00E013]/0 group-hover:border-[#00E013] rounded-bl transition-all duration-300"
+                className="pointer-events-none absolute bottom-2 left-2 w-3 h-3 border-b-2 border-l-2 border-[#14B8A6]/40 group-hover:border-[#14B8A6] rounded-bl transition-all duration-300"
               />
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-2 right-2 w-3 h-3 border-b-2 border-r-2 border-[#00E013]/0 group-hover:border-[#00E013] rounded-br transition-all duration-300"
+                className="pointer-events-none absolute bottom-2 right-2 w-3 h-3 border-b-2 border-r-2 border-[#14B8A6]/40 group-hover:border-[#14B8A6] rounded-br transition-all duration-300"
               />
 
-              {footerQrDataUrl ? (
-                <img
-                  src={footerQrDataUrl}
-                  alt="Scan to open Glyph Offline-First PWA on mobile"
-                  width={216}
-                  height={216}
-                  className="w-[180px] h-[180px] sm:w-[216px] sm:h-[216px] block"
-                  style={{ imageRendering: 'pixelated' }}
-                />
-              ) : (
-                <div className="w-[180px] h-[180px] bg-white/10 rounded-xl" />
-              )}
-            </motion.div>
-            <div className="flex flex-col gap-2 max-w-[240px]">
-              <div className="inline-flex items-center gap-2">
-                <img
-                  src={`${base}icons/icon.svg`}
-                  alt="Glyph"
-                  className="w-7 h-7 rounded-lg"
-                />
-                <span className="text-sm font-medium text-white">Glyph Protocol v1.0</span>
+              {/* Solid Pure White #FFFFFF with 16px (p-4) Quiet Zone */}
+              <div className="bg-white p-4 rounded-2xl">
+                {footerQrDataUrl ? (
+                  <img
+                    src={footerQrDataUrl}
+                    alt="Scan to open GLYPH Offline-First PWA on mobile"
+                    width={184}
+                    height={184}
+                    className="w-[164px] h-[164px] sm:w-[184px] sm:h-[184px] block"
+                    style={{ imageRendering: 'pixelated' }}
+                  />
+                ) : (
+                  <div className="w-[164px] h-[164px] sm:w-[184px] sm:h-[184px] bg-[#F1F5F9] rounded-xl" />
+                )}
               </div>
-              <p className="text-xs text-white/55 leading-relaxed">
+            </motion.div>
+            <div className="flex flex-col gap-2.5 max-w-[250px]">
+              <GlyphLockup polarity="dark" iconSize={30} boxed />
+              <div className="text-[11px] font-medium tabular-mono text-[#14B8A6]">
+                Zero Internet. Zero Gas. Zero Doubt.
+              </div>
+              <p className="text-xs text-[#CBD5E1]/75 leading-relaxed">
                 Scan with your phone camera to open the HTTPS PWA, cache assets, and sign payments
                 in Airplane Mode.
               </p>
@@ -1612,39 +1625,39 @@ export function LandingPage({
           {/* Right 6 cols: Clean Navigation + Real Deployed Network Metadata */}
           <div className="md:col-span-6 grid grid-cols-2 sm:grid-cols-3 gap-8 text-xs">
             <div className="flex flex-col gap-3">
-              <div className="text-white/40 font-medium">Terminal</div>
+              <div className="text-[#64748B] font-medium">Terminal</div>
               <button
                 type="button"
                 onClick={() => onOpenApp('pay')}
-                className="text-left text-white/80 hover:text-[#00E013] transition-colors cursor-pointer"
+                className="text-left text-[#CBD5E1] hover:text-[#14B8A6] transition-colors cursor-pointer"
               >
                 Pay Offline
               </button>
               <button
                 type="button"
                 onClick={() => onOpenApp('pos')}
-                className="text-left text-white/80 hover:text-[#00E013] transition-colors cursor-pointer"
+                className="text-left text-[#CBD5E1] hover:text-[#14B8A6] transition-colors cursor-pointer"
               >
                 Merchant POS
               </button>
               <button
                 type="button"
                 onClick={() => onOpenApp('queue')}
-                className="text-left text-white/80 hover:text-[#00E013] transition-colors cursor-pointer"
+                className="text-left text-[#CBD5E1] hover:text-[#14B8A6] transition-colors cursor-pointer"
               >
                 Batch Queue
               </button>
               <button
                 type="button"
                 onClick={() => onOpenApp('receipts')}
-                className="text-left text-white/80 hover:text-[#00E013] transition-colors cursor-pointer"
+                className="text-left text-[#CBD5E1] hover:text-[#14B8A6] transition-colors cursor-pointer"
               >
                 Receipt Audit
               </button>
             </div>
 
             <div className="flex flex-col gap-3">
-              <div className="text-white/40 font-medium">Resources</div>
+              <div className="text-[#64748B] font-medium">Resources</div>
               <a
                 href={explorerAddressUrl(
                   QDAY_AEVUM_TESTNET.explorerUrl,
@@ -1652,7 +1665,7 @@ export function LandingPage({
                 )}
                 target="_blank"
                 rel="noreferrer"
-                className="text-white/80 hover:text-[#00E013] transition-colors"
+                className="text-[#CBD5E1] hover:text-[#14B8A6] transition-colors"
               >
                 Verified GlyphRouter
               </a>
@@ -1663,7 +1676,7 @@ export function LandingPage({
                 )}
                 target="_blank"
                 rel="noreferrer"
-                className="text-white/80 hover:text-[#00E013] transition-colors"
+                className="text-[#CBD5E1] hover:text-[#14B8A6] transition-colors"
               >
                 tUSD8 Proxy
               </a>
@@ -1671,7 +1684,7 @@ export function LandingPage({
                 href="https://github.com/moudybk1/glyph"
                 target="_blank"
                 rel="noreferrer"
-                className="text-white/80 hover:text-[#00E013] transition-colors"
+                className="text-[#CBD5E1] hover:text-[#14B8A6] transition-colors"
               >
                 GitHub Source
               </a>
@@ -1679,19 +1692,19 @@ export function LandingPage({
                 href="https://explorer-test.qday.info"
                 target="_blank"
                 rel="noreferrer"
-                className="text-white/80 hover:text-[#00E013] transition-colors"
+                className="text-[#CBD5E1] hover:text-[#14B8A6] transition-colors"
               >
                 QDay Explorer
               </a>
             </div>
 
-            <div className="col-span-2 sm:col-span-1 flex flex-col gap-2 text-white/50">
-              <div className="text-white/40 font-medium">Network</div>
-              <div className="tabular-mono text-white/80">QDay Aevum 44005</div>
-              <div className="tabular-mono break-all text-[11px]">
+            <div className="col-span-2 sm:col-span-1 flex flex-col gap-2 text-[#CBD5E1]/70">
+              <div className="text-[#64748B] font-medium">Network</div>
+              <div className="tabular-mono text-white">QDay Aevum 44005</div>
+              <div className="tabular-mono break-all text-[11px] text-[#CBD5E1]/75">
                 {shortHex(QDAY_AEVUM_TESTNET.routerAddress, 6, 4)}
               </div>
-              <div className="text-[11px] pt-2 text-white/40">
+              <div className="text-[11px] pt-2 text-[#64748B]">
                 MIT Open Source · Aevum Builder Challenge #1
               </div>
             </div>

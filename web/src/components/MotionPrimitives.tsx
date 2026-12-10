@@ -105,10 +105,10 @@ export function GlyphButton({
   const arrowWellClass = disabled
     ? 'bg-current/10 text-current'
     : variant === 'primary'
-      ? 'bg-black/12 text-black group-hover:bg-black group-hover:text-[#00E013]'
+      ? 'bg-[#090D16]/15 text-[#090D16] group-hover:bg-white/20 group-hover:text-white'
       : variant === 'obsidian'
-        ? 'bg-white/14 text-[#00E013] group-hover:bg-[#00E013] group-hover:text-black'
-        : 'bg-black/[0.07] text-black group-hover:bg-black group-hover:text-[#00E013]';
+        ? 'bg-white/10 text-[#14B8A6] group-hover:bg-[#14B8A6] group-hover:text-[#090D16]'
+        : 'bg-white/10 text-[#CBD5E1] group-hover:bg-[#14B8A6] group-hover:text-[#090D16]';
 
   return (
     <motion.button
@@ -217,19 +217,19 @@ export function KineticPillButton({
     green: 'glyph-btn-primary glyph-btn-sheen',
     black: 'glyph-btn-obsidian glyph-btn-sheen',
     'outline-dark':
-      'bg-white/90 text-black border border-black/15 shadow-[inset_0_1px_0_#fff,0_4px_14px_-6px_rgba(0,0,0,0.14)] hover:bg-black hover:text-white hover:border-black hover:shadow-[0_12px_28px_-8px_rgba(0,0,0,0.35)]',
+      'bg-white text-[#090D16] border border-[#CBD5E1] shadow-[inset_0_1px_0_#fff,0_4px_14px_-6px_rgba(9,13,22,0.12)] hover:bg-[#090D16] hover:text-white hover:border-[#090D16]',
     'outline-light':
-      'bg-white/[0.06] text-white border border-white/22 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:bg-[#00E013] hover:text-black hover:border-[#00E013] hover:shadow-[0_12px_28px_-8px_rgba(0,224,19,0.5)]',
+      'bg-[#111827]/80 text-white border border-[#1E293B] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] hover:bg-[#14B8A6] hover:text-[#090D16] hover:border-[#14B8A6]',
   };
 
   const badgeClasses: Record<typeof variant, string> = {
-    white: 'bg-black/[0.08] text-black group-hover:bg-black group-hover:text-[#00E013]',
-    green: 'bg-black/12 text-black group-hover:bg-black group-hover:text-[#00E013]',
-    black: 'bg-white/14 text-[#00E013] group-hover:bg-[#00E013] group-hover:text-black',
+    white: 'bg-[#090D16]/[0.08] text-[#090D16] group-hover:bg-[#090D16] group-hover:text-[#14B8A6]',
+    green: 'bg-[#090D16]/15 text-[#090D16] group-hover:bg-white/20 group-hover:text-white',
+    black: 'bg-white/12 text-[#14B8A6] group-hover:bg-[#14B8A6] group-hover:text-[#090D16]',
     'outline-dark':
-      'bg-black/[0.07] text-black group-hover:bg-[#00E013] group-hover:text-black',
+      'bg-[#090D16]/[0.07] text-[#090D16] group-hover:bg-[#14B8A6] group-hover:text-[#090D16]',
     'outline-light':
-      'bg-white/14 text-white group-hover:bg-black group-hover:text-[#00E013]',
+      'bg-white/12 text-[#14B8A6] group-hover:bg-[#090D16] group-hover:text-[#14B8A6]',
   };
 
   const paddingClass =
@@ -312,7 +312,7 @@ export function SpotlightHardwareCard({
   const smoothY = useSpring(mouseY, { stiffness: 200, damping: 28 });
   const smoothOpacity = useSpring(opacity, { stiffness: 220, damping: 30 });
 
-  const spotlight = useMotionTemplate`radial-gradient(280px circle at ${smoothX}% ${smoothY}%, rgba(0, 224, 19, 0.14), transparent 72%)`;
+  const spotlight = useMotionTemplate`radial-gradient(280px circle at ${smoothX}% ${smoothY}%, rgba(20, 184, 166, 0.14), transparent 72%)`;
 
   const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (reduceMotion || !ref.current) return;
@@ -357,10 +357,10 @@ export function AnimatedAlert({
   const reduceMotion = useReducedMotion();
   const styles =
     tone === 'success'
-      ? 'bg-[#00E013]/14 border-[#00E013]/45 text-black'
+      ? 'bg-[#10B981]/14 border-[#10B981]/40 text-[#D1FAE5]'
       : tone === 'warning'
-        ? 'bg-[#FEF3C7] border-[#F59E0B]/40 text-[#92400E]'
-        : 'bg-[#FEE2E2] border-[#EF4444]/35 text-[#991B1B]';
+        ? 'bg-[#F59E0B]/14 border-[#F59E0B]/35 text-[#FDE68A]'
+        : 'bg-[#EF4444]/14 border-[#EF4444]/40 text-[#FECACA]';
 
   return (
     <motion.div
@@ -390,17 +390,17 @@ export function StandbyOpticalBay() {
   return (
     <SpotlightHardwareCard index={1} className="p-6 sm:p-8">
       <div className="flex flex-col items-center text-center gap-5">
-        <div className="relative w-24 h-24 rounded-3xl bg-white/[0.04] border border-white/10 flex items-center justify-center overflow-hidden">
-          {/* Animated emerald viewfinder corner brackets */}
-          <span className="absolute top-2.5 left-2.5 w-3 h-3 border-t-2 border-l-2 border-[#00E013] rounded-tl" />
-          <span className="absolute top-2.5 right-2.5 w-3 h-3 border-t-2 border-r-2 border-[#00E013] rounded-tr" />
-          <span className="absolute bottom-2.5 left-2.5 w-3 h-3 border-b-2 border-l-2 border-[#00E013] rounded-bl" />
-          <span className="absolute bottom-2.5 right-2.5 w-3 h-3 border-b-2 border-r-2 border-[#00E013] rounded-br" />
+        <div className="relative w-24 h-24 rounded-3xl bg-[#111827] border border-[#1E293B] flex items-center justify-center overflow-hidden">
+          {/* Pulse Teal viewfinder corner brackets (Section 6.1) */}
+          <span className="absolute top-2.5 left-2.5 w-3 h-3 border-t-2 border-l-2 border-[#14B8A6] rounded-tl" />
+          <span className="absolute top-2.5 right-2.5 w-3 h-3 border-t-2 border-r-2 border-[#14B8A6] rounded-tr" />
+          <span className="absolute bottom-2.5 left-2.5 w-3 h-3 border-b-2 border-l-2 border-[#14B8A6] rounded-bl" />
+          <span className="absolute bottom-2.5 right-2.5 w-3 h-3 border-b-2 border-r-2 border-[#14B8A6] rounded-br" />
 
           <motion.div
             animate={reduceMotion ? undefined : { scale: [1, 1.05, 1] }}
             transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
-            className="w-14 h-14 rounded-2xl bg-[#00E013] text-black flex items-center justify-center shadow-[0_0_24px_rgba(0,224,19,0.45)]"
+            className="w-14 h-14 rounded-2xl bg-[#14B8A6] text-[#090D16] flex items-center justify-center shadow-[0_0_24px_rgba(20,184,166,0.4)]"
           >
             <QrCode size={30} weight="bold" />
           </motion.div>
@@ -416,38 +416,40 @@ export function StandbyOpticalBay() {
                 repeatType: 'reverse',
                 ease: 'easeInOut',
               }}
-              className="pointer-events-none absolute inset-x-3 h-[2px] bg-[#00E013] shadow-[0_0_12px_2px_rgba(0,224,19,0.85)]"
+              className="pointer-events-none absolute inset-x-3 h-[2px] bg-[#14B8A6] shadow-[0_0_12px_2px_rgba(20,184,166,0.75)]"
             />
           )}
         </div>
 
         <div className="max-w-xs">
-          <h3 className="text-base font-medium text-white">Optical 186-byte output standby</h3>
-          <p className="text-xs text-white/60 mt-1.5 leading-relaxed">
+          <h3 className="font-display text-base font-semibold text-white">
+            Optical 186-byte output standby
+          </h3>
+          <p className="text-xs text-[#CBD5E1]/75 mt-1.5 leading-relaxed">
             Sign a payment on the left to generate a compact 255-character glyph1: QR code ready for
             camera scanning in Airplane Mode.
           </p>
         </div>
 
-        <div className="w-full grid grid-cols-3 gap-2 pt-4 border-t border-white/10 text-[11px] tabular-mono text-white/60">
-          <div className="rounded-xl bg-white/[0.04] py-1.5 px-1">186 B binary</div>
-          <div className="rounded-xl bg-white/[0.04] py-1.5 px-1">EC Level M</div>
-          <div className="rounded-xl bg-white/[0.04] py-1.5 px-1 text-[#00E013]">0 RPC calls</div>
+        <div className="w-full grid grid-cols-3 gap-2 pt-4 border-t border-[#1E293B] text-[11px] tabular-mono text-[#CBD5E1]">
+          <div className="rounded-xl bg-[#111827] border border-[#1E293B] py-1.5 px-1">186 B binary</div>
+          <div className="rounded-xl bg-[#111827] border border-[#1E293B] py-1.5 px-1">EC Level M</div>
+          <div className="rounded-xl bg-[#111827] border border-[#1E293B] py-1.5 px-1 text-[#14B8A6]">0 RPC calls</div>
         </div>
 
-        <div className="hidden lg:flex flex-col gap-2 w-full text-left pt-4 border-t border-white/10 text-[11px] text-white/65">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-white/40">
+        <div className="hidden lg:flex flex-col gap-2 w-full text-left pt-4 border-t border-[#1E293B] text-[11px] text-[#CBD5E1]">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
             What happens when you sign
           </div>
-          <div className="flex items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2">
+          <div className="flex items-center justify-between rounded-xl bg-[#111827] border border-[#1E293B] px-3 py-2">
             <span>Signature scheme</span>
             <span className="tabular-mono text-white">EIP-712 / EIP-3009</span>
           </div>
-          <div className="flex items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2">
+          <div className="flex items-center justify-between rounded-xl bg-[#111827] border border-[#1E293B] px-3 py-2">
             <span>Buyer gas required</span>
-            <span className="tabular-mono text-[#00E013]">0 tQDAY</span>
+            <span className="tabular-mono text-[#14B8A6]">0 tQDAY</span>
           </div>
-          <div className="flex items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2">
+          <div className="flex items-center justify-between rounded-xl bg-[#111827] border border-[#1E293B] px-3 py-2">
             <span>Encoded URI size</span>
             <span className="tabular-mono text-white">255 chars exact</span>
           </div>
@@ -472,48 +474,50 @@ export function StandbyVerificationBay() {
                 aria-hidden="true"
                 animate={{ scale: [0.85, 1.45], opacity: [0.45, 0] }}
                 transition={{ duration: 2.6, repeat: Infinity, ease: 'easeOut' }}
-                className="pointer-events-none absolute w-16 h-16 rounded-full border border-[#00E013]"
+                className="pointer-events-none absolute w-16 h-16 rounded-full border border-[#14B8A6]"
               />
               <motion.span
                 aria-hidden="true"
                 animate={{ scale: [0.85, 1.45], opacity: [0.35, 0] }}
                 transition={{ duration: 2.6, repeat: Infinity, ease: 'easeOut', delay: 1.3 }}
-                className="pointer-events-none absolute w-16 h-16 rounded-full border border-[#00E013]"
+                className="pointer-events-none absolute w-16 h-16 rounded-full border border-[#10B981]"
               />
             </>
           )}
-          <div className="relative z-10 w-16 h-16 rounded-2xl bg-[#00E013] text-black flex items-center justify-center shadow-[0_0_28px_rgba(0,224,19,0.45)]">
+          <div className="relative z-10 w-16 h-16 rounded-2xl bg-[#14B8A6] text-[#090D16] flex items-center justify-center shadow-[0_0_28px_rgba(20,184,166,0.4)]">
             <ShieldCheck size={32} weight="bold" />
           </div>
         </div>
 
         <div className="max-w-xs">
-          <h3 className="text-base font-medium text-white">Local verification bay ready</h3>
-          <p className="text-xs text-white/60 mt-1.5 leading-relaxed">
+          <h3 className="font-display text-base font-semibold text-white">
+            Local verification bay ready
+          </h3>
+          <p className="text-xs text-[#CBD5E1]/75 mt-1.5 leading-relaxed">
             Scan or paste a buyer&apos;s glyph1: QR code to verify EIP-712 signature integrity,
             commitmentNonce binding, and TTL locally with zero RPC traffic.
           </p>
         </div>
 
-        <div className="w-full grid grid-cols-3 gap-2 pt-4 border-t border-white/10 text-[11px] tabular-mono text-white/60">
-          <div className="rounded-xl bg-white/[0.04] py-1.5 px-1">ecrecover</div>
-          <div className="rounded-xl bg-white/[0.04] py-1.5 px-1">Nonce Lock</div>
-          <div className="rounded-xl bg-white/[0.04] py-1.5 px-1 text-[#00E013]">0 RPC</div>
+        <div className="w-full grid grid-cols-3 gap-2 pt-4 border-t border-[#1E293B] text-[11px] tabular-mono text-[#CBD5E1]">
+          <div className="rounded-xl bg-[#111827] border border-[#1E293B] py-1.5 px-1">ecrecover</div>
+          <div className="rounded-xl bg-[#111827] border border-[#1E293B] py-1.5 px-1">Nonce Lock</div>
+          <div className="rounded-xl bg-[#111827] border border-[#1E293B] py-1.5 px-1 text-[#14B8A6]">0 RPC</div>
         </div>
 
-        <div className="hidden lg:flex flex-col gap-2 w-full text-left pt-4 border-t border-white/10 text-[11px] text-white/65">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-white/40">
+        <div className="hidden lg:flex flex-col gap-2 w-full text-left pt-4 border-t border-[#1E293B] text-[11px] text-[#CBD5E1]">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
             Local verification checks
           </div>
-          <div className="flex items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2">
+          <div className="flex items-center justify-between rounded-xl bg-[#111827] border border-[#1E293B] px-3 py-2">
             <span>1. Signature recovery</span>
             <span className="tabular-mono text-white">secp256k1</span>
           </div>
-          <div className="flex items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2">
+          <div className="flex items-center justify-between rounded-xl bg-[#111827] border border-[#1E293B] px-3 py-2">
             <span>2. Merchant lock match</span>
-            <span className="tabular-mono text-[#00E013]">Enforced</span>
+            <span className="tabular-mono text-[#10B981]">Enforced</span>
           </div>
-          <div className="flex items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2">
+          <div className="flex items-center justify-between rounded-xl bg-[#111827] border border-[#1E293B] px-3 py-2">
             <span>3. Replay &amp; TTL guard</span>
             <span className="tabular-mono text-white">IndexedDB</span>
           </div>
@@ -551,7 +555,7 @@ export function InteractiveTiltStage({
   const smoothGlareOpacity = useSpring(glareOpacity, { stiffness: 220, damping: 28 });
 
   const glareBg = useMotionTemplate`radial-gradient(240px circle at ${glareX}% ${glareY}%, ${
-    glareTone === 'green' ? 'rgba(0,224,19,0.22)' : 'rgba(255,255,255,0.45)'
+    glareTone === 'green' ? 'rgba(20,184,166,0.22)' : 'rgba(255,255,255,0.28)'
   }, transparent 72%)`;
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {

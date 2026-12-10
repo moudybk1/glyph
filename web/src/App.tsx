@@ -87,7 +87,7 @@ export default function App() {
   const initialRoute = useMemo(() => parseHashRoute(), []);
   const [viewMode, setViewMode] = useState<ViewMode>(initialRoute.viewMode);
   const [activeTab, setActiveTab] = useState<TabId>(initialRoute.tab);
-  const [surfaceTone, setSurfaceTone] = useState<HeaderSurfaceTone>('green');
+  const [surfaceTone, setSurfaceTone] = useState<HeaderSurfaceTone>('dark');
   const [menuOpen, setMenuOpen] = useState(false);
 
   const [browserOnline, setBrowserOnline] = useState<boolean>(() =>
@@ -161,7 +161,7 @@ export default function App() {
       const wasInApp = viewMode === 'app';
       setViewMode('landing');
       if (!sectionId) {
-        setSurfaceTone('green');
+        setSurfaceTone('dark');
       }
       if (window.location.hash !== '' && window.location.hash !== '#/') {
         window.location.hash = '#/';
@@ -650,9 +650,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div
-        className={`min-h-[100dvh] flex flex-col ${
-          viewMode === 'landing' ? 'bg-white text-black' : 'bg-[#F5F6F7] text-black'
-        }`}
+        className="min-h-[100dvh] flex flex-col bg-[#090D16] text-white"
       >
         <HeaderBar
           viewMode={viewMode}
