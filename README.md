@@ -16,18 +16,18 @@
 GLYPH is an air-gapped offline stablecoin payment protocol for **QDay Aevum** (`tUSD8`). Buyers sign EIP-3009 `receiveWithAuthorization` payloads locally into a fixed **186-byte `glyph1:` QR code**, merchants verify the signature and payment terms offline with **0 RPC calls**, and any relayer settles individual or batched receipts atomically on-chain without the buyer ever holding native gas (`tQDAY`).
 
 <p align="center">
-  <a href="https://moudybk1.github.io/glyph/">
+  <a href="https://glyph.bayu9yoga2.workers.dev/">
     <img src="web/public/og-card.png" alt="GLYPH — Offline 186-byte EIP-3009 QR payment protocol on QDay Aevum" width="100%" />
   </a>
 </p>
 
-**Live PWA:** https://moudybk1.github.io/glyph/ · **Verified Router:** [`0x7cf9...98d6`](https://explorer-test.qday.info/address/0x7cf98d82532e3124c89DFc18eBED7a901D4c98d6) · **Token (`tUSD8`):** [`0x4565...3483`](https://explorer-test.qday.info/address/0x456569838f1d43009A91ebA4263147Afd7233483)
+**Live PWA (Cloudflare Workers):** https://glyph.bayu9yoga2.workers.dev/ · **GitHub Pages Mirror:** https://moudybk1.github.io/glyph/ · **Verified Router:** [`0x7cf9...98d6`](https://explorer-test.qday.info/address/0x7cf98d82532e3124c89DFc18eBED7a901D4c98d6) · **Token (`tUSD8`):** [`0x4565...3483`](https://explorer-test.qday.info/address/0x456569838f1d43009A91ebA4263147Afd7233483)
 
 ---
 
 ## Try Live (60-Second Verification)
 
-You can verify the offline cryptographic flow and live QDay Aevum state directly at **https://moudybk1.github.io/glyph/** with no wallet installation or faucet required:
+You can verify the offline cryptographic flow and live QDay Aevum state directly at **https://glyph.bayu9yoga2.workers.dev/** with no wallet installation or faucet required:
 
 1. **Inspect Live Receipts:** Click **Inspect Live Receipts** on the landing page (or open `#/app/receipts`). The terminal auto-syncs verified `GlyphSettled` events directly from QDay Aevum Testnet with explorer links.
 2. **Test Pure Air-Gap Mode (`0 RPC`):** Click **ONLINE** in the top bar (or turn on OS Airplane Mode) to engage **Air-Gap Lock (`OFFLINE`)**. Every RPC path is blocked at the client layer.

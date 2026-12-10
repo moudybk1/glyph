@@ -39,13 +39,14 @@ FOUNDRY_PROFILE=fork forge test --fork-url https://rpc-test.qday.info -vvv
 
 ## 3. Deploying the Offline-First PWA
 
-### GitHub Pages (Automated)
+### Cloudflare Workers Static Assets (Primary Live Deployment)
 
-Every push to `main` triggers [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml), which builds `web/` with `VITE_BASE_PATH=/glyph/` and publishes `web/dist/` to `https://moudybk1.github.io/glyph/`.
+GLYPH is deployed on **Cloudflare Workers Static Assets** at **https://glyph.bayu9yoga2.workers.dev/** with:
+- Pure static-assets routing (`not_found_handling: "single-page-application"`, `html_handling: "auto-trailing-slash"`)
+- Custom PWA cache headers via `web/public/_headers` (`no-cache` on `/sw.js` & `/manifest.json`, `immutable` 1-year cache on hashed `/assets/*`)
+- Workers Observability logs & traces enabled (`compatibility_date: "2026-12-10"`)
 
-### Vercel / Custom Root Domain
-
-`web/vercel.json` is preconfigured with SPA rewrites and Service Worker cache headers (`Cache-Control: no-cache` on `sw.js`). For root-path hosting, build with the default base path:
+Build for root-domain hosting:
 
 ```bash
 cd web
@@ -53,4 +54,10 @@ npm ci
 npm run build
 ```
 
-For subpath hosting (e.g. `/glyph/`), pass `VITE_BASE_PATH=/glyph/ npm run build`. Relative paths in `web/public/manifest.json` (`"./"`) adapt automatically to either root or subpath deployments.
+### GitHub Pages (Automated Mirror)
+
+Every push to `main` triggers [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml), which builds `web/` with `VITE_BASE_PATH=/glyph/` and publishes `web/dist/` to `https://moudybk1.github.io/glyph/`.
+
+### Vercel (Optional)
+
+`web/vercel.json` is preconfigured with SPA rewrites and Service Worker cache headers (`Cache-Control: no-cache` on `sw.js`). Set **Root Directory = `web`** and omit `VITE_BASE_PATH`. Relative paths in `web/public/manifest.json` (`"./"`) adapt automatically to either root or subpath deployments.
