@@ -242,7 +242,7 @@ export function QueueTab({
               const statusTone =
                 item.status === 'SETTLED'
                   ? 'bg-[#00E013]/20 text-[#006B0A] border-[#00E013]/50'
-                  : item.status === 'FAILED'
+                  : item.status === 'FAILED' || item.status === 'CANCELLED'
                     ? 'bg-[#FEE2E2] text-[#991B1B] border-[#EF4444]/35'
                     : countdown.expired
                       ? 'bg-[#FEF3C7] text-[#92400E] border-[#F59E0B]/40'

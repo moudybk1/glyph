@@ -119,11 +119,23 @@ export async function signOfflineGlyph(params: SignOfflineParams): Promise<SignO
   const nowSec = params.nowSec ?? Math.floor(Date.now() / 1000);
   const ttl = params.ttlSeconds ?? 3600;
 
+  if (merchant === ZERO_ADDRESS) {
+    throw new Error('Merchant address cannot be the zero address');
+  }
+  if (routerAddress === ZERO_ADDRESS) {
+    throw new Error('GlyphRouter address cannot be the zero address');
+  }
   if (params.amount <= 0n) {
     throw new Error('Amount must be greater than zero');
   }
+  if (params.maxRelayerFee < 0n) {
+    throw new Error('Max relayer fee cannot be negative');
+  }
   if (params.maxRelayerFee >= params.amount) {
     throw new Error('Max relayer fee must be strictly less than payment amount');
+  }
+  if (!Number.isFinite(ttl)) {
+    throw new Error('Invalid validity window TTL');
   }
 
   const validAfter = BigInt(Math.max(0, nowSec - CLOCK_SKEW_GRACE_SECONDS));
@@ -401,6 +413,9 @@ export async function signDirectReceiveAuthorizationOffline(params: {
   }
   const account = privateKeyToAccount(params.pocketPrivateKey);
   const to = getAddress(params.to);
+  if (to === ZERO_ADDRESS) {
+    throw new Error('Withdraw recipient address cannot be the zero address');
+  }
   const nowSec = params.nowSec ?? Math.floor(Date.now() / 1000);
   const validAfter = BigInt(Math.max(0, nowSec - CLOCK_SKEW_GRACE_SECONDS));
   const validBefore = BigInt(nowSec + (params.ttlSeconds ?? 1800));

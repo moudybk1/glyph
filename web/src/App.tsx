@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Address, Hex } from 'viem';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { CASH_EASE } from './components/MotionPrimitives';
@@ -230,13 +230,17 @@ export default function App() {
     });
   }, [walletLabel]);
 
-  // Load network-scoped IndexedDB state on startup and network switch
+  const reloadSeqRef = useRef(0);
+
+  // Load network-scoped IndexedDB state on startup and network switch (race-guarded)
   const reloadIndexedDb = useCallback(async (netKey: NetworkProfile['key']) => {
+    const seq = ++reloadSeqRef.current;
     const [cache, queue, outbox] = await Promise.all([
       getChainCache(netKey),
       listQueuedGlyphs(netKey),
       listSignedOutbox(netKey),
     ]);
+    if (seq !== reloadSeqRef.current) return;
     setChainCache(cache);
     setQueuedItems(queue);
     setSignedOutbox(outbox);
@@ -463,6 +467,9 @@ export default function App() {
     };
     await upsertQueuedGlyph(record);
     setQueuedItems(await listQueuedGlyphs(chainCache.networkKey));
+    if (verification.glyph.from.toLowerCase() === pocket.address.toLowerCase()) {
+      await handleRefreshBalance().catch(() => undefined);
+    }
     return txHash;
   };
 
@@ -478,6 +485,8 @@ export default function App() {
       items.map((item) => [item.commitmentNonce.toLowerCase(), item])
     );
 
+    let pocketSettled = false;
+
     const result = await settleBatchOnChain({
       cache: chainCache,
       signer: getExecutionSigner('relayer'),
@@ -489,6 +498,9 @@ export default function App() {
         for (const nonce of chunk.succeededNonces) {
           const matched = itemByNonce.get(nonce.toLowerCase());
           if (matched) {
+            if (matched.payload.from.toLowerCase() === pocket.address.toLowerCase()) {
+              pocketSettled = true;
+            }
             await upsertQueuedGlyph({
               ...matched,
               status: 'SETTLED',
@@ -515,6 +527,10 @@ export default function App() {
       },
     });
 
+    if (pocketSettled) {
+      await handleRefreshBalance().catch(() => undefined);
+    }
+
     return {
       txHash: result.txHash,
       txHashes: result.txHashes,
@@ -539,6 +555,9 @@ export default function App() {
       txHash,
     });
     setQueuedItems(await listQueuedGlyphs(chainCache.networkKey));
+    if (item.payload.from.toLowerCase() === pocket.address.toLowerCase()) {
+      await handleRefreshBalance().catch(() => undefined);
+    }
     return txHash;
   };
 
@@ -610,6 +629,20 @@ export default function App() {
       });
       setSignedOutbox(await listSignedOutbox(chainCache.networkKey));
     }
+
+    const queuedMatch = queuedItems.find(
+      (q) => q.commitmentNonce.toLowerCase() === nonce.toLowerCase() && q.status === 'QUEUED'
+    );
+    if (queuedMatch) {
+      await upsertQueuedGlyph({
+        ...queuedMatch,
+        status: 'CANCELLED',
+        txHash,
+        errorReason: 'Cancelled on-chain by buyer prior to settlement',
+      });
+      setQueuedItems(await listQueuedGlyphs(chainCache.networkKey));
+    }
+
     await handleRefreshBalance().catch(() => undefined);
     return txHash;
   };
@@ -702,6 +735,7 @@ export default function App() {
                       isOffline={isOffline}
                       walletAddress={walletAddress}
                       pendingPosRequestUri={pendingPosRequestUri}
+                      onClearPendingPosRequest={() => setPendingPosRequestUri(null)}
                       onRefreshBalance={handleRefreshBalance}
                       onOpenWalletModal={() => setWalletModalOpen(true)}
                       onFaucetMint={handleFaucetMint}

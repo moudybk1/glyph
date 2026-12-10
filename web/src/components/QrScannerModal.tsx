@@ -24,6 +24,7 @@ export function QrScannerModal({ open, title, hint, onScan, onClose }: QrScanner
   const regionId = `glyph-qr-reader-${rawId}`;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scannerRef = useRef<Html5Qrcode | null>(null);
+  const cancelledRef = useRef(false);
   const onScanRef = useRef(onScan);
   const onCloseRef = useRef(onClose);
   const [cameraError, setCameraError] = useState<string>('');
@@ -40,7 +41,7 @@ export function QrScannerModal({ open, title, hint, onScan, onClose }: QrScanner
 
   useEffect(() => {
     if (!open) return;
-    let cancelled = false;
+    cancelledRef.current = false;
     setCameraError('');
     setCameraActive(false);
 
@@ -49,8 +50,8 @@ export function QrScannerModal({ open, title, hint, onScan, onClose }: QrScanner
 
     const scanConfig = { fps: 12, qrbox: { width: 240, height: 240 } };
     const onDecoded = (decodedText: string) => {
-      if (cancelled) return;
-      cancelled = true;
+      if (cancelledRef.current) return;
+      cancelledRef.current = true;
       scanner
         .stop()
         .catch(() => undefined)
@@ -81,10 +82,16 @@ export function QrScannerModal({ open, title, hint, onScan, onClose }: QrScanner
 
       let lastErr: unknown;
       for (const candidate of candidates) {
-        if (cancelled) return;
+        if (cancelledRef.current) return;
         try {
           await scanner.start(candidate, scanConfig, onDecoded, onFrameMiss);
-          if (!cancelled) setCameraActive(true);
+          if (cancelledRef.current) {
+            if (scanner.isScanning) {
+              await scanner.stop().catch(() => undefined);
+            }
+            return;
+          }
+          setCameraActive(true);
           return;
         } catch (err) {
           lastErr = err;
@@ -94,7 +101,7 @@ export function QrScannerModal({ open, title, hint, onScan, onClose }: QrScanner
         }
       }
 
-      if (!cancelled) {
+      if (!cancelledRef.current) {
         setCameraActive(false);
         setCameraError(
           lastErr instanceof Error
@@ -107,7 +114,7 @@ export function QrScannerModal({ open, title, hint, onScan, onClose }: QrScanner
     const startPromise = startCameraWithFallback();
 
     return () => {
-      cancelled = true;
+      cancelledRef.current = true;
       setCameraActive(false);
       const s = scannerRef.current;
       scannerRef.current = null;
@@ -124,6 +131,9 @@ export function QrScannerModal({ open, title, hint, onScan, onClose }: QrScanner
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    // Halt any in-flight camera startup loop so it cannot collide with scanFile
+    cancelledRef.current = true;
+    setCameraActive(false);
     setCameraError('');
     try {
       const s = scannerRef.current ?? new Html5Qrcode(regionId, { verbose: false });

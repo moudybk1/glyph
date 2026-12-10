@@ -17,6 +17,7 @@ import type { TabId } from './HeaderBar';
 import type { ChainCacheRecord } from '../lib/pocketKey';
 import { QDAY_AEVUM_TESTNET, explorerAddressUrl } from '../lib/networks';
 import { formatTokenAmount } from '../lib/format';
+import { MAX_BATCH_SETTLE_SIZE } from '../lib/settlement';
 import { CASH_EASE, GlyphButton, TACTILE_SPRING } from './MotionPrimitives';
 
 interface NavigationOverlayProps {
@@ -74,6 +75,7 @@ export function NavigationOverlay({
   const isQday = chainCache.networkKey === 'qday_aevum';
   const networkShortLabel = isQday ? 'QDay 44005' : `Anvil ${chainCache.chainId}`;
   const networkFullLabel = isQday ? 'QDay Aevum 44005' : `Local Anvil ${chainCache.chainId}`;
+  const estimatedBatchTxs = Math.max(1, Math.ceil(queuedCount / MAX_BATCH_SETTLE_SIZE));
 
   const bentoCardProps = (idx: number) => ({
     initial: reduceMotion ? false : { opacity: 0, y: 26, scale: 0.94 },
@@ -214,7 +216,8 @@ export function NavigationOverlay({
                 </div>
                 <div className="rounded-xl bg-[#00E013] text-black px-3.5 py-2.5 flex items-center justify-between transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1">
                   <span className="text-xs font-semibold tabular-mono">
-                    {queuedCount} queued · 1 tx
+                    {queuedCount} queued · {estimatedBatchTxs}{' '}
+                    {estimatedBatchTxs === 1 ? 'tx' : 'txs'}
                   </span>
                   <Stack size={16} weight="bold" />
                 </div>

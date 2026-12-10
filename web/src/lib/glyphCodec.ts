@@ -4,6 +4,7 @@ export const GLYPH_PREFIX = 'glyph1:';
 export const GLYPH_REQUEST_PREFIX = 'glyphreq1:';
 export const GLYPH_VERSION = 1;
 export const GLYPH_BYTE_LENGTH = 186;
+const ZERO_ADDR = '0x0000000000000000000000000000000000000000';
 
 const MAX_UINT96 = (1n << 96n) - 1n;
 const MAX_UINT64 = (1n << 64n) - 1n;
@@ -226,9 +227,15 @@ export function inspectGlyphBytes(raw: string): GlyphByteSlice[] {
  */
 export function encodeGlyphRequest(req: GlyphRequest): string {
   const merchant = getAddress(req.merchant);
+  if (merchant === ZERO_ADDR) throw new Error('Merchant address cannot be the zero address');
   if (req.amount <= 0n) throw new Error('Request amount must be > 0');
   if (req.maxRelayerFee < 0n) throw new Error('Max fee cannot be negative');
-  if (req.ttlSeconds <= 0) throw new Error('TTL must be > 0 seconds');
+  if (req.maxRelayerFee >= req.amount) {
+    throw new Error('Max relayer fee must be strictly less than request amount');
+  }
+  if (!Number.isFinite(req.ttlSeconds) || req.ttlSeconds <= 0) {
+    throw new Error('TTL must be > 0 seconds');
+  }
   const safeMemo = encodeURIComponent(req.memo.trim());
   return `${GLYPH_REQUEST_PREFIX}${merchant}:${req.amount.toString()}:${req.maxRelayerFee.toString()}:${Math.floor(req.ttlSeconds)}:${safeMemo}`;
 }
@@ -249,8 +256,8 @@ export function decodeGlyphRequest(raw: string, decimals = 6): GlyphRequest {
   }
 
   const [merchantRaw, amountRaw, maxFeeRaw, ttlRaw, ...memoParts] = parts;
-  if (!isAddress(merchantRaw)) {
-    throw new Error('Invalid merchant address in request URI');
+  if (!isAddress(merchantRaw) || getAddress(merchantRaw) === ZERO_ADDR) {
+    throw new Error('Invalid or zero merchant address in request URI');
   }
 
   const parseTokenField = (val: string, field: string): bigint => {
@@ -261,6 +268,12 @@ export function decodeGlyphRequest(raw: string, decimals = 6): GlyphRequest {
 
   const amount = parseTokenField(amountRaw, 'amount');
   const maxRelayerFee = parseTokenField(maxFeeRaw, 'maxRelayerFee');
+  if (amount <= 0n) {
+    throw new Error('Request amount must be greater than zero');
+  }
+  if (maxRelayerFee < 0n || maxRelayerFee >= amount) {
+    throw new Error('Request maxRelayerFee must be non-negative and less than amount');
+  }
   const ttlSeconds = Number(ttlRaw);
   if (!Number.isFinite(ttlSeconds) || ttlSeconds <= 0) {
     throw new Error('Invalid ttlSeconds in request URI');

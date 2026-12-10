@@ -7,7 +7,7 @@ import {
   PlugsConnected,
   X,
 } from '@phosphor-icons/react';
-import { NETWORK_PRESETS, type NetworkProfile } from '../lib/networks';
+import { NETWORK_PRESETS, ZERO_ADDRESS, type NetworkProfile } from '../lib/networks';
 import type { ChainCacheRecord } from '../lib/pocketKey';
 import { shortHex, formatTimestamp } from '../lib/format';
 import {
@@ -76,17 +76,25 @@ export function NetworkConfigModal({
     e.preventDefault();
     setErrorMsg('');
     setStatusMsg('');
-    if (!isAddress(routerInput)) {
-      setErrorMsg('Invalid GlyphRouter contract address');
+    const cleanRouter = routerInput.trim();
+    const cleanToken = tokenInput.trim();
+    const cleanRpc = rpcInput.trim();
+
+    if (!cleanRpc || !/^https?:\/\/\S+$/i.test(cleanRpc)) {
+      setErrorMsg('RPC endpoint must be a valid http:// or https:// URL.');
       return;
     }
-    if (!isAddress(tokenInput)) {
-      setErrorMsg('Invalid tUSD8 token contract address');
+    if (!isAddress(cleanRouter) || getAddress(cleanRouter) === ZERO_ADDRESS) {
+      setErrorMsg('Invalid or zero GlyphRouter contract address.');
+      return;
+    }
+    if (!isAddress(cleanToken) || getAddress(cleanToken) === ZERO_ADDRESS) {
+      setErrorMsg('Invalid or zero tUSD8 token contract address.');
       return;
     }
     setBusy(true);
     try {
-      await onSaveAddresses(getAddress(routerInput), getAddress(tokenInput), rpcInput.trim());
+      await onSaveAddresses(getAddress(cleanRouter), getAddress(cleanToken), cleanRpc);
       setStatusMsg('Saved configuration to IndexedDB chain_cache.');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to save config');
@@ -112,14 +120,10 @@ export function NetworkConfigModal({
   const handleConnect = async () => {
     setErrorMsg('');
     setStatusMsg('');
-    setBusy(true);
     try {
       await onConnectWallet();
-      setStatusMsg('Browser wallet connected.');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Wallet connection failed');
-    } finally {
-      setBusy(false);
     }
   };
 

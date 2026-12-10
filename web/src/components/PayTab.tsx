@@ -63,6 +63,7 @@ interface PayTabProps {
   isOffline: boolean;
   walletAddress: Address | null;
   pendingPosRequestUri: string | null;
+  onClearPendingPosRequest: () => void;
   onRefreshBalance: () => Promise<void>;
   onOpenWalletModal: () => void;
   onFaucetMint: () => Promise<string>;
@@ -85,6 +86,7 @@ export function PayTab({
   isOffline,
   walletAddress,
   pendingPosRequestUri,
+  onClearPendingPosRequest,
   onRefreshBalance,
   onOpenWalletModal,
   onFaucetMint,
@@ -199,6 +201,9 @@ export function PayTab({
       const req = decodeGlyphRequest(rawUri, chainCache.decimals);
       setRequestUriInput(rawUri.trim());
       applyParsedRequest(req);
+      if (pendingPosRequestUri && rawUri.trim() === pendingPosRequestUri.trim()) {
+        onClearPendingPosRequest();
+      }
     } catch (err) {
       setErrorMsg(extractErrorMessage(err));
     }
@@ -216,8 +221,9 @@ export function PayTab({
       return;
     }
 
-    if (!isAddress(merchantInput.trim())) {
-      setErrorMsg('Enter a valid 20-byte merchant EVM address.');
+    const trimmedMerchant = merchantInput.trim();
+    if (!isAddress(trimmedMerchant) || getAddress(trimmedMerchant) === ZERO_ADDRESS) {
+      setErrorMsg('Enter a valid non-zero 20-byte merchant EVM address.');
       return;
     }
 

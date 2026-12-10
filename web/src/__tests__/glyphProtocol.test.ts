@@ -306,6 +306,68 @@ describe('Glyph 186-byte binary codec & local EIP-3009 cryptography', () => {
     expect(formatTokenAmount(0n, 6)).toBe('0');
   });
 
+  it('rejects ZERO_ADDRESS and invalid fees across glyphreq1 URIs and offline signers', async () => {
+    expect(() =>
+      encodeGlyphRequest({
+        merchant: ZERO_ADDRESS,
+        amount: 1_000_000n,
+        maxRelayerFee: 0n,
+        ttlSeconds: 3600,
+        memo: 'bad',
+      })
+    ).toThrow(/zero address/i);
+
+    expect(() =>
+      encodeGlyphRequest({
+        merchant: privateKeyToAccount(MERCHANT_PK).address,
+        amount: 1_000_000n,
+        maxRelayerFee: 1_000_000n,
+        ttlSeconds: 3600,
+        memo: 'bad fee',
+      })
+    ).toThrow(/fee/i);
+
+    expect(() =>
+      decodeGlyphRequest(`glyphreq1:${ZERO_ADDRESS}:1000000:0:3600:scam`)
+    ).toThrow(/zero/i);
+    expect(() =>
+      decodeGlyphRequest(`glyphreq1:${privateKeyToAccount(MERCHANT_PK).address}:0:0:3600:zero`)
+    ).toThrow(/greater than zero/i);
+    expect(() =>
+      decodeGlyphRequest(
+        `glyphreq1:${privateKeyToAccount(MERCHANT_PK).address}:1000000:1000000:3600:badfee`
+      )
+    ).toThrow(/maxRelayerFee/i);
+
+    const domain = {
+      name: 'tUSD8',
+      version: '2',
+      chainId: 44005,
+      verifyingContract: '0x456569838f1d43009A91ebA4263147Afd7233483' as Address,
+    };
+
+    await expect(
+      signOfflineGlyph({
+        pocketPrivateKey: BUYER_PK,
+        merchant: ZERO_ADDRESS,
+        amount: 1_000_000n,
+        maxRelayerFee: 0n,
+        memo: 'zero merchant',
+        routerAddress: '0x7cf98d82532e3124c89DFc18eBED7a901D4c98d6' as Address,
+        domain,
+      })
+    ).rejects.toThrow(/zero address/i);
+
+    await expect(
+      signDirectReceiveAuthorizationOffline({
+        pocketPrivateKey: BUYER_PK,
+        to: ZERO_ADDRESS,
+        amount: 1_000_000n,
+        domain,
+      })
+    ).rejects.toThrow(/zero address/i);
+  });
+
   it('verifies end-to-end TypeScript -> 186B QR -> Solidity GlyphRouter on live Anvil EVM', async () => {
     const rpcUrl = process.env.ANVIL_RPC_URL;
     const tokenAddress = process.env.ANVIL_TOKEN_ADDRESS as Address | undefined;

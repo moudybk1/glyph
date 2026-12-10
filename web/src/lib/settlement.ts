@@ -307,14 +307,14 @@ export async function connectInjectedWallet(
     );
   }
 
-  activeInjectedProvider = ethereum;
-
   const accounts = (await ethereum.request({ method: 'eth_requestAccounts' })) as string[];
   if (!accounts?.length) {
     throw new Error('Wallet returned no accounts');
   }
 
   await ensureInjectedChain(ethereum, cache);
+  // Only bind activeInjectedProvider after both account approval and chain switch succeed
+  activeInjectedProvider = ethereum;
   return getAddress(accounts[0]);
 }
 
@@ -872,11 +872,10 @@ async function fetchSettledLogsViaExplorer(
   const baseUrl = cache.explorerUrl.replace(/\/$/, '');
   const url = `${baseUrl}/api?module=logs&action=getLogs&fromBlock=${fromBlock}&toBlock=latest&address=${routerAddr}`;
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8_000);
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8_000);
     const resp = await fetch(url, { signal: controller.signal });
-    clearTimeout(timer);
     if (!resp.ok) return null;
 
     const json = (await resp.json()) as {
@@ -919,6 +918,8 @@ async function fetchSettledLogsViaExplorer(
     return decodedList;
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
