@@ -125,7 +125,7 @@ export function HeaderBar({
         className={`fixed top-0 inset-x-0 z-40 transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${headerBackdropClass}`}
       >
         <div
-          className={`max-w-[1400px] mx-auto px-5 sm:px-8 flex items-center justify-between transition-[height] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          className={`max-w-[1320px] mx-auto px-5 sm:px-8 flex items-center justify-between gap-3 transition-[height] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
             showBackdrop ? 'h-16' : 'h-[72px]'
           }`}
         >
@@ -137,7 +137,7 @@ export function HeaderBar({
             transition={TACTILE_SPRING}
             onClick={onGoLanding}
             aria-label="Glyph Home"
-            className="inline-flex items-center gap-2.5 cursor-pointer group"
+            className="inline-flex items-center gap-2.5 cursor-pointer group shrink-0"
           >
             {onGreen ? (
               <span className="w-9 h-9 rounded-[10px] bg-black flex items-center justify-center">
@@ -159,12 +159,13 @@ export function HeaderBar({
             </span>
           </motion.button>
 
-          {/* Compact Machined Cash-style Pill Cluster */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* Compact Machined Cash-style Pill Cluster (uniform 36px height) */}
+          <div className="flex items-center gap-2 shrink-0">
             <GlyphButton
               variant={onGreen ? 'white' : 'primary'}
               size="sm"
               sheen
+              className="h-9 !shadow-none"
               onClick={() => onGoApp('pay')}
             >
               <span>Open App</span>
@@ -185,6 +186,7 @@ export function HeaderBar({
             <GlyphButton
               variant={onDark ? 'dark-glass' : 'obsidian'}
               size="sm"
+              className="h-9 !shadow-none"
               onClick={() => onGoApp('pos')}
             >
               <span>POS</span>
@@ -192,12 +194,12 @@ export function HeaderBar({
 
             <motion.button
               type="button"
-              whileHover={{ scale: 1.07, y: -1 }}
-              whileTap={{ scale: 0.92 }}
+              whileHover={{ scale: 1.06 }}
+              whileTap={{ scale: 0.93 }}
               transition={TACTILE_SPRING}
               onClick={onOpenMenu}
               aria-label="Open navigation menu"
-              className={`w-9 h-9 rounded-full flex items-center justify-center cursor-pointer ${
+              className={`w-9 h-9 rounded-full flex items-center justify-center cursor-pointer !shadow-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E013] ${
                 onDark ? 'glyph-btn-dark-glass' : 'glyph-btn-obsidian'
               }`}
             >
@@ -218,44 +220,41 @@ export function HeaderBar({
     );
   }
 
-  // Interactive Terminal App Header (crisp Cash-App white/black/green fintech shell)
+  // Interactive Terminal App Header (optically centered 3-column desktop grid + calm monochrome utility bar)
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-black/[0.07] bg-white/92 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
-          {/* Brand -> returns to Landing */}
-          <motion.button
-            type="button"
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.96 }}
-            transition={TACTILE_SPRING}
-            onClick={onGoLanding}
-            title="Back to Glyph Landing Page"
-            className="flex items-center gap-2.5 shrink-0 cursor-pointer group"
-          >
-            <img
-              src={`${import.meta.env.BASE_URL}icons/icon.svg`}
-              alt="Glyph"
-              className="w-8 h-8 rounded-[9px]"
-            />
-            <div className="flex items-baseline gap-2">
+      <header className="sticky top-0 z-40 border-b border-black/[0.07] bg-white/94 backdrop-blur-md">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 sm:gap-3">
+          {/* Left Column: Brand -> returns to Landing */}
+          <div className="flex items-center lg:justify-self-start shrink-0">
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.96 }}
+              transition={TACTILE_SPRING}
+              onClick={onGoLanding}
+              title="Back to Glyph Landing Page"
+              className="flex items-center gap-2.5 cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E013] rounded-xl"
+            >
+              <img
+                src={`${import.meta.env.BASE_URL}icons/icon.svg`}
+                alt="Glyph"
+                className="w-8 h-8 rounded-[9px]"
+              />
               <span className="text-sm font-semibold tracking-tight text-black">Glyph</span>
               {swReady && (
                 <span
-                  title="Service Worker active: PWA assets cached for Airplane Mode"
-                  className="hidden xl:inline-flex items-center gap-1 text-[10px] tabular-mono text-black bg-[#00E013]/20 border border-[#00E013]/50 rounded-full px-2 py-0.5 font-medium"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#00C811]" />
-                  OFFLINE READY
-                </span>
+                  title="Service Worker cached: ready for Airplane Mode"
+                  className="hidden sm:inline-block w-1.5 h-1.5 rounded-full bg-[#00C811]"
+                />
               )}
-            </div>
-          </motion.button>
+            </motion.button>
+          </div>
 
-          {/* Desktop 4-Tab Capsule Rail */}
+          {/* Center Column: Optically Dead-Center 4-Tab Capsule Rail */}
           <nav
             aria-label="Primary terminal navigation"
-            className="hidden md:flex items-center gap-1 rounded-full bg-[#F2F3F4] border border-black/[0.05] p-1"
+            className="hidden md:flex lg:justify-self-center items-center gap-0.5 rounded-full bg-[#F3F4F6] border border-black/[0.06] p-1 h-10"
           >
             {TABS.map((tab) => {
               const Icon = tab.icon;
@@ -265,7 +264,7 @@ export function HeaderBar({
                   key={tab.id}
                   type="button"
                   onClick={() => onSelectTab(tab.id)}
-                  className={`relative inline-flex items-center gap-1.5 rounded-full px-3 lg:px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E013] ${
+                  className={`relative h-8 inline-flex items-center gap-1.5 rounded-full px-2.5 lg:px-3.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E013] ${
                     active ? 'text-white' : 'text-[#52525B] hover:text-black'
                   }`}
                 >
@@ -273,11 +272,15 @@ export function HeaderBar({
                     <motion.span
                       layoutId="glyph-cash-tab-pill"
                       transition={TACTILE_SPRING}
-                      className="absolute inset-0 rounded-full bg-black"
+                      className="absolute inset-0 rounded-full bg-black shadow-[0_2px_6px_rgba(0,0,0,0.18)]"
                     />
                   )}
                   <span className="relative z-10 inline-flex items-center gap-1.5">
-                    <Icon size={15} weight={active ? 'fill' : 'regular'} />
+                    <Icon
+                      size={14}
+                      weight={active ? 'fill' : 'regular'}
+                      className={active ? 'text-[#00E013]' : ''}
+                    />
                     <span>{tab.label}</span>
                     {tab.id === 'queue' && queuedCount > 0 && (
                       <motion.span
@@ -298,14 +301,13 @@ export function HeaderBar({
             })}
           </nav>
 
-          {/* Right Action Cluster */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            <GlyphButton
-              variant={isOffline ? 'primary' : 'surface'}
-              size="xs"
-              sheen={isOffline}
+          {/* Right Column: Restrained, Uniform-Height Utility Controls + Single Focal Wallet CTA */}
+          <div className="flex items-center lg:justify-self-end gap-1.5 shrink-0">
+            <motion.button
+              type="button"
+              whileTap={reduceMotion ? undefined : { scale: 0.96 }}
+              transition={TACTILE_SPRING}
               onClick={onToggleAirGapLock}
-              className="h-8 !px-2.5 sm:!px-3"
               title={
                 !browserOnline
                   ? 'OS network is offline'
@@ -313,39 +315,70 @@ export function HeaderBar({
                     ? 'Click to disengage Air-Gap Lock'
                     : 'Click to engage Air-Gap Lock (blocks all RPC calls)'
               }
+              className={`h-8 sm:h-9 px-2.5 sm:px-3 rounded-full inline-flex items-center justify-center gap-1.5 text-[11px] font-medium tabular-mono transition-colors cursor-pointer whitespace-nowrap border focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E013] ${
+                isOffline
+                  ? 'bg-[#00E013] text-black border-[#00B810]/40 font-semibold'
+                  : 'bg-[#F3F4F6] hover:bg-[#E9EBEF] text-black border-black/[0.07]'
+              }`}
             >
               {isOffline ? (
                 <>
-                  <AirplaneTilt size={14} weight="fill" />
-                  <span className="tabular-mono">OFFLINE</span>
-                  <span className="hidden xl:inline border-l border-black/25 pl-1.5">
-                    AIR-GAPPED READY
-                  </span>
+                  <AirplaneTilt size={13} weight="fill" />
+                  <span>OFFLINE</span>
                 </>
               ) : (
                 <>
-                  <CellSignalFull size={14} className="text-[#00B810]" />
-                  <span className="tabular-mono">ONLINE</span>
+                  <CellSignalFull size={13} className="text-[#00A80E]" />
+                  <span>ONLINE</span>
                 </>
               )}
-            </GlyphButton>
+            </motion.button>
+
+            <motion.button
+              type="button"
+              whileTap={reduceMotion ? undefined : { scale: 0.96 }}
+              transition={TACTILE_SPRING}
+              onClick={onOpenNetworkModal}
+              aria-label="Network and EIP-712 domain settings"
+              title={
+                chainCache.networkKey === 'qday_aevum'
+                  ? 'QDay Aevum Testnet (Chain 44005) · Network Settings'
+                  : `Local Anvil EVM (Chain ${chainCache.chainId}) · Network Settings`
+              }
+              className="group h-8 w-8 sm:h-9 sm:w-9 lg:w-auto lg:px-3 rounded-full bg-[#F3F4F6] hover:bg-[#E9EBEF] border border-black/[0.07] text-black inline-flex items-center justify-center gap-1.5 text-[11px] font-medium tabular-mono transition-colors cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E013]"
+            >
+              <GearSix
+                size={14}
+                weight="bold"
+                className="text-[#00A30E] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:rotate-90 shrink-0"
+              />
+              <span className="hidden lg:inline">
+                {chainCache.networkKey === 'qday_aevum' ? 'QDay' : 'Anvil'}
+              </span>
+            </motion.button>
 
             {!isOffline && (
-              <GlyphButton
-                variant={walletAddress ? 'surface' : 'primary'}
-                size="xs"
+              <motion.button
+                type="button"
+                whileHover={reduceMotion ? undefined : { y: -0.5 }}
+                whileTap={reduceMotion ? undefined : { scale: 0.96 }}
+                transition={TACTILE_SPRING}
                 onClick={onOpenWalletModal}
-                className="h-8 !px-2.5 sm:!px-3"
                 title={
                   walletAddress
                     ? 'Manage connected Web3 wallet or fund Pocket Key'
                     : 'Connect any EVM Web3 wallet or fund Pocket Key via QR'
                 }
+                className={`h-8 sm:h-9 px-2.5 sm:px-3.5 rounded-full inline-flex items-center justify-center gap-1.5 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer whitespace-nowrap border focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E013] ${
+                  walletAddress
+                    ? 'bg-[#00E013]/14 hover:bg-[#00E013]/22 border-[#00E013]/45 text-black'
+                    : 'bg-black hover:bg-[#1B1C20] border-black text-white'
+                }`}
               >
                 <PlugsConnected
                   size={14}
                   weight="bold"
-                  className={walletAddress ? 'text-[#00A30E]' : ''}
+                  className={walletAddress ? 'text-[#008A0C]' : 'text-[#00E013]'}
                 />
                 {walletAddress ? (
                   <>
@@ -358,42 +391,20 @@ export function HeaderBar({
                   </>
                 ) : (
                   <>
-                    <span className="hidden lg:inline">Connect Wallet</span>
-                    <span className="lg:hidden">Wallet</span>
+                    <span className="hidden xl:inline">Connect Wallet</span>
+                    <span className="xl:hidden">Wallet</span>
                   </>
                 )}
-              </GlyphButton>
+              </motion.button>
             )}
-
-            <GlyphButton
-              variant="obsidian"
-              size="xs"
-              onClick={onOpenNetworkModal}
-              ariaLabel="Network and EIP-712 domain settings"
-              title="Network & EIP-712 Domain Settings"
-              className="tabular-mono h-8 w-8 !p-0 sm:w-auto sm:!px-3"
-            >
-              <GearSix
-                size={14}
-                weight="bold"
-                className="text-[#00E013] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:rotate-90"
-              />
-              <span className="hidden xl:inline">
-                {chainCache.networkKey === 'qday_aevum' ? 'QDay 44005' : 'Anvil 31337'}
-              </span>
-              <span className="hidden sm:inline xl:hidden">
-                {chainCache.networkKey === 'qday_aevum' ? 'QDay' : 'Anvil'}
-              </span>
-            </GlyphButton>
 
             <motion.button
               type="button"
-              whileHover={{ scale: 1.07, y: -1 }}
-              whileTap={{ scale: 0.92 }}
+              whileTap={reduceMotion ? undefined : { scale: 0.94 }}
               transition={TACTILE_SPRING}
               onClick={onOpenMenu}
               aria-label="Open navigation menu"
-              className="w-8 h-8 rounded-full glyph-btn-surface text-black flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E013]"
+              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-[#F3F4F6] hover:bg-[#E9EBEF] border border-black/[0.07] text-black flex items-center justify-center transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E013]"
             >
               <MorphingMenuBars open={menuOpen} barColor="bg-black" />
             </motion.button>
