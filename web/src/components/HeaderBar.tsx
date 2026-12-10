@@ -3,9 +3,7 @@ import type { Address } from 'viem';
 import {
   AirplaneTilt,
   ArrowRight,
-  CellSignalFull,
-  DownloadSimple,
-  GearSix,
+  CaretDown,
   PlugsConnected,
   QrCode,
   Receipt,
@@ -15,7 +13,7 @@ import {
 import { motion, useReducedMotion, useScroll, useSpring } from 'motion/react';
 import type { ChainCacheRecord } from '../lib/pocketKey';
 import { shortHex } from '../lib/format';
-import { GlyphLockup } from './GlyphLogo';
+import { GlyphLockup, GlyphMonogram } from './GlyphLogo';
 import { GlyphButton, TACTILE_SPRING } from './MotionPrimitives';
 
 export type TabId = 'pay' | 'pos' | 'queue' | 'receipts';
@@ -85,8 +83,6 @@ export function HeaderBar({
   onToggleAirGapLock,
   chainCache,
   walletAddress,
-  canInstallPwa = false,
-  onInstallPwa,
   onOpenWalletModal,
   onOpenNetworkModal,
 }: HeaderBarProps) {
@@ -154,20 +150,8 @@ export function HeaderBar({
             )}
           </motion.button>
 
-          {/* Compact Machined Cash-style Pill Cluster (uniform 36px height) */}
+          {/* Minimal Cash-style Top-Right Actions (Open App + Menu) */}
           <div className="flex items-center gap-2 shrink-0">
-            {canInstallPwa && onInstallPwa && (
-              <GlyphButton
-                variant={onDark ? 'dark-glass' : 'obsidian'}
-                size="sm"
-                className="hidden sm:inline-flex h-9 !shadow-none"
-                onClick={onInstallPwa}
-              >
-                <DownloadSimple size={14} weight="bold" className="text-[#14B8A6]" />
-                <span>Install</span>
-              </GlyphButton>
-            )}
-
             <GlyphButton
               variant={onGreen ? 'white' : 'primary'}
               size="sm"
@@ -190,18 +174,9 @@ export function HeaderBar({
               </span>
             </GlyphButton>
 
-            <GlyphButton
-              variant={onDark ? 'dark-glass' : 'obsidian'}
-              size="sm"
-              className="h-9 !shadow-none"
-              onClick={() => onGoApp('pos')}
-            >
-              <span>POS</span>
-            </GlyphButton>
-
             <motion.button
               type="button"
-              whileHover={{ scale: 1.06 }}
+              whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.93 }}
               transition={TACTILE_SPRING}
               onClick={onOpenMenu}
@@ -227,13 +202,14 @@ export function HeaderBar({
     );
   }
 
-  // Interactive Terminal App Header (optically centered 3-column desktop grid + crisp porcelain utility bar)
+  // Interactive Terminal App Header — Clean 2-zone balance:
+  // Left: Brand + flat underline tabs | Right: unified status pill + single Wallet CTA + ghost menu
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-[#090D16]/[0.07] bg-white/95 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 sm:gap-3">
-          {/* Left Column: Official GLYPH Lockup -> returns to Landing */}
-          <div className="flex items-center lg:justify-self-start shrink-0">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-[60px] flex items-center justify-between gap-4">
+          {/* Left Zone: Brand Lockup + Clean Editorial Tab Navigation */}
+          <div className="flex items-center gap-3 md:gap-4 lg:gap-6 min-w-0">
             <motion.button
               type="button"
               whileHover={{ scale: 1.02 }}
@@ -241,9 +217,13 @@ export function HeaderBar({
               transition={TACTILE_SPRING}
               onClick={onGoLanding}
               title="Back to GLYPH Landing Page"
-              className="flex items-center gap-2 cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6] rounded-xl"
+              aria-label="GLYPH Home"
+              className="flex items-center gap-2 cursor-pointer group shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6] rounded-xl"
             >
-              <GlyphLockup polarity="light" iconSize={32} boxed />
+              <GlyphMonogram polarity="light" size={30} boxed />
+              <span className="hidden sm:inline font-display text-[15px] font-bold uppercase tracking-[0.14em] leading-none text-[#090D16]">
+                GLYPH
+              </span>
               {swReady && (
                 <span
                   title="Service Worker cached: OFFLINE AIR-GAPPED READY"
@@ -251,38 +231,26 @@ export function HeaderBar({
                 />
               )}
             </motion.button>
-          </div>
 
-          {/* Center Column: Optically Dead-Center 4-Tab Capsule Rail */}
-          <nav
-            aria-label="Primary terminal navigation"
-            className="hidden md:flex lg:justify-self-center items-center gap-0.5 rounded-full bg-[#F3F4F6] border border-[#090D16]/[0.06] p-1 h-10"
-          >
-            {TABS.map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => onSelectTab(tab.id)}
-                  className={`relative h-8 inline-flex items-center gap-1.5 rounded-full px-2.5 lg:px-3.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6] ${
-                    active ? 'text-white' : 'text-[#52525B] hover:text-[#090D16]'
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="glyph-cash-tab-pill"
-                      transition={TACTILE_SPRING}
-                      className="absolute inset-0 rounded-full bg-[#090D16] shadow-[0_2px_6px_rgba(9,13,22,0.22)]"
-                    />
-                  )}
-                  <span className="relative z-10 inline-flex items-center gap-1.5">
-                    <Icon
-                      size={14}
-                      weight={active ? 'fill' : 'regular'}
-                      className={active ? 'text-[#14B8A6]' : ''}
-                    />
+            <span aria-hidden="true" className="hidden md:block h-5 w-px bg-[#090D16]/[0.1]" />
+
+            <nav
+              aria-label="Primary terminal navigation"
+              className="hidden md:flex items-center gap-1 h-[60px]"
+            >
+              {TABS.map((tab) => {
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => onSelectTab(tab.id)}
+                    className={`relative h-full px-3 inline-flex items-center gap-1.5 text-[13px] transition-colors cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6] ${
+                      active
+                        ? 'text-[#090D16] font-semibold'
+                        : 'text-[#64748B] font-medium hover:text-[#090D16]'
+                    }`}
+                  >
                     <span>{tab.label}</span>
                     {tab.id === 'queue' && queuedCount > 0 && (
                       <motion.span
@@ -290,74 +258,82 @@ export function HeaderBar({
                         initial={{ scale: 0.75 }}
                         animate={{ scale: 1 }}
                         transition={TACTILE_SPRING}
-                        className={`tabular-mono text-[10px] font-semibold px-1.5 py-0.2 rounded-full ${
-                          active ? 'bg-[#14B8A6] text-[#090D16]' : 'bg-[#090D16] text-white'
+                        className={`tabular-mono text-[10px] font-semibold min-w-[18px] h-[18px] px-1 rounded-full inline-flex items-center justify-center ${
+                          active
+                            ? 'bg-[#090D16] text-[#14B8A6]'
+                            : 'bg-[#090D16]/[0.08] text-[#090D16]'
                         }`}
                       >
                         {queuedCount}
                       </motion.span>
                     )}
-                  </span>
-                </button>
-              );
-            })}
-          </nav>
+                    {active && (
+                      <motion.span
+                        layoutId="glyph-nav-underline"
+                        transition={TACTILE_SPRING}
+                        className="absolute bottom-0 inset-x-2.5 h-[2px] rounded-full bg-[#090D16]"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
 
-          {/* Right Column: Restrained, Uniform-Height Utility Controls + Single Focal Wallet CTA */}
-          <div className="flex items-center lg:justify-self-end gap-1.5 shrink-0">
-            <motion.button
-              type="button"
-              whileTap={reduceMotion ? undefined : { scale: 0.96 }}
-              transition={TACTILE_SPRING}
-              onClick={onToggleAirGapLock}
-              title={
-                !browserOnline
-                  ? 'OS network is offline — OFFLINE AIR-GAPPED READY'
-                  : airGapLocked
-                    ? 'Click to disengage Air-Gap Lock'
-                    : 'Click to engage Air-Gap Lock (blocks all RPC calls)'
-              }
-              className={`h-8 sm:h-9 px-2.5 sm:px-3 rounded-full inline-flex items-center justify-center gap-1.5 text-[11px] font-medium tabular-mono transition-colors cursor-pointer whitespace-nowrap border focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6] ${
-                isOffline
-                  ? 'bg-[#14B8A6] text-[#090D16] border-[#0F766E]/35 font-semibold'
-                  : 'bg-[#F3F4F6] hover:bg-[#E9EBEF] text-[#090D16] border-[#090D16]/[0.07]'
-              }`}
-            >
-              {isOffline ? (
-                <>
-                  <AirplaneTilt size={13} weight="fill" />
-                  <span>OFFLINE</span>
-                </>
-              ) : (
-                <>
-                  <CellSignalFull size={13} className="text-[#10B981]" />
-                  <span>ONLINE</span>
-                </>
-              )}
-            </motion.button>
+          {/* Right Zone: Single Unified Status/Network Control + Primary Wallet CTA + Ghost Menu */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Unified Air-Gap + Network Segmented Pill */}
+            <div className="h-8 sm:h-9 rounded-full bg-[#F4F5F7] border border-[#090D16]/[0.07] p-0.5 inline-flex items-center">
+              <motion.button
+                type="button"
+                whileTap={reduceMotion ? undefined : { scale: 0.96 }}
+                transition={TACTILE_SPRING}
+                onClick={onToggleAirGapLock}
+                title={
+                  !browserOnline
+                    ? 'OS network is offline — OFFLINE AIR-GAPPED READY'
+                    : airGapLocked
+                      ? 'Click to disengage Air-Gap Lock'
+                      : 'Click to engage Air-Gap Lock (blocks all RPC calls)'
+                }
+                className={`h-7 sm:h-8 px-2 sm:px-2.5 rounded-full inline-flex items-center gap-1.5 text-[11px] font-medium tabular-mono transition-colors cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6] ${
+                  isOffline
+                    ? 'bg-[#14B8A6] text-[#090D16] font-semibold'
+                    : 'text-[#090D16] hover:bg-white/80'
+                }`}
+              >
+                {isOffline ? (
+                  <>
+                    <AirplaneTilt size={12} weight="fill" />
+                    <span>Offline</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
+                    <span>Online</span>
+                  </>
+                )}
+              </motion.button>
 
-            <motion.button
-              type="button"
-              whileTap={reduceMotion ? undefined : { scale: 0.96 }}
-              transition={TACTILE_SPRING}
-              onClick={onOpenNetworkModal}
-              aria-label="Network and EIP-712 domain settings"
-              title={
-                chainCache.networkKey === 'qday_aevum'
-                  ? 'QDay Aevum Testnet (Chain 44005) · Network Settings'
-                  : `Local Anvil EVM (Chain ${chainCache.chainId}) · Network Settings`
-              }
-              className="group h-8 w-8 sm:h-9 sm:w-9 lg:w-auto lg:px-3 rounded-full bg-[#F3F4F6] hover:bg-[#E9EBEF] border border-[#090D16]/[0.07] text-[#090D16] inline-flex items-center justify-center gap-1.5 text-[11px] font-medium tabular-mono transition-colors cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6]"
-            >
-              <GearSix
-                size={14}
-                weight="bold"
-                className="text-[#0F766E] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:rotate-90 shrink-0"
-              />
-              <span className="hidden lg:inline">
-                {chainCache.networkKey === 'qday_aevum' ? 'QDay' : 'Anvil'}
-              </span>
-            </motion.button>
+              <span aria-hidden="true" className="w-px h-3.5 bg-[#090D16]/[0.1]" />
+
+              <motion.button
+                type="button"
+                whileTap={reduceMotion ? undefined : { scale: 0.96 }}
+                transition={TACTILE_SPRING}
+                onClick={onOpenNetworkModal}
+                aria-label="Network and EIP-712 domain settings"
+                title={
+                  chainCache.networkKey === 'qday_aevum'
+                    ? 'QDay Aevum Testnet (Chain 44005) · Network Settings'
+                    : `Local Anvil EVM (Chain ${chainCache.chainId}) · Network Settings`
+                }
+                className="h-7 sm:h-8 px-2 sm:px-2.5 rounded-full inline-flex items-center gap-1 text-[11px] font-medium text-[#52525B] hover:text-[#090D16] hover:bg-white/80 transition-colors cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6]"
+              >
+                <span>{chainCache.networkKey === 'qday_aevum' ? 'QDay' : 'Anvil'}</span>
+                <CaretDown size={11} weight="bold" className="opacity-60" />
+              </motion.button>
+            </div>
 
             {!isOffline && (
               <motion.button
@@ -371,46 +347,25 @@ export function HeaderBar({
                     ? 'Manage connected Web3 wallet or fund Pocket Key'
                     : 'Connect any EVM Web3 wallet or fund Pocket Key via QR'
                 }
-                className={`h-8 sm:h-9 px-2.5 sm:px-3.5 rounded-full inline-flex items-center justify-center gap-1.5 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer whitespace-nowrap border focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6] ${
+                className={`h-8 sm:h-9 px-3 sm:px-3.5 rounded-full inline-flex items-center justify-center gap-1.5 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer whitespace-nowrap border focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6] ${
                   walletAddress
                     ? 'bg-[#10B981]/14 hover:bg-[#10B981]/22 border-[#10B981]/45 text-[#090D16]'
                     : 'bg-[#090D16] hover:bg-[#111827] border-[#090D16] text-white'
                 }`}
               >
                 <PlugsConnected
-                  size={14}
+                  size={13}
                   weight="bold"
                   className={walletAddress ? 'text-[#0F766E]' : 'text-[#14B8A6]'}
                 />
                 {walletAddress ? (
-                  <>
-                    <span className="sm:hidden tabular-mono">
-                      {shortHex(walletAddress, 3, 2)}
-                    </span>
-                    <span className="hidden sm:inline tabular-mono">
-                      {shortHex(walletAddress, 4, 3)}
-                    </span>
-                  </>
+                  <span className="tabular-mono">{shortHex(walletAddress, 4, 3)}</span>
                 ) : (
                   <>
-                    <span className="hidden xl:inline">Connect Wallet</span>
-                    <span className="xl:hidden">Wallet</span>
+                    <span className="hidden sm:inline">Connect Wallet</span>
+                    <span className="sm:hidden">Wallet</span>
                   </>
                 )}
-              </motion.button>
-            )}
-
-            {canInstallPwa && onInstallPwa && (
-              <motion.button
-                type="button"
-                whileTap={reduceMotion ? undefined : { scale: 0.94 }}
-                transition={TACTILE_SPRING}
-                onClick={onInstallPwa}
-                aria-label="Install GLYPH Offline PWA"
-                title="Install GLYPH Offline PWA"
-                className="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-[#F3F4F6] hover:bg-[#E9EBEF] border border-[#090D16]/[0.07] text-[#090D16] flex items-center justify-center transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6]"
-              >
-                <DownloadSimple size={14} weight="bold" className="text-[#0F766E]" />
               </motion.button>
             )}
 
@@ -420,7 +375,7 @@ export function HeaderBar({
               transition={TACTILE_SPRING}
               onClick={onOpenMenu}
               aria-label="Open navigation menu"
-              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-[#F3F4F6] hover:bg-[#E9EBEF] border border-[#090D16]/[0.07] text-[#090D16] flex items-center justify-center transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6]"
+              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full hover:bg-[#090D16]/[0.06] text-[#090D16] flex items-center justify-center transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6]"
             >
               <MorphingMenuBars open={menuOpen} barColor="bg-[#090D16]" />
             </motion.button>

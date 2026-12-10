@@ -1,7 +1,7 @@
 import { motion, useReducedMotion } from 'motion/react';
-import { Check, QrCode, Receipt, Stack, Storefront, Wallet } from '@phosphor-icons/react';
+import { CaretRight, Check } from '@phosphor-icons/react';
 import type { TabId } from './HeaderBar';
-import { CASH_EASE, TACTILE_SPRING } from './MotionPrimitives';
+import { CASH_EASE } from './MotionPrimitives';
 
 interface FlowGuideBarProps {
   activeTab: TabId;
@@ -29,45 +29,35 @@ export function FlowGuideBar({
     tab: TabId;
     title: string;
     shortTitle: string;
-    subtitle: string;
     done: boolean;
-    icon: typeof Wallet;
   }> = [
     {
       num: 1,
       tab: 'pay',
       title: 'Fund Pocket',
       shortTitle: 'Fund',
-      subtitle: 'Deposit tUSD8 (0 gas)',
       done: hasFunds || hasSigned,
-      icon: Wallet,
     },
     {
       num: 2,
       tab: 'pay',
       title: 'Sign Offline QR',
-      shortTitle: 'Sign QR',
-      subtitle: 'Buyer · 186B glyph1:',
+      shortTitle: 'Sign',
       done: hasSigned,
-      icon: QrCode,
     },
     {
       num: 3,
       tab: 'pos',
       title: 'Verify at POS',
       shortTitle: 'POS',
-      subtitle: 'Merchant · 0 RPC',
       done: hasPosMerchant && (queuedCount > 0 || settledCount > 0),
-      icon: Storefront,
     },
     {
       num: 4,
       tab: queuedCount > 0 ? 'queue' : 'receipts',
-      title: queuedCount > 0 ? `Settle Batch (${queuedCount})` : 'Settle & Audit',
-      shortTitle: queuedCount > 0 ? `Batch ${queuedCount}` : 'Settle',
-      subtitle: 'On-chain QDay finality',
+      title: queuedCount > 0 ? `Settle (${queuedCount})` : 'Settle & Audit',
+      shortTitle: queuedCount > 0 ? `Settle (${queuedCount})` : 'Settle',
       done: settledCount > 0,
-      icon: queuedCount > 0 ? Stack : Receipt,
     },
   ];
 
@@ -80,130 +70,78 @@ export function FlowGuideBar({
         ? 3
         : 4;
 
-  const roleHint: Record<TabId, { role: string; shortText: string; text: string }> = {
+  const roleHint: Record<TabId, { role: string; text: string }> = {
     pay: {
       role: 'Buyer',
-      shortText: 'Deposit tUSD8 once, then sign 186B QRs offline.',
-      text: 'Fund your local Pocket Key from any wallet once, then sign 186-byte payment QRs even in Airplane Mode.',
+      text: 'Deposit tUSD8 once (0 gas), then sign 186-byte payment QRs offline.',
     },
     pos: {
-      role: 'POS',
-      shortText: 'Lock address, then scan buyer QRs (0 RPC).',
-      text: 'Lock your receiving address, then scan a buyer QR (0 RPC) or generate an invoice QR for them to scan.',
+      role: 'Merchant POS',
+      text: 'Lock your address, then scan buyer QRs with 0 RPC or create an invoice QR.',
     },
     queue: {
-      role: 'Relayer',
-      shortText: 'Batch-settle queued glyphs (up to 30 per tx).',
-      text: 'Offline-verified payments wait safely in IndexedDB. Settle up to 30 per tx once back online.',
+      role: 'Batch Relayer',
+      text: 'Offline-verified glyphs wait safely in IndexedDB. Settle up to 30 per tx when online.',
     },
     receipts: {
-      role: 'Audit',
-      shortText: 'Inspect proofs, refund, re-open QR, or cancel.',
-      text: 'Inspect QDay Explorer logs, issue merchant refunds, re-open offline QRs, or cancel unused glyphs with 0 gas.',
+      role: 'Audit Log',
+      text: 'Inspect on-chain QDay proofs, refund buyers, re-open QRs, or cancel unused glyphs.',
     },
   };
 
   return (
     <motion.div
-      initial={reduceMotion ? false : { opacity: 0, y: -8 }}
+      initial={reduceMotion ? false : { opacity: 0, y: -4 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: CASH_EASE }}
-      className="mb-4 sm:mb-5 rounded-[20px] sm:rounded-[22px] bg-white border border-black/[0.075] shadow-[inset_0_1px_0_#fff,0_4px_16px_-10px_rgba(0,0,0,0.08)] p-2.5 sm:p-3.5 flex flex-col gap-2.5"
+      transition={{ duration: 0.28, ease: CASH_EASE }}
+      className="mb-5 pb-3.5 border-b border-[#090D16]/[0.07] flex flex-col gap-2"
     >
-      {/* Mobile (< md): Compact single-row 4-pill journey stepper */}
-      <div className="grid grid-cols-4 gap-1 md:hidden">
-        {steps.map((step) => {
-          const isCurrent = activeStepNum === step.num;
-          return (
-            <button
-              key={step.num}
-              type="button"
-              onClick={() => onSelectTab(step.tab)}
-              className={`rounded-xl px-1.5 py-2 border transition-all cursor-pointer flex items-center justify-center gap-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6] ${
-                isCurrent
-                  ? 'bg-[#090D16] text-white border-[#090D16] shadow-[0_6px_14px_-8px_rgba(9,13,22,0.45)]'
-                  : step.done
-                    ? 'bg-[#10B981]/12 text-[#090D16] border-[#10B981]/35'
-                    : 'bg-[#F5F6F7] text-[#52525B] border-[#090D16]/[0.05]'
-              }`}
-            >
-              <span
-                className={`w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-bold shrink-0 ${
-                  isCurrent
-                    ? 'bg-[#14B8A6] text-[#090D16]'
-                    : step.done
-                      ? 'bg-[#10B981] text-[#090D16]'
-                      : 'bg-white text-[#090D16] border border-[#090D16]/10'
-                }`}
-              >
-                {step.done && !isCurrent ? <Check size={10} weight="bold" /> : step.num}
-              </span>
-              <span className="text-[11px] font-semibold truncate">{step.shortTitle}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Desktop (md+): Spacious 4-column interactive rail */}
-      <div className="hidden md:grid md:grid-cols-4 gap-2">
-        {steps.map((step) => {
-          const isCurrent = activeStepNum === step.num;
-          const Icon = step.icon;
-          return (
-            <motion.button
-              key={step.num}
-              type="button"
-              whileHover={reduceMotion ? undefined : { y: -1 }}
-              whileTap={reduceMotion ? undefined : { scale: 0.985 }}
-              transition={TACTILE_SPRING}
-              onClick={() => onSelectTab(step.tab)}
-              className={`text-left rounded-2xl px-3 py-2.5 border transition-all cursor-pointer flex items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6] ${
-                isCurrent
-                  ? 'bg-[#090D16] text-white border-[#090D16] shadow-[0_8px_20px_-10px_rgba(9,13,22,0.45)]'
-                  : step.done
-                    ? 'bg-[#10B981]/10 text-[#090D16] border-[#10B981]/35 hover:border-[#10B981]'
-                    : 'bg-[#F5F6F7] text-[#090D16] border-[#090D16]/[0.05] hover:border-[#090D16]/20'
-              }`}
-            >
-              <span
-                className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
-                  isCurrent
-                    ? 'bg-[#14B8A6] text-[#090D16]'
-                    : step.done
-                      ? 'bg-[#10B981] text-[#090D16]'
-                      : 'bg-white text-[#090D16] border border-[#090D16]/10'
-                }`}
-              >
-                {step.done && !isCurrent ? (
-                  <Check size={13} weight="bold" />
-                ) : (
-                  <Icon size={14} weight="bold" />
-                )}
-              </span>
-              <div className="min-w-0">
-                <div className="text-xs font-semibold leading-tight truncate">
-                  {step.num}. {step.title}
-                </div>
-                <div
-                  className={`text-[10px] truncate mt-0.5 ${
-                    isCurrent ? 'text-[#CBD5E1]/80' : 'text-[#52525B]'
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        {/* Clean flat inline step rail */}
+        <ol className="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar min-w-0">
+          {steps.map((step, idx) => {
+            const isCurrent = activeStepNum === step.num;
+            return (
+              <li key={step.num} className="inline-flex items-center gap-1 sm:gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onSelectTab(step.tab)}
+                  className={`inline-flex items-center gap-1.5 py-1 px-1.5 rounded-lg text-xs transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6] ${
+                    isCurrent
+                      ? 'text-[#090D16] font-semibold'
+                      : step.done
+                        ? 'text-[#0F766E] font-medium hover:text-[#090D16]'
+                        : 'text-[#64748B] font-medium hover:text-[#090D16]'
                   }`}
                 >
-                  {step.subtitle}
-                </div>
-              </div>
-            </motion.button>
-          );
-        })}
-      </div>
+                  <span
+                    className={`w-[18px] h-[18px] rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                      isCurrent
+                        ? 'bg-[#090D16] text-[#14B8A6]'
+                        : step.done
+                          ? 'bg-[#10B981]/18 text-[#0F766E]'
+                          : 'bg-[#090D16]/[0.06] text-[#64748B]'
+                    }`}
+                  >
+                    {step.done && !isCurrent ? <Check size={10} weight="bold" /> : step.num}
+                  </span>
+                  <span className="sm:hidden">{step.shortTitle}</span>
+                  <span className="hidden sm:inline">{step.title}</span>
+                </button>
+                {idx < steps.length - 1 && (
+                  <CaretRight size={11} weight="bold" className="text-[#090D16]/20 shrink-0" />
+                )}
+              </li>
+            );
+          })}
+        </ol>
 
-      {/* Concise Context Hint for Active Role */}
-      <div className="flex items-center gap-2 text-[11px] sm:text-xs text-[#52525B] px-1">
-        <span className="inline-flex items-center rounded-full bg-[#090D16] text-[#14B8A6] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider shrink-0">
-          {roleHint[activeTab].role}
-        </span>
-        <span className="sm:hidden truncate leading-snug">{roleHint[activeTab].shortText}</span>
-        <span className="hidden sm:inline leading-snug">{roleHint[activeTab].text}</span>
+        {/* Quiet 1-line role context */}
+        <p className="text-xs text-[#64748B] leading-snug truncate">
+          <span className="font-semibold text-[#090D16]">{roleHint[activeTab].role}</span>
+          <span className="mx-1.5 text-[#090D16]/25">·</span>
+          <span>{roleHint[activeTab].text}</span>
+        </p>
       </div>
     </motion.div>
   );
