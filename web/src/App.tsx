@@ -72,26 +72,33 @@ import {
   type OnChainReceiptItem,
 } from './lib/settlement';
 
+import {
+  buildAppSubdomainUrl,
+  buildLandingDomainUrl,
+  isAppSubdomainHost,
+  isLandingDomainHost,
+  resolveRoute,
+} from './lib/routing';
+
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 }
 
-function parseHashRoute(): { viewMode: ViewMode; tab: TabId } {
-  if (typeof window === 'undefined') return { viewMode: 'landing', tab: 'pay' };
-  const hash = window.location.hash.replace(/^#/, '').toLowerCase();
-  if (hash.startsWith('/app')) {
-    const seg = hash.split('/')[2];
-    if (seg === 'pos' || seg === 'queue' || seg === 'receipts' || seg === 'pay') {
-      return { viewMode: 'app', tab: seg };
-    }
-    return { viewMode: 'app', tab: 'pay' };
+function getCurrentRoute() {
+  if (typeof window === 'undefined') {
+    return {
+      viewMode: 'landing' as ViewMode,
+      tab: 'pay' as TabId,
+      redirectToAppUrl: null,
+      landingSectionId: null,
+    };
   }
-  return { viewMode: 'landing', tab: 'pay' };
+  return resolveRoute(window.location);
 }
 
 export default function App() {
-  const initialRoute = useMemo(() => parseHashRoute(), []);
+  const initialRoute = useMemo(() => getCurrentRoute(), []);
   const [viewMode, setViewMode] = useState<ViewMode>(initialRoute.viewMode);
   const [activeTab, setActiveTab] = useState<TabId>(initialRoute.tab);
   const [surfaceTone, setSurfaceTone] = useState<HeaderSurfaceTone>('green');
@@ -147,10 +154,29 @@ export default function App() {
   const [pendingPosRequestUri, setPendingPosRequestUri] = useState<string | null>(null);
   const [incomingGlyphFromPay, setIncomingGlyphFromPay] = useState<string | null>(null);
 
+  // Redirect direct app routes opened on easyglyph.fun -> app.easyglyph.fun when online,
+  // and scroll to deep-linked landing section anchors (#protocol, #security, etc.).
+  useEffect(() => {
+    if (initialRoute.redirectToAppUrl && navigator.onLine) {
+      window.location.replace(initialRoute.redirectToAppUrl);
+      return;
+    }
+    if (initialRoute.viewMode === 'landing' && initialRoute.landingSectionId) {
+      const targetId = initialRoute.landingSectionId;
+      window.setTimeout(() => {
+        document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
+      }, 120);
+    }
+  }, [initialRoute]);
+
   // Sync URL hash <-> viewMode/activeTab for seamless Back/Forward & Airplane Mode refresh
   useEffect(() => {
     const onHashChange = () => {
-      const parsed = parseHashRoute();
+      const parsed = getCurrentRoute();
+      if (parsed.redirectToAppUrl && navigator.onLine) {
+        window.location.replace(parsed.redirectToAppUrl);
+        return;
+      }
       setViewMode(parsed.viewMode);
       setActiveTab(parsed.tab);
     };
@@ -158,25 +184,43 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  const navigateToApp = useCallback((tab: TabId = 'pay') => {
-    setActiveTab(tab);
-    setViewMode('app');
-    const targetHash = `#/app/${tab}`;
-    if (window.location.hash !== targetHash) {
-      window.location.hash = targetHash;
-    }
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-  }, []);
+  const navigateToApp = useCallback(
+    (tab: TabId = 'pay') => {
+      const host = window.location.hostname;
+      // From easyglyph.fun / www.easyglyph.fun -> open dedicated app.easyglyph.fun subdomain when online
+      if (isLandingDomainHost(host) && browserOnline && !airGapLocked) {
+        window.location.assign(buildAppSubdomainUrl(tab));
+        return;
+      }
+
+      setActiveTab(tab);
+      setViewMode('app');
+      const targetHash = isAppSubdomainHost(host) ? `#/${tab}` : `#/app/${tab}`;
+      if (window.location.hash !== targetHash) {
+        window.location.hash = targetHash;
+      }
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    },
+    [browserOnline, airGapLocked]
+  );
 
   const navigateToLanding = useCallback(
     (sectionId?: string) => {
+      const host = window.location.hostname;
+      // From app.easyglyph.fun -> return to easyglyph.fun when online; stay inside cached origin if offline
+      if (isAppSubdomainHost(host) && browserOnline && !airGapLocked) {
+        window.location.assign(buildLandingDomainUrl(sectionId));
+        return;
+      }
+
       const wasInApp = viewMode === 'app';
       setViewMode('landing');
       if (!sectionId) {
         setSurfaceTone('green');
       }
-      if (window.location.hash !== '' && window.location.hash !== '#/') {
-        window.location.hash = '#/';
+      const targetHash = sectionId ? `#${sectionId}` : '#/';
+      if (window.location.hash !== targetHash && (sectionId || window.location.hash !== '')) {
+        window.location.hash = targetHash;
       }
       if (sectionId) {
         window.setTimeout(() => {
@@ -186,7 +230,7 @@ export default function App() {
         window.scrollTo({ top: 0, behavior: (wasInApp ? 'instant' : 'smooth') as ScrollBehavior });
       }
     },
-    [viewMode]
+    [viewMode, browserOnline, airGapLocked]
   );
 
   // Track OS Airplane Mode / network status

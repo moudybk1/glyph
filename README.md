@@ -21,15 +21,15 @@ GLYPH is an air-gapped offline stablecoin payment protocol for **QDay Aevum** (`
   </a>
 </p>
 
-**Live PWA:** https://easyglyph.fun/ · **GitHub Pages Mirror:** https://moudybk1.github.io/glyph/ · **Verified Router:** [`0x7cf9...98d6`](https://explorer-test.qday.info/address/0x7cf98d82532e3124c89DFc18eBED7a901D4c98d6) · **Token (`tUSD8`):** [`0x4565...3483`](https://explorer-test.qday.info/address/0x456569838f1d43009A91ebA4263147Afd7233483)
+**Website:** https://easyglyph.fun/ · **App Terminal:** https://app.easyglyph.fun/ · **GitHub Pages Mirror:** https://moudybk1.github.io/glyph/ · **Verified Router:** [`0x7cf9...98d6`](https://explorer-test.qday.info/address/0x7cf98d82532e3124c89DFc18eBED7a901D4c98d6) · **Token (`tUSD8`):** [`0x4565...3483`](https://explorer-test.qday.info/address/0x456569838f1d43009A91ebA4263147Afd7233483)
 
 ---
 
 ## Try Live (60-Second Verification)
 
-You can verify the offline cryptographic flow and live QDay Aevum state directly at **https://easyglyph.fun/** with no wallet installation or faucet required:
+You can verify the offline cryptographic flow and live QDay Aevum state directly at **https://app.easyglyph.fun/** (or start from **https://easyglyph.fun/**) with no wallet installation or faucet required:
 
-1. **Inspect Live Receipts:** Click **Inspect Live Receipts** on the landing page (or open `#/app/receipts`). The terminal auto-syncs verified `GlyphSettled` events directly from QDay Aevum Testnet with explorer links.
+1. **Inspect Live Receipts:** Click **Inspect Live Receipts** on the landing page (or open `https://app.easyglyph.fun/#/receipts`). The terminal auto-syncs verified `GlyphSettled` events directly from QDay Aevum Testnet with explorer links.
 2. **Test Pure Air-Gap Mode (`0 RPC`):** Click **ONLINE** in the top bar (or turn on OS Airplane Mode) to engage **Air-Gap Lock (`OFFLINE`)**. Every RPC path is blocked at the client layer.
 3. **Sign a 186-Byte Offline Payment:** Open **Pay**, enter any merchant `0x...` address and amount, and click **Sign Offline Payment QR**. Inspect the exact 186-byte binary breakdown (`glyph1:`, 255 Base64URL chars).
 4. **Verify Locally & Queue:** Click **Verify in POS**, set Step 1 Merchant Address to the same `0x...` address, confirm `CRYPTOGRAPHICALLY VERIFIED (OFFLINE)` (`0 RPC`), and click **Queue for Batch**. Disengaging `OFFLINE` activates the automatic **Hybrid Online Pre-Check** (`authorizationState`, `cancelledNonces`, and `balanceOf`) before settlement.

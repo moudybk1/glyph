@@ -22,6 +22,11 @@ import {
   inspectGlyphBytes,
 } from '../lib/glyphCodec';
 import { formatTimestamp, formatTokenAmount } from '../lib/format';
+import {
+  buildAppSubdomainUrl,
+  buildLandingDomainUrl,
+  resolveRoute,
+} from '../lib/routing';
 import { computeActiveOfflineSpent, type SignedOutboxRecord } from '../lib/pocketKey';
 import {
   computeCommitmentNonce,
@@ -370,6 +375,73 @@ describe('Glyph 186-byte binary codec & local EIP-3009 cryptography', () => {
       nowSec,
     });
     expect(spent).toBe(3_750_000n);
+  });
+
+  it('resolves split-subdomain routing between easyglyph.fun and app.easyglyph.fun', () => {
+    // Dedicated app subdomain opens directly into terminal
+    expect(
+      resolveRoute({ hostname: 'app.easyglyph.fun', pathname: '/', hash: '' })
+    ).toEqual({
+      viewMode: 'app',
+      tab: 'pay',
+      redirectToAppUrl: null,
+      landingSectionId: null,
+    });
+    expect(
+      resolveRoute({ hostname: 'app.easyglyph.fun', pathname: '/', hash: '#/pos' })
+    ).toEqual({
+      viewMode: 'app',
+      tab: 'pos',
+      redirectToAppUrl: null,
+      landingSectionId: null,
+    });
+    expect(
+      resolveRoute({ hostname: 'app.easyglyph.fun', pathname: '/receipts', hash: '' })
+    ).toEqual({
+      viewMode: 'app',
+      tab: 'receipts',
+      redirectToAppUrl: null,
+      landingSectionId: null,
+    });
+
+    // Landing apex & www show landing at root, redirect explicit app routes to app.easyglyph.fun
+    expect(
+      resolveRoute({ hostname: 'easyglyph.fun', pathname: '/', hash: '' })
+    ).toEqual({
+      viewMode: 'landing',
+      tab: 'pay',
+      redirectToAppUrl: null,
+      landingSectionId: null,
+    });
+    expect(
+      resolveRoute({ hostname: 'easyglyph.fun', pathname: '/', hash: '#protocol' })
+    ).toEqual({
+      viewMode: 'landing',
+      tab: 'pay',
+      redirectToAppUrl: null,
+      landingSectionId: 'protocol',
+    });
+    expect(
+      resolveRoute({ hostname: 'www.easyglyph.fun', pathname: '/', hash: '#/app/queue' })
+    ).toEqual({
+      viewMode: 'app',
+      tab: 'queue',
+      redirectToAppUrl: 'https://app.easyglyph.fun/#/queue',
+      landingSectionId: null,
+    });
+
+    // Single-origin fallback (localhost / GitHub Pages) stays on same host without redirect
+    expect(
+      resolveRoute({ hostname: '127.0.0.1', pathname: '/', hash: '#/app/pos' })
+    ).toEqual({
+      viewMode: 'app',
+      tab: 'pos',
+      redirectToAppUrl: null,
+      landingSectionId: null,
+    });
+    expect(buildAppSubdomainUrl('pay')).toBe('https://app.easyglyph.fun/');
+    expect(buildAppSubdomainUrl('receipts')).toBe('https://app.easyglyph.fun/#/receipts');
+    expect(buildLandingDomainUrl('protocol')).toBe('https://easyglyph.fun/#protocol');
   });
 
   it('rejects ZERO_ADDRESS and invalid fees across glyphreq1 URIs and offline signers', async () => {

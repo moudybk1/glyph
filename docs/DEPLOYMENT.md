@@ -41,7 +41,12 @@ FOUNDRY_PROFILE=fork forge test --fork-url https://rpc-test.qday.info -vvv
 
 ### Cloudflare Workers Static Assets (Primary Live Deployment)
 
-GLYPH is deployed on **Cloudflare Workers Static Assets** at **https://easyglyph.fun/** (`www.easyglyph.fun` and `glyph.bayu9yoga2.workers.dev` also route to the same Worker) with:
+GLYPH is deployed on **Cloudflare Workers Static Assets** with split-subdomain routing:
+- **Landing Page:** `https://easyglyph.fun/` (and `https://www.easyglyph.fun/`)
+- **Interactive Terminal PWA:** `https://app.easyglyph.fun/` (opens directly into the offline-first terminal; installing the PWA from `app.easyglyph.fun` isolates Service Worker + IndexedDB storage to the app origin)
+- **Worker Fallback URL:** `https://glyph.bayu9yoga2.workers.dev/`
+
+Served with:
 - Pure static-assets routing (`not_found_handling: "single-page-application"`, `html_handling: "auto-trailing-slash"`)
 - Custom PWA cache headers via `web/public/_headers` (`no-cache` on `/sw.js` & `/manifest.json`, `immutable` 1-year cache on hashed `/assets/*`)
 - Workers Observability logs & traces enabled (`compatibility_date: "2026-12-10"`)
